@@ -4,6 +4,9 @@
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'2.7.1', date:'30/11/2026', notes:[
+    "Correction : sur certains téléphones Android, en revenant dans le jeu, la planète pouvait disparaître et l'écran laisser des traînées. C'est réparé.",
+  ]},
   {v:'2.7', date:'30/11/2026', notes:[
     "Nouveau : la série de jours. Faites au moins une partie de 10 tours chaque jour pour allumer votre soleil, en haut à gauche de l'accueil.",
     "Jour après jour, votre soleil grandit, s'illumine et prend le nom de vraies étoiles du ciel. Tenez assez longtemps et il changera de couleur… Des éclats récompensent les grandes étapes.",

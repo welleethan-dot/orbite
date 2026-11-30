@@ -143,6 +143,11 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - `shadowBlur` compte en pixels d'écran, pas en unités de page : en tenir compte (÷ DPR) pour les marges.
 - Mesure : scène de 8 astéroïdes, Pixel 7 simulé, processeur ralenti ×6 : 19 → 28 images/s (30 astéroïdes, ×4 : 16 → 30).
   Test « dessin allégé » : 0 flou et 0 dégradé recalculés en 30 images.
+- **Bug 2.7.1** (Samsung S24, signalé par un testeur) : en arrière-plan, Android peut **vider les images mises de côté**
+  (canvas hors écran) ; au retour, fond transparent → plus d'effacement → traînées partout, planète invisible.
+  Corrections : chaque image commence par un remplissage de couleur pleine ; `dropCaches()` repeint tout au retour au
+  premier plan (`visibilitychange`, `pageshow`, `focus`, `resize`) et sur `contextlost`/`contextrestored` ; filet de
+  sécurité chaque seconde (pixel central de l'image de la planète vide → tout repeindre). Test « images effacées par Android ».
 
 **Seconde chance (2.3)** : après une collision, écran « Seconde chance » pendant 6 s (`REVIVE_WAIT`) : reprendre au même
 tour pour **100 éclats** du porte-monnaie (`REVIVE_COST`), **une fois par partie**, proposée seulement si le joueur a les
@@ -255,6 +260,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.5 | 27/11/2026 | Entraînement (départ avant un palier ou tour au choix jusqu'à 200, rien ne compte), didacticiel mis à jour (frôlements, nouveautés) |
 | 2.6 | 30/11/2026 | Statistiques anonymes (avec interrupteur) et page Confidentialité dans les Réglages |
 | 2.7 | 30/11/2026 | Série de jours : soleil qui grandit, protections, récompenses |
+| 2.7.1 | (en test) | Correction : traînées et planète disparue après un retour dans le jeu (Android) |
 
 ## 8. Décisions prises (et pourquoi)
 
