@@ -4,6 +4,11 @@
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'2.7', date:'30/11/2026', notes:[
+    "Nouveau : la série de jours. Faites au moins une partie de 10 tours chaque jour pour allumer votre soleil, en haut à gauche de l'accueil.",
+    "Jour après jour, votre soleil grandit, s'illumine et prend le nom de vraies étoiles du ciel. Tenez assez longtemps et il changera de couleur… Des éclats récompensent les grandes étapes.",
+    "Un jour d'absence ? Une protection de série, à acheter avec vos éclats, peut sauver votre série.",
+  ]},
   {v:'2.6', date:'30/11/2026', notes:[
     "Nouveau dans les Réglages : la page Confidentialité. Elle explique ce que le jeu garde sur votre téléphone et ce qu'il envoie.",
     "Pour améliorer le jeu, des statistiques anonymes sont envoyées (sans pseudo). Vous pouvez les couper à tout moment dans Confidentialité.",

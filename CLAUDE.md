@@ -57,6 +57,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 **Sauvegarde sur l'appareil (localStorage, préfixe ci-dessus)**
 - Scellées, groupe 1 (`v2.seal`) : `v2.best`, `v2.games`, `v2.laps`, `v2.gems`, `v2.wallet`, `v2.owned`, `v2.near`.
 - Scellées, groupe 2 (`v2.seal2`) : `v2.stats` (bestChain, bestNearRun, bestGemsRun, bestTime, timeTotal, hops, bestDate, since).
+- Scellées, groupe 3 (`v2.seal3`, 2.7) : `v2.streak` (cur, best, last, played, frozen, used, buys, risk, rewarded).
 - Non scellées : `v2.skin`, `v2.pid` (identifiant secret du joueur), `v2.pseudo`, `v2.pending` (parties à envoyer),
   `settings`, `muted`, `seenVersion`, `tutoDone`, `boardSort`, `boardPeriod`, `test`, `v2.skinsSent` (skins déjà envoyés, 2.3), `trainLap` (2.5), `v2.aid` (numéro anonyme des statistiques, distinct de
   `v2.pid`) et `v2.events` (statistiques en attente d'envoi, 200 au plus) (2.6). `settings.stats` = partage des statistiques.
@@ -167,6 +168,28 @@ ni bonus de palier, ni seconde chance, pas de partage. Tirage normal de la parti
 éclat rare, tour, puis présentation : pluie, rapides, inversion, inversions folles (+ bonus 100/200), record, seconde
 chance, prêt (mentionne l'Entraînement).
 
+**Série de jours (2.7)** (`js/12-streak.js`, inspirée de Duolingo / chess.com)
+- Un jour compte après une vraie partie (ni entraînement, ni didacticiel) de **10 tours** ou plus (`STREAK_MIN`), selon le
+  calendrier du téléphone. **Un seul jour manqué** → série « en danger » (`streak.risk`) : une **protection** est proposée
+  (écran `streakRisk` à l'accueil, une fois par visite, et dans l'écran Série) ; elle remplace le jour manqué (❄).
+  Sans protection, la partie suivante fait repartir la série à 1. Deux jours manqués ou plus → série à 0 (la meilleure reste).
+- **Protections** (décisions du propriétaire) : proposées **uniquement** après un jour manqué, pas de réserve ; prix 50 ◆
+  **doublé à chaque protection achetée** (`FREEZE_BASE * 2^used`) ; **2 par semaine au plus**, du lundi au dimanche (`FREEZE_WEEK`).
+- **Soleil** (`sunLook`) : 1-2 j petit orange pâle · 3 j jaune · 7 j doré avec rayons · de 14 à 30 j grandit très
+  légèrement chaque jour jusqu'à sa taille maximale, blanc-or, le plus lumineux · **60 j bleu** · **150 j blanc-violet**
+  éclatant · **365 j couronne** (paliers décidés par le propriétaire). Éteint et gris tant que la partie du jour n'est pas faite.
+- **Noms d'étoiles réelles** selon l'aspect (`STARS`, demande du propriétaire) : 0 Naine noire (terme réel, mais aucune n'existe
+  encore) · 1 Proxima du Centaure (naine rouge) · 3 Alpha du Centaure (naine jaune) · 7 Capella (géante jaune) · 14 Arcturus
+  (géante orange) · 30 Canopus (supergéante blanche) · 60 Rigel (supergéante bleue) · 150 Sirius (la plus brillante du ciel)
+  · 365 Régulus (« le petit roi », d'où la couronne). Affichés dans les écrans Série et Série du jour.
+- **Récompenses** (une seule fois par cap, jamais deux fois même après une série perdue) : 3 j +5 · 7 j +15 · 14 j +30 ·
+  30 j +75 · 60 j +150 · 150 j +300 · 365 j +1 000 ◆, ajoutés au porte-monnaie **et** aux éclats gagnés (correction 2.1.1).
+- Écrans : soleil + nombre en haut à gauche de l'accueil (`#streakBtn`) → écran `streak` (soleil, semaine L→D, meilleure
+  série, prochain soleil, protection si en danger) ; après la première partie du jour : écran `streakWin` (le soleil s'allume et
+  grandit), puis la fin de partie. Statistiques : `streak` dans l'événement `game`, achats `{item: 'protection'}`.
+- Limites : la série vit sur le téléphone (changer la date permet de tricher) ; pas de notification de rappel (web).
+- Tests : `dayShift` décale le calendrier ; par défaut les tests partent avec le soleil du jour déjà allumé.
+
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
 
@@ -228,6 +251,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.4 | 27/11/2026 | Répit avant les paliers 30/40, bonus aux tours 100 (+10 ◆) et 200 (+25 ◆), inversions folles dès 200 |
 | 2.5 | 27/11/2026 | Entraînement (départ avant un palier ou tour au choix jusqu'à 200, rien ne compte), didacticiel mis à jour (frôlements, nouveautés) |
 | 2.6 | 30/11/2026 | Statistiques anonymes (avec interrupteur) et page Confidentialité dans les Réglages |
+| 2.7 | 30/11/2026 | Série de jours : soleil qui grandit, protections, récompenses |
 
 ## 8. Décisions prises (et pourquoi)
 
