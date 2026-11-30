@@ -6,7 +6,7 @@
 const CHANGELOG = [
   {v:'2.7', date:'30/11/2026', notes:[
     "Nouveau : la série de jours. Faites au moins une partie de 10 tours chaque jour pour allumer votre soleil, en haut à gauche de l'accueil.",
-    "Jour après jour, votre soleil grandit et s'illumine. Tenez assez longtemps et il changera de couleur… Des éclats récompensent les grandes étapes.",
+    "Jour après jour, votre soleil grandit, s'illumine et prend le nom de vraies étoiles du ciel. Tenez assez longtemps et il changera de couleur… Des éclats récompensent les grandes étapes.",
     "Un jour d'absence ? Une protection de série, à acheter avec vos éclats, peut sauver votre série.",
   ]},
   {v:'2.6', date:'30/11/2026', notes:[

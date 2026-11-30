@@ -178,6 +178,10 @@ chance, prêt (mentionne l'Entraînement).
 - **Soleil** (`sunLook`) : 1-2 j petit orange pâle · 3 j jaune · 7 j doré avec rayons · de 14 à 30 j grandit très
   légèrement chaque jour jusqu'à sa taille maximale, blanc-or, le plus lumineux · **60 j bleu** · **150 j blanc-violet**
   éclatant · **365 j couronne** (paliers décidés par le propriétaire). Éteint et gris tant que la partie du jour n'est pas faite.
+- **Noms d'étoiles réelles** selon l'aspect (`STARS`, demande du propriétaire) : 0 Naine noire (terme réel, mais aucune n'existe
+  encore) · 1 Proxima du Centaure (naine rouge) · 3 Alpha du Centaure (naine jaune) · 7 Capella (géante jaune) · 14 Arcturus
+  (géante orange) · 30 Canopus (supergéante blanche) · 60 Rigel (supergéante bleue) · 150 Sirius (la plus brillante du ciel)
+  · 365 Régulus (« le petit roi », d'où la couronne). Affichés dans les écrans Série et Série du jour.
 - **Récompenses** (une seule fois par cap, jamais deux fois même après une série perdue) : 3 j +5 · 7 j +15 · 14 j +30 ·
   30 j +75 · 60 j +150 · 150 j +300 · 365 j +1 000 ◆, ajoutés au porte-monnaie **et** aux éclats gagnés (correction 2.1.1).
 - Écrans : soleil + nombre en haut à gauche de l'accueil (`#streakBtn`) → écran `streak` (soleil, semaine L→D, meilleure

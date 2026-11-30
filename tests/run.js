@@ -306,6 +306,7 @@ const TESTS = {
     };
     let s = await st();
     check(s.cur === 0 && s.num === '0' && s.off, 'nouveau joueur : soleil pas éteint à 0');
+    await t.page.tap('#streakBtn'); await wait(100); check((await t.page.textContent('#stStar')).startsWith('Naine noire'), 'série à 0 : pas « Naine noire »'); await t.page.tap('#backBtn'); await wait(100);
     await run(8, false);
     await run(12, true);
     await run(15, false);
@@ -320,6 +321,7 @@ const TESTS = {
     await t.page.tap('#homeFromOver'); await t.page.tap('#streakBtn'); await wait(200);
     check((await t.page.textContent('#stTitle')).startsWith('3 jours') && (await t.page.$$('#stWeek .stday')).length === 7, 'écran Série incomplet');
     check(await t.page.isHidden('#stFreeze'), 'protection proposée sans jour manqué');
+    check((await t.page.textContent('#stStar')).startsWith('Alpha du Centaure'), 'nom d’étoile du 3e jour faux : ' + await t.page.textContent('#stStar'));
     await t.page.tap('#backBtn'); await wait(100);
     // one missed day: the streak is at risk, a protection is offered on the home screen
     const risk = async shift => { await t.page.evaluate(x => { dayShift = x; riskShown = false; offerRisk(); }, shift); await wait(150); };

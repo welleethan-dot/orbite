@@ -240,3 +240,4 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .stfreeze small{color:var(--mist);text-align:center;}
 .stwallet{color:var(--mist);}
 .cta:disabled{opacity:.5;cursor:default;box-shadow:none;}
+.stname{font-family:var(--mono);font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--shard);margin-bottom:-8px;}

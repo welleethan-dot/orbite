@@ -8,16 +8,21 @@
 // (Monday to Sunday). Two missed days or more, or a run played without protecting: the streak starts again.
 // Saved in v2.streak, under its own seal (v2.seal3).
 const STREAK_MIN = 10, FREEZE_BASE = 50, FREEZE_WEEK = 2;
-// Rewards: once ever per cap (a broken streak that climbs again earns nothing new until it beats the best).
-const STREAK_CAPS = [
-  {d: 3,   name: 'Soleil jaune',        gems: 5},
-  {d: 7,   name: 'Soleil doré',         gems: 15},
-  {d: 14,  name: 'Soleil ardent',       gems: 30},
-  {d: 30,  name: 'Soleil blanc-or',     gems: 75},
-  {d: 60,  name: 'Soleil bleu',         gems: 150},
-  {d: 150, name: 'Soleil blanc-violet', gems: 300},
-  {d: 365, name: 'Soleil couronné',     gems: 1000},
+// The sun takes the name of a real star matching its look (d: first day of each stage).
+const STARS = [
+  {d: 0,   name: 'Naine noire',         kind: 'une étoile éteinte'},
+  {d: 1,   name: 'Proxima du Centaure', kind: 'naine rouge'},
+  {d: 3,   name: 'Alpha du Centaure',   kind: 'naine jaune'},
+  {d: 7,   name: 'Capella',             kind: 'géante jaune'},
+  {d: 14,  name: 'Arcturus',            kind: 'géante orange'},
+  {d: 30,  name: 'Canopus',             kind: 'supergéante blanche'},
+  {d: 60,  name: 'Rigel',               kind: 'supergéante bleue'},
+  {d: 150, name: 'Sirius',              kind: 'la plus brillante du ciel'},
+  {d: 365, name: 'Régulus',             kind: '« le petit roi »'},
 ];
+const starOf = d => STARS.filter(x => x.d <= d).pop();
+// Rewards: once ever per cap (a broken streak that climbs again earns nothing new until it beats the best).
+const STREAK_CAPS = [3, 7, 14, 30, 60, 150, 365].map((d, i) => ({d, name: starOf(d).name, gems: [5, 15, 30, 75, 150, 300, 1000][i]}));
 let streak = Object.assign({cur: 0, best: 0, last: null, played: [], frozen: [], used: 0, buys: [], risk: false, rewarded: 0}, store.get('v2.streak', {}));
 let dayShift = 0;                                // days added to the clock (tests only)
 function dayKey(offset = 0){
@@ -164,6 +169,7 @@ function openStreak(){
   streakCheck();
   const lit = playedToday(), n = streak.cur;
   $('stTitle').textContent = n ? `${n} jour${n > 1 ? 's' : ''} d'affilée` : 'Pas encore de série';
+  const star = starOf(n); $('stStar').textContent = `${star.name} · ${star.kind}`;
   $('stState').textContent = lit ? 'Soleil allumé pour aujourd’hui. À demain !'
     : streak.risk ? 'Votre série est en danger.'
     : n ? `Faites une partie de ${STREAK_MIN} tours aujourd'hui pour garder votre série.`
@@ -216,7 +222,8 @@ function showStreakWin(w){
   sunAnim = {from: Math.max(1, w.before), to: w.now, t0: performance.now() + 250};
   $('swTitle').textContent = `${w.now} jour${w.now > 1 ? 's' : ''} d'affilée !`;
   $('swCap').hidden = !w.cap;
-  if (w.cap) $('swCap').textContent = `Nouveau : ${w.cap.name} · +${w.cap.gems} ◆`;
+  if (w.cap) $('swCap').textContent = `Nouvelle étoile : ${w.cap.name} · +${w.cap.gems} ◆`;
+  const star = starOf(w.now); $('swStar').textContent = `${star.name} · ${star.kind}`;
   const cap = nextCap();
   $('swNext').textContent = cap ? `Prochain soleil dans ${cap.d - w.now} jour${cap.d - w.now > 1 ? 's' : ''}` : '';
   ui.show('streakWin'); startSun();
