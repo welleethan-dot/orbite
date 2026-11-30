@@ -251,7 +251,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.4 | 27/11/2026 | Répit avant les paliers 30/40, bonus aux tours 100 (+10 ◆) et 200 (+25 ◆), inversions folles dès 200 |
 | 2.5 | 27/11/2026 | Entraînement (départ avant un palier ou tour au choix jusqu'à 200, rien ne compte), didacticiel mis à jour (frôlements, nouveautés) |
 | 2.6 | 30/11/2026 | Statistiques anonymes (avec interrupteur) et page Confidentialité dans les Réglages |
-| 2.7 | (en test) | Série de jours : soleil qui grandit, protections, récompenses |
+| 2.7 | 30/11/2026 | Série de jours : soleil qui grandit, protections, récompenses |
 
 ## 8. Décisions prises (et pourquoi)
 
