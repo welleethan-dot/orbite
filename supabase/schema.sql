@@ -369,7 +369,7 @@ create or replace view stats.didacticiel as
     count(*) filter (where (data->>'done')::boolean) as termines, round(avg((data->>'step')::int), 1) as etape_moyenne_quittee
   from public.events where kind = 'tuto' and version not like '%-test' group by 1;
 create or replace view stats.skins as
-  select data->>'skin' as skin, count(*) as achats from public.events where kind = 'buy' and version not like '%-test' group by 1 order by 2 desc;
+  select data->>'skin' as skin, count(*) as achats from public.events where kind = 'buy' and data ? 'skin' and version not like '%-test' group by 1 order by 2 desc;
 create or replace view stats.seconde_chance as
   select count(*) filter (where (data->>'used')::boolean) as utilisees, count(*) filter (where not (data->>'used')::boolean) as refusees,
     round(avg((data->>'laps')::int) filter (where (data->>'used')::boolean), 1) as tour_moyen_utilisee
@@ -422,11 +422,15 @@ select * from (values
   (31, 'Fidélité',       'Revenus la semaine suivante (%)',      (select round(100.0 * sum(revenus_semaine_2) / nullif(sum(appareils), 0), 1) from stats.fidelite where arrives_le < current_date - 13)::text),
   (40, 'Didacticiel',    'Commencés / terminés',                 (select count(*) || ' / ' || count(*) filter (where (data->>'done')::boolean) from t)),
   (41, 'Didacticiel',    'Étape moyenne quand abandonné',        (select round(avg((data->>'step')::int + 1), 1) from t where not (data->>'done')::boolean)::text),
-  (50, 'Économie',       'Skins achetés',                        (select count(*) from ev where kind = 'buy')::text),
-  (51, 'Économie',       'Skin le plus acheté',                  (select data->>'skin' from ev where kind = 'buy' group by 1 order by count(*) desc limit 1)),
+  (50, 'Économie',       'Skins achetés',                        (select count(*) from ev where kind = 'buy' and data ? 'skin')::text),
+  (51, 'Économie',       'Skin le plus acheté',                  (select data->>'skin' from ev where kind = 'buy' and data ? 'skin' group by 1 order by count(*) desc limit 1)),
   (52, 'Économie',       'Secondes chances utilisées / refusées',(select count(*) filter (where (data->>'used')::boolean) || ' / ' || count(*) filter (where not (data->>'used')::boolean) from r)),
   (60, 'Écrans',         'Écran le plus ouvert',                 (select data->>'s' from ev where kind = 'view' group by 1 order by count(*) desc limit 1)),
   (61, 'Écrans',         'Classement / profil / skins ouverts',  (select count(*) filter (where data->>'s' = 'board') || ' / ' || count(*) filter (where data->>'s' = 'profile') || ' / ' || count(*) filter (where data->>'s' = 'shop') from ev where kind = 'view')),
+  (55, 'Série',          'Séries en cours ≥ 3 / 7 / 30 jours',  (select count(*) filter (where v >= 3) || ' / ' || count(*) filter (where v >= 7) || ' / ' || count(*) filter (where v >= 30)
+                                                                   from (select distinct on (aid) aid, (data->>'streak')::int v from ev where kind = 'game' and data ? 'streak' and at > now() - interval '2 days' order by aid, at desc) x)),
+  (56, 'Série',          'Plus longue série en cours',            (select max((data->>'streak')::int) from ev where kind = 'game' and data ? 'streak' and at > now() - interval '2 days')::text),
+  (57, 'Série',          'Protections de série achetées',         (select count(*) from ev where kind = 'buy' and data->>'item' = 'protection')::text),
   (70, 'Réglages',       'Son coupé (% des ouvertures)',         (select round(100.0 * count(*) filter (where not (data->>'sound')::boolean) / nullif(count(*), 0), 1) from ev where kind = 'open')::text),
   (99, 'Mise à jour',    'Données à jour au',                    to_char(now() at time zone 'Europe/Paris', 'DD/MM/YYYY HH24:MI'))
 ) as x(ordre, rubrique, indicateur, valeur)

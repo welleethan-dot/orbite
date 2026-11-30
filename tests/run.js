@@ -95,6 +95,10 @@ async function open(variant = 'app', opts = {}){
   const store = Object.assign({tutoDone: true, seenVersion: VERSION}, opts.store || {});
   await page.evaluate(([pre, store, doSeal]) => {
     localStorage.clear();
+    if (!('v2.streak' in store)){                 // by default today's sun is already lit: the day's first run does not stop on the streak screen
+      const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      store['v2.streak'] = {cur: 1, best: 1, last: k, played: [k]};
+    }
     for (const [k, v] of Object.entries(store)) if (v !== undefined) localStorage.setItem(pre + k, JSON.stringify(v));
     if (doSeal) window.__t.seal();
   }, [pre, store, !!opts.seal]);
@@ -281,6 +285,54 @@ const TESTS = {
     await t.page.tap('#setClose'); await playUntilOver(t.page, () => { __t.S.laps = 3; }); await wait(1800);
     await t.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(300);
     check(t.db.events.length === n && ((await ls(t.page, t.pre, 'v2.events')) || []).length === 0, 'statistiques envoyées ou gardées alors qu’elles sont coupées');
+    check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
+  },
+  async 'série de jours : soleil, récompense, protections'(){
+    const t = await open('app', {store: {'v2.streak': undefined, 'v2.gems': 500, 'v2.wallet': 500, 'v2.games': 3}, seal: true});
+    const st = () => t.page.evaluate(() => ({...streak, w: wallet, g: gemsTotal, num: $('streakNum').textContent, off: $('streakBtn').classList.contains('off')}));
+    const run = async (laps, expectWin) => {
+      if (await t.page.isVisible('#again')) await t.page.tap('#again'); else await t.page.tap('#play');
+      await wait(300);
+      await t.page.evaluate(l => { const S = __t.S; S.laps = l; S.t = Math.max(S.t, l*2.2); const o = makeRock(S.lane, S.a + .05); o.born = -9; S.rocks.push(o); }, laps);
+      await t.page.waitForSelector('#over:not([hidden]), #streakWin:not([hidden])', {timeout: 8000}); await wait(200);
+      const win = await t.page.isVisible('#streakWin');
+      check(win === expectWin, `partie de ${laps} tours : écran de série ${win ? 'affiché' : 'absent'} (attendu : ${expectWin ? 'affiché' : 'absent'})`);
+      let cap = null;
+      if (win){ cap = await t.page.isVisible('#swCap') ? await t.page.textContent('#swCap') : null;
+        await t.page.tap('#swOk'); await wait(150); check(await t.page.isVisible('#over'), 'CONTINUER ne mène pas à la fin de partie'); }
+      return cap;
+    };
+    let s = await st();
+    check(s.cur === 0 && s.num === '0' && s.off, 'nouveau joueur : soleil pas éteint à 0');
+    await run(8, false);
+    await run(12, true);
+    await run(15, false);
+    s = await st(); check(s.cur === 1 && !s.off, 'soleil du jour pas allumé');
+    await t.page.evaluate(() => { dayShift = 1; }); await t.page.tap('#homeFromOver'); await wait(100);
+    s = await st(); check(s.cur === 1 && s.off, 'le lendemain : soleil pas éteint en attendant la partie');
+    await run(10, true);
+    await t.page.evaluate(() => { dayShift = 2; });
+    const cap = await run(11, true);
+    s = await st();
+    check(s.cur === 3 && s.w === 505 && s.g === 505 && cap && cap.includes('+5'), 'jour 3 : série ou récompense fausse ' + JSON.stringify(s) + ' ' + cap);
+    await t.page.tap('#homeFromOver'); await t.page.tap('#streakBtn'); await wait(200);
+    check((await t.page.textContent('#stTitle')).startsWith('3 jours') && (await t.page.$$('#stWeek .stday')).length === 7, 'écran Série incomplet');
+    await t.page.tap('#stBuy'); await t.page.tap('#stBuy'); await wait(100);
+    s = await st(); check(s.freezes === 2 && s.w === 405 && (await t.page.textContent('#stBuy')) === 'Réserve pleine', 'achat des protections faux ' + JSON.stringify(s));
+    await t.page.tap('#backBtn'); await t.page.evaluate(() => { dayShift = 4; }); await t.page.tap('#streakBtn'); await wait(100);
+    s = await st(); check(s.cur === 3 && s.freezes === 1 && s.used === 1 && s.frozen.length === 1, 'protection non utilisée ' + JSON.stringify(s));
+    check((await t.page.textContent('#stFreezeNote')).includes('sauvé') && (await t.page.textContent('#stBuy')).includes('100'), 'prix doublé ou message absent');
+    await t.page.tap('#backBtn'); await t.page.evaluate(() => { dayShift = 8; }); await t.page.tap('#streakBtn'); await wait(100);
+    s = await st(); check(s.cur === 0 && s.best === 3 && s.freezes === 1, 'série non remise à zéro ' + JSON.stringify(s));
+    await t.page.tap('#backBtn'); await t.page.tap('#trainBtn'); await t.page.tap('#trainList button:nth-child(1)'); await wait(300);
+    await t.page.evaluate(() => { const S = __t.S, o = makeRock(S.lane, S.a + .05); o.born = -9; S.rocks.push(o); });
+    await t.page.waitForSelector('#over:not([hidden]), #streakWin:not([hidden])'); check(await t.page.isHidden('#streakWin'), 'l’entraînement allume le soleil');
+    await t.page.tap('#homeFromOver');
+    for (const d of [9, 10, 11]){ await t.page.evaluate(x => { dayShift = x; }, d); await run(10, true); }
+    s = await st(); check(s.cur === 3 && s.w === 405, 'récompense des 3 jours payée deux fois ' + JSON.stringify(s));
+    await t.page.evaluate(pre => { const v = JSON.parse(localStorage.getItem(pre + 'v2.streak')); v.cur = 400; localStorage.setItem(pre + 'v2.streak', JSON.stringify(v)); }, t.pre);
+    await t.page.reload(); await wait(300);
+    check((await ls(t.page, t.pre, 'v2.streak')) === null, 'série modifiée à la main non effacée');
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },
   async 'boutique : achat, célébration, équipement'(){

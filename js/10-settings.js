@@ -85,7 +85,7 @@ function goHome(){
   }
   testRun = null; mode = 'menu'; S = fresh();
   ui.hud(false); $('hint').hidden = true; $('banner').hidden = true;
-  ui.show('menu'); ui.stats();
+  ui.show('menu'); ui.stats(); streakBadge(); startSun();
 }
 $('homeFromPause').addEventListener('click', goHome);
 $('homeFromOver').addEventListener('click', goHome);
@@ -110,9 +110,10 @@ function gameOver(){
 }
 function finishRun(delay){
   const isBest = recordRun();                   // test runs never touch the stats
+  const lit = !testRun && !S.tuto && S.laps >= STREAK_MIN ? streakPlay() : null;   // the day's sun (2.7)
   if (!testRun || testRun.train) track('game', {laps: S.laps, dur: Math.round(S.t), gems: S.shards, bonus: S.bonus || 0, hard: S.hard,
     revived: !!S.revived, near: S.near || 0, chain: S.bestChain || 0, hops: S.hops || 0, record: isBest,
-    train: testRun ? testRun.lap : null});
+    train: testRun ? testRun.lap : null, streak: streak.cur});
   setTimeout(sendEvents, 1500);
   setTimeout(() => {
     mode = 'over'; ui.hud(false);
@@ -121,7 +122,8 @@ function finishRun(delay){
     $('overTime').textContent = fmtTime(S.t);
     $('overTitle').textContent = testRun ? (testRun.train ? 'Entraînement' : 'Fin du test') : 'Collision';
     $('shareRun').hidden = !!testRun;
-    $('newBest').hidden = !isBest; ui.show('over'); ui.stats();
+    $('newBest').hidden = !isBest; ui.stats();
+    if (lit) showStreakWin(lit); else ui.show('over');
     showOverRank();
   }, delay);
 }
