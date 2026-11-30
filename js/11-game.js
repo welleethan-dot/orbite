@@ -28,7 +28,7 @@ function update(dt){
     const da = S.omega*dt; S.a += S.dir*da; S.lapAcc += da;
     if (S.lapAcc >= TAU){ S.lapAcc -= TAU; S.laps++; S.pulse = 1; sfx.lap(); ui.score();
       if (S.laps % 5 === 0) S.gemDue++;
-      if (!testRun && !S.tuto && best > 0 && S.laps === best + 1) { banner('Nouveau record', EVENT_COL.record, 1, 1.2); buzz([70, 50, 15, 40, 15]); }   // victory: long, then two taps
+      if (!testRun && !S.tuto && best > 0 && S.laps === best + 1) { calmSky(CALM_TIME); banner('Nouveau record', EVENT_COL.record, 1, 1.2); sfx.record(); buzz([70, 50, 15, 40, 15]); }   // 2.7.1: respite + fanfare   // victory: long, then two taps
       if (S.laps % 7 === 0 || (S.hard && S.laps === 15)) shootingStars(); // lap 15: only in a hard run
       if (S.laps === 40) { calmSky(CALM_TIME); banner('Astéroïdes rapides', EVENT_COL.fast, 2, 1.2); buzz([12, 40, 12, 40, 12]); }   // three quick taps
       if (S.laps >= 50 && S.laps < CHAOS_LAP && (S.laps - 50) % 8 === 0) flipWarn(1.6);

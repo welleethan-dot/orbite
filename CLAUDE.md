@@ -118,9 +118,9 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 | 50 tours puis tous les 8 : Inversion | Violet `#B46BFF` | 1,6 s d'alerte sans astéroïde, puis changement de sens |
 | 100 tours : bonus | Or `#FFD66B` | « 100 tours · +10 ◆ » (2.4) |
 | 200 tours : Inversions folles | Magenta `#FF5BD8` | Inversion tous les 3 à 6 tours au hasard (`chaosGap`), alerte 0,9 s (`CHAOS_WARN`) ; +25 ◆ (2.4) |
-| Nouveau record | Or `#FFD66B` | — |
+| Nouveau record | Or `#FFD66B` | Répit de 2 s comme les paliers + fanfare de victoire `sfx.record` (2.7.1) |
 
-- **Répit (2.4)** : aux tours 30, 40 et 200, les astéroïdes à l'écran disparaissent et rien n'arrive pendant 2 s
+- **Répit (2.4)** : aux tours 30, 40 et 200 (et au nouveau record depuis 2.7.1), les astéroïdes à l'écran disparaissent et rien n'arrive pendant 2 s
   (`CALM_TIME`, `calmSky`) le temps de lire le titre. Réglages des paliers dans `js/04-ui.js` (section « stages »).
 - **Bonus de palier (2.4)** : `PALIER_BONUS = {100: 10, 200: 25}`, gardés dans `S.bonus`, ajoutés au porte-monnaie et aux
   éclats gagnés en fin de partie, **jamais** aux éclats de la partie envoyés au serveur (sinon `submit_score` refuserait
@@ -260,7 +260,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.5 | 27/11/2026 | Entraînement (départ avant un palier ou tour au choix jusqu'à 200, rien ne compte), didacticiel mis à jour (frôlements, nouveautés) |
 | 2.6 | 30/11/2026 | Statistiques anonymes (avec interrupteur) et page Confidentialité dans les Réglages |
 | 2.7 | 30/11/2026 | Série de jours : soleil qui grandit, protections, récompenses |
-| 2.7.1 | (en test) | Correction : traînées et planète disparue après un retour dans le jeu (Android) |
+| 2.7.1 | (en test) | Correction : traînées et planète disparue après un retour dans le jeu (Android) ; répit et fanfare au nouveau record |
 
 ## 8. Décisions prises (et pourquoi)
 

@@ -149,9 +149,12 @@ const TESTS = {
     await playUntilOver(t.page, () => { __t.S.laps = 5; });
     const best = await t.page.evaluate(() => __t.best);
     await t.page.tap('#again'); await wait(300);
-    await t.page.evaluate(b => { window.__vib = []; const S = __t.S; S.laps = b; S.lapAcc = Math.PI*2 - .02; }, best); await wait(400);
+    await t.page.evaluate(b => { window.__vib = []; window.__fanfare = 0; const f = sfx.record; sfx.record = () => { window.__fanfare++; f(); }; const S = __t.S; S.laps = b; S.lapAcc = Math.PI*2 - .02; }, best); await wait(400);
+    check(await t.page.evaluate(() => window.__fanfare === 1), 'son de victoire absent');
     check((await t.page.textContent('#banner')).includes('Nouveau record'), 'titre « Nouveau record » absent');
     check(await t.page.evaluate(() => window.__vib.some(v => JSON.stringify(v) === '[70,50,15,40,15]')), 'vibration du record absente');
+    const r = await t.page.evaluate(() => ({calm: __t.S.calm, rocks: __t.S.rocks.filter(o => !o.passed).length}));
+    check(r.calm > 1.2 && r.rocks === 0, 'pas de répit au nouveau record ' + JSON.stringify(r));
     await t.close();
   },
   async 'paliers 30 / 40 / 50 (titres et inversion)'(){

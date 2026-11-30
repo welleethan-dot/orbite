@@ -66,6 +66,10 @@ const sfx = {
     tone(190, 80, .18, 'triangle', .12, .5);                         // thud of the coins landing
     [1568, 1976, 2637].forEach((f, i) => tone(f, f, .22, 'sine', .05, .62 + i*.07));    // little sparkle
   },
+  record(){                                                         // new record: a short victory fanfare (C E G, then a high C held)
+    [[523, 0], [659, .11], [784, .22]].forEach(([f, at]) => tone(f, f, .14, 'triangle', .09, at));
+    tone(1047, 1047, .5, 'triangle', .1, .34); tone(1568, 1568, .45, 'sine', .035, .36); tone(784, 784, .5, 'sine', .04, .34);
+  },
   crash(){ noise(.6, .35); tone(180, 40, .5, 'sawtooth', .12); }
 };
 function buzz(p){ if (!settings.vib) return; try { navigator.vibrate && navigator.vibrate(p); } catch(e){} }
