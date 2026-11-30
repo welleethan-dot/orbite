@@ -29,7 +29,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - La **clé secrète / service_role** et le **mot de passe de la base** ne doivent **jamais** être demandés,
   écrits dans le code ou collés dans une conversation.
 - Les changements de base se font en donnant un script SQL au propriétaire, qui le colle dans une **nouvelle feuille**
-  de l'éditeur SQL (New query) puis Run. Script 2.3 (profil public) appliqué le 27/11/2026.
+  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) le 30/11/2026.
 
 ## 3. Architecture technique
 
@@ -226,7 +226,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.3 | 27/11/2026 | Seconde chance (100 ◆, une fois par partie), flèche retour en haut à gauche des écrans, profil des joueurs depuis le classement |
 | 2.4 | 27/11/2026 | Répit avant les paliers 30/40, bonus aux tours 100 (+10 ◆) et 200 (+25 ◆), inversions folles dès 200 |
 | 2.5 | 27/11/2026 | Entraînement (départ avant un palier ou tour au choix jusqu'à 200, rien ne compte), didacticiel mis à jour (frôlements, nouveautés) |
-| 2.6 | (en test) | Statistiques anonymes (avec interrupteur) et page Confidentialité dans les Réglages |
+| 2.6 | 30/11/2026 | Statistiques anonymes (avec interrupteur) et page Confidentialité dans les Réglages |
 
 ## 8. Décisions prises (et pourquoi)
 
@@ -247,7 +247,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 1. ~~Ce document~~ ✅ · ~~script de fabrication, tests automatiques, découpage en fichiers~~ ✅ (2.2.1)
 2. ~~Alléger le dessin des halos lumineux~~ ✅ (2.2.2)
 3. ~~Double authentification GitHub et Supabase~~ ✅ (faite par le propriétaire le 27/11/2026)
-4. Statistiques anonymes des joueurs pour le propriétaire + page **Confidentialité** dans les Réglages
+4. ~~Statistiques anonymes des joueurs pour le propriétaire + page **Confidentialité** dans les Réglages~~ ✅ (2.6)
 5. Code de transfert de progression, puis sauvegarde en ligne
 6. Musique générée par le code (réglage Musique séparé du Son)
 7. Décider du modèle économique avant les stores
