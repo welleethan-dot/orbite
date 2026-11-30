@@ -3,9 +3,11 @@
 
 // ---------- rules ----------
 // A day counts once the player has finished one real run (not training, not the tutorial) of STREAK_MIN laps or more,
-// by the phone's own calendar. A missed day ends the streak, unless a protection covers it (used automatically).
-// Each protection used doubles the price of the next one. Saved in v2.streak, under its own seal (v2.seal3).
-const STREAK_MIN = 10, FREEZE_BASE = 50, FREEZE_MAX = 2;
+// by the phone's own calendar. Exactly one missed day puts the streak at risk: until the next run, the player can buy a
+// protection that covers that day. Each protection bought doubles the price of the next one; 2 per week at most
+// (Monday to Sunday). Two missed days or more, or a run played without protecting: the streak starts again.
+// Saved in v2.streak, under its own seal (v2.seal3).
+const STREAK_MIN = 10, FREEZE_BASE = 50, FREEZE_WEEK = 2;
 // Rewards: once ever per cap (a broken streak that climbs again earns nothing new until it beats the best).
 const STREAK_CAPS = [
   {d: 3,   name: 'Soleil jaune',        gems: 5},
@@ -16,7 +18,7 @@ const STREAK_CAPS = [
   {d: 150, name: 'Soleil blanc-violet', gems: 300},
   {d: 365, name: 'Soleil couronné',     gems: 1000},
 ];
-let streak = Object.assign({cur: 0, best: 0, last: null, played: [], frozen: [], freezes: 0, used: 0, rewarded: 0}, store.get('v2.streak', {}));
+let streak = Object.assign({cur: 0, best: 0, last: null, played: [], frozen: [], used: 0, buys: [], risk: false, rewarded: 0}, store.get('v2.streak', {}));
 let dayShift = 0;                                // days added to the clock (tests only)
 function dayKey(offset = 0){
   const d = new Date(Date.now() + (dayShift + offset)*864e5);
@@ -28,24 +30,39 @@ function saveStreak(){
   streak.played = streak.played.slice(-21); streak.frozen = streak.frozen.slice(-21);
   store.set('v2.streak', streak);
 }
-// Days missed since the last day played: covered by protections while there are some, otherwise the streak ends.
+// Days missed since the last day played: one day puts the streak at risk (a protection can still save it), more ends it.
 function streakCheck(){
   if (!streak.last || !streak.cur) return;
   const gap = dayNum(dayKey()) - dayNum(streak.last) - 1;         // full days missed (0: played yesterday or today)
-  if (gap <= 0) return;
-  if (gap <= streak.freezes){
-    for (let i = 1; i <= gap; i++) streak.frozen.push(dayKey(-gap - 1 + i));
-    streak.freezes -= gap; streak.used += gap;
-    streak.last = dayKey(-1);                                         // as if yesterday had been played
-    streak.saved = (streak.saved || 0) + gap;                         // shown once on the streak screen
-  } else { streak.cur = 0; streak.last = null; }
-  saveStreak();
+  if (gap <= 0){ if (streak.risk){ streak.risk = false; saveStreak(); } return; }
+  if (gap === 1){ if (!streak.risk){ streak.risk = true; saveStreak(); } return; }
+  streak.cur = 0; streak.last = null; streak.risk = false; saveStreak();
+}
+const mondayNum = () => dayNum(dayKey()) - ((new Date(Date.now() + dayShift*864e5).getDay() + 6) % 7);
+const buysThisWeek = () => streak.buys.filter(k => dayNum(k) >= mondayNum()).length;
+// Why a protection cannot be bought now ('' when it can).
+function freezeBlock(){
+  if (!streak.risk) return 'Aucun jour à protéger';
+  if (buysThisWeek() >= FREEZE_WEEK) return 'Déjà 2 protections cette semaine';
+  if (wallet < freezePrice()) return `Il vous faut ${fmtN(freezePrice())} ◆`;
+  return '';
+}
+function buyFreeze(){
+  streakCheck();
+  if (freezeBlock()) return false;
+  const price = freezePrice();
+  wallet -= price; store.set('v2.wallet', wallet);
+  streak.frozen.push(dayKey(-1)); streak.last = dayKey(-1); streak.risk = false;
+  streak.used++; streak.buys.push(dayKey()); streak.buys = streak.buys.slice(-10);
+  saveStreak(); streakBadge(); sfx.piggy(); buzz(15); track('buy', {item: 'protection', price});
+  return true;
 }
 const playedToday = () => streak.last === dayKey();
 // End of a real run of STREAK_MIN laps or more: lights today's sun. Returns what to celebrate, or null.
 function streakPlay(){
   streakCheck();
   if (playedToday()) return null;
+  if (streak.risk){ streak.cur = 0; streak.risk = false; }          // not protected: it starts again
   const before = streak.cur, bestBefore = streak.best;
   streak.cur++; streak.last = dayKey(); streak.played.push(streak.last);
   streak.best = Math.max(streak.best, streak.cur);
@@ -128,10 +145,10 @@ const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 let sunRaf = 0, sunAnim = null;                  // sunAnim: {from, to, t0} while today's sun is lighting up
 function sunLoop(now){
   sunRaf = 0; let busy = false;
-  for (const [ov, id] of [['streak', 'stSun'], ['streakWin', 'swSun']]){
+  for (const [ov, id] of [['streak', 'stSun'], ['streakWin', 'swSun'], ['streakRisk', 'srSun']]){
     if ($(ov).hidden) continue; busy = true;
     const s = sunCanvas($(id)); if (!s) continue;
-    let d = Math.max(1, streak.cur), lit = playedToday();
+    let d = Math.max(1, streak.cur), lit = playedToday() || ov === 'streakRisk' && Math.sin(now/260) > .2;   // at risk: it flickers
     if (ov === 'streakWin' && sunAnim){
       const k = Math.min(1, (now - sunAnim.t0)/1400), e = 1 - (1 - k)**3;
       d = sunAnim.from + (sunAnim.to - sunAnim.from)*e; lit = k > .15;
@@ -148,6 +165,7 @@ function openStreak(){
   const lit = playedToday(), n = streak.cur;
   $('stTitle').textContent = n ? `${n} jour${n > 1 ? 's' : ''} d'affilée` : 'Pas encore de série';
   $('stState').textContent = lit ? 'Soleil allumé pour aujourd’hui. À demain !'
+    : streak.risk ? 'Votre série est en danger.'
     : n ? `Faites une partie de ${STREAK_MIN} tours aujourd'hui pour garder votre série.`
         : `Faites une partie de ${STREAK_MIN} tours pour allumer votre premier soleil.`;
   $('stBest').textContent = streak.best;
@@ -164,26 +182,34 @@ function openStreak(){
     const lab = document.createElement('span'); lab.textContent = DAY_LETTERS[i];
     cell.append(dot, lab); week.append(cell);
   }
-  // protections
-  $('stFreezes').textContent = `${streak.freezes} / ${FREEZE_MAX}`;
-  const buy = $('stBuy'), price = freezePrice();
-  buy.textContent = streak.freezes >= FREEZE_MAX ? 'Réserve pleine' : `Acheter · ${fmtN(price)} ◆`;
-  buy.disabled = streak.freezes >= FREEZE_MAX || wallet < price;
-  $('stFreezeNote').textContent = streak.saved ? `Une protection a sauvé votre série (${streak.saved} jour${streak.saved > 1 ? 's' : ''}).`
-    : `Une protection couvre un jour manqué, toute seule. Chaque protection utilisée double le prix de la suivante.`;
-  if (streak.saved){ streak.saved = 0; saveStreak(); }
+  // protection: only while yesterday is missed
+  $('stFreeze').hidden = !streak.risk;
+  if (streak.risk){
+    const why = freezeBlock(), left = FREEZE_WEEK - buysThisWeek();
+    $('stBuy').textContent = why || `Protéger · ${fmtN(freezePrice())} ◆`; $('stBuy').disabled = !!why;
+    $('stFreezeNote').textContent = `Vous avez manqué hier. Protégez votre série avant votre prochaine partie, sinon elle repart de zéro. Encore ${left} protection${left > 1 ? 's' : ''} possible${left > 1 ? 's' : ''} cette semaine.`;
+  }
   $('stWallet').textContent = fmtN(wallet);
   ui.show('streak'); startSun();
 }
 $('streakBtn').addEventListener('click', () => { openStreak(); track('view', {s: 'streak'}); });
 $('stClose').addEventListener('click', () => { ui.show('menu'); ui.stats(); streakBadge(); startSun(); });
-$('stBuy').addEventListener('click', () => {
-  const price = freezePrice();
-  if (streak.freezes >= FREEZE_MAX || wallet < price) return;
-  wallet -= price; store.set('v2.wallet', wallet); streak.freezes++; saveStreak();
-  sfx.piggy(); buzz(15); track('buy', {item: 'protection', price});
-  openStreak();
-});
+$('stBuy').addEventListener('click', () => { if (buyFreeze()) openStreak(); });
+
+// ---------- streak at risk: offered on the home screen, once per visit ----------
+let riskShown = false;
+function offerRisk(){
+  streakCheck();
+  if (!streak.risk || riskShown || $('menu').hidden) return;
+  riskShown = true;
+  const why = freezeBlock();
+  $('srTitle').textContent = `Votre série de ${streak.cur} jour${streak.cur > 1 ? 's' : ''} va s'éteindre`;
+  $('srBuy').textContent = why || `PROTÉGER · ${fmtN(freezePrice())} ◆`; $('srBuy').disabled = !!why;
+  $('srWallet').textContent = fmtN(wallet);
+  ui.show('streakRisk'); startSun();
+}
+$('srBuy').addEventListener('click', () => { if (buyFreeze()){ ui.show('menu'); ui.stats(); } });
+$('srNo').addEventListener('click', () => { ui.show('menu'); ui.stats(); });
 
 // ---------- end of the day's first run ----------
 function showStreakWin(w){
@@ -198,5 +224,5 @@ function showStreakWin(w){
 }
 $('swOk').addEventListener('click', () => { sunAnim = null; ui.show('over'); });
 
-streakBadge(); startSun();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('menu').hidden){ streakBadge(); startSun(); } });
+streakBadge(); startSun(); setTimeout(offerRisk, 600);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('menu').hidden){ streakBadge(); startSun(); setTimeout(offerRisk, 400); } });

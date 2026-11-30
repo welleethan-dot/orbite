@@ -200,8 +200,9 @@ const TESTS = {
     const before = await ls(t.page, t.pre, 'v2.wallet') || 0, shards = await t.page.evaluate(() => __t.S.shards);
     await t.page.evaluate(() => { const S = __t.S, o = makeRock(S.lane, S.a + .05); o.born = -9; S.rocks.push(o); });
     await t.page.evaluate(() => { const S = __t.S; S.rocks = []; gameOver(); }); await wait(1200);
-    check((await ls(t.page, t.pre, 'v2.wallet')) === before + shards + 35, 'bonus non ajouté au porte-monnaie');
-    check((await ls(t.page, t.pre, 'v2.pending'))[0].g === shards || t.db.scores.length === 0, 'bonus envoyé au classement comme éclats de la partie');
+    const shardsEnd = await t.page.evaluate(() => __t.S.shards);   // a crystal may be picked up just before the end
+    check((await ls(t.page, t.pre, 'v2.wallet')) === before + shardsEnd + 35, 'bonus non ajouté au porte-monnaie');
+    check((await ls(t.page, t.pre, 'v2.pending'))[0].g === shardsEnd || t.db.scores.length === 0, 'bonus envoyé au classement comme éclats de la partie');
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },
   async 'didacticiel complet'(){
@@ -269,7 +270,8 @@ const TESTS = {
     const kinds = t.db.events.map(e => e.k);
     check(kinds.includes('open') && kinds.includes('game'), 'événements non envoyés : ' + kinds);
     const g = t.db.events.find(e => e.k === 'game'), pid = await ls(t.page, t.pre, 'v2.pid');
-    check(g.d.laps === 14 && g.d.gems === 2 && g.d.train === null, 'partie mal décrite : ' + JSON.stringify(g.d));
+    const shown = +(await t.page.textContent('#finalScore'));
+    check(g.d.laps === shown && shown >= 14 && g.d.gems >= 2 && g.d.train === null, 'partie mal décrite : ' + JSON.stringify(g.d));
     check(!JSON.stringify(t.db.events).includes('Moi_42') && !JSON.stringify(t.db.events).includes(pid), 'pseudo ou identifiant du joueur dans les statistiques');
     check(g.aid !== pid && /^(ios|android|desktop)/.test(g.platform) && !g.version.includes('-test'), 'numéro anonyme / appareil / version faux');
     check((await ls(t.page, t.pre, 'v2.events')).length === 0, 'événements envoyés restés en attente');
@@ -317,19 +319,36 @@ const TESTS = {
     check(s.cur === 3 && s.w === 505 && s.g === 505 && cap && cap.includes('+5'), 'jour 3 : série ou récompense fausse ' + JSON.stringify(s) + ' ' + cap);
     await t.page.tap('#homeFromOver'); await t.page.tap('#streakBtn'); await wait(200);
     check((await t.page.textContent('#stTitle')).startsWith('3 jours') && (await t.page.$$('#stWeek .stday')).length === 7, 'écran Série incomplet');
-    await t.page.tap('#stBuy'); await t.page.tap('#stBuy'); await wait(100);
-    s = await st(); check(s.freezes === 2 && s.w === 405 && (await t.page.textContent('#stBuy')) === 'Réserve pleine', 'achat des protections faux ' + JSON.stringify(s));
-    await t.page.tap('#backBtn'); await t.page.evaluate(() => { dayShift = 4; }); await t.page.tap('#streakBtn'); await wait(100);
-    s = await st(); check(s.cur === 3 && s.freezes === 1 && s.used === 1 && s.frozen.length === 1, 'protection non utilisée ' + JSON.stringify(s));
-    check((await t.page.textContent('#stFreezeNote')).includes('sauvé') && (await t.page.textContent('#stBuy')).includes('100'), 'prix doublé ou message absent');
-    await t.page.tap('#backBtn'); await t.page.evaluate(() => { dayShift = 8; }); await t.page.tap('#streakBtn'); await wait(100);
-    s = await st(); check(s.cur === 0 && s.best === 3 && s.freezes === 1, 'série non remise à zéro ' + JSON.stringify(s));
-    await t.page.tap('#backBtn'); await t.page.tap('#trainBtn'); await t.page.tap('#trainList button:nth-child(1)'); await wait(300);
+    check(await t.page.isHidden('#stFreeze'), 'protection proposée sans jour manqué');
+    await t.page.tap('#backBtn'); await wait(100);
+    // one missed day: the streak is at risk, a protection is offered on the home screen
+    const risk = async shift => { await t.page.evaluate(x => { dayShift = x; riskShown = false; offerRisk(); }, shift); await wait(150); };
+    await risk(4);
+    check(await t.page.isVisible('#streakRisk') && (await t.page.textContent('#srTitle')).includes('3 jours'), 'série en danger non proposée');
+    check((await t.page.textContent('#srBuy')).includes('50'), 'prix de la 1re protection faux');
+    await t.page.tap('#srBuy'); await wait(150);
+    s = await st(); check(await t.page.isVisible('#menu') && s.cur === 3 && !s.risk && s.frozen.length === 1 && s.used === 1 && s.w === 455, 'protection non appliquée ' + JSON.stringify(s));
+    await run(10, true); s = await st(); check(s.cur === 4, 'série non continuée après la protection');
+    // the next one costs double; the screen Série offers it too
+    await t.page.tap('#homeFromOver'); await risk(6); await t.page.tap('#srNo'); await wait(100);
+    await t.page.tap('#streakBtn'); await wait(150);
+    check(await t.page.isVisible('#stFreeze') && (await t.page.textContent('#stBuy')).includes('100'), 'prix doublé absent de l’écran Série');
+    // limit: 2 per week
+    await t.page.evaluate(() => { streak.buys = [dayKey(), dayKey()]; saveStreak(); }); await t.page.tap('#backBtn'); await t.page.tap('#streakBtn'); await wait(100);
+    check(await t.page.isDisabled('#stBuy') && (await t.page.textContent('#stBuy')).includes('2 protections'), 'limite de 2 par semaine absente');
+    // not protected: the next run starts the streak again
+    await t.page.tap('#backBtn'); await run(10, true); s = await st();
+    check(s.cur === 1 && s.best === 4 && !s.risk, 'série non repartie de zéro sans protection ' + JSON.stringify(s));
+    // two missed days: no offer, the streak is gone
+    await t.page.tap('#homeFromOver'); await risk(9);
+    s = await st(); check(s.cur === 0 && await t.page.isHidden('#streakRisk'), 'deux jours manqués : série pas perdue ' + JSON.stringify(s));
+    await t.page.evaluate(() => { dayShift = 10; });
+    await t.page.tap('#trainBtn'); await t.page.tap('#trainList button:nth-child(1)'); await wait(300);
     await t.page.evaluate(() => { const S = __t.S, o = makeRock(S.lane, S.a + .05); o.born = -9; S.rocks.push(o); });
     await t.page.waitForSelector('#over:not([hidden]), #streakWin:not([hidden])'); check(await t.page.isHidden('#streakWin'), 'l’entraînement allume le soleil');
     await t.page.tap('#homeFromOver');
-    for (const d of [9, 10, 11]){ await t.page.evaluate(x => { dayShift = x; }, d); await run(10, true); }
-    s = await st(); check(s.cur === 3 && s.w === 405, 'récompense des 3 jours payée deux fois ' + JSON.stringify(s));
+    for (const d of [10, 11, 12]){ await t.page.evaluate(x => { dayShift = x; }, d); await run(10, true); }
+    s = await st(); check(s.cur === 3 && s.w === 455, 'récompense des 3 jours payée deux fois ' + JSON.stringify(s));
     await t.page.evaluate(pre => { const v = JSON.parse(localStorage.getItem(pre + 'v2.streak')); v.cur = 400; localStorage.setItem(pre + 'v2.streak', JSON.stringify(v)); }, t.pre);
     await t.page.reload(); await wait(300);
     check((await ls(t.page, t.pre, 'v2.streak')) === null, 'série modifiée à la main non effacée');

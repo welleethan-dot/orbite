@@ -171,12 +171,25 @@
     <div class="stweek" id="stWeek"></div>
     <div class="stats"><div>Meilleure série<b id="stBest">0</b></div></div>
     <div class="stnext" id="stNext"></div>
-    <div class="stfreeze">
-      <div class="srow"><div><b>Protections de série</b><small id="stFreezeNote"></small></div><span class="stcount" id="stFreezes">0 / 2</span></div>
-      <button class="pill buy" id="stBuy">Acheter</button>
+    <div class="stfreeze" id="stFreeze" hidden>
+      <b>Protection de série</b>
+      <small id="stFreezeNote"></small>
+      <button class="pill buy" id="stBuy">Protéger</button>
       <small class="stwallet">Vous avez <b id="stWallet">0</b> ◆</small>
     </div>
     <button class="link" id="stClose">Retour à l'accueil</button>
+  </div>
+</div>
+
+<div class="overlay" id="streakRisk" hidden>
+  <div class="card">
+    <div class="eyebrow" style="color:var(--rock)">Série en danger</div>
+    <canvas class="stsun" id="srSun" aria-hidden="true"></canvas>
+    <h2 id="srTitle"></h2>
+    <p>Vous n'avez pas joué hier. Une protection remplace le jour manqué. Sans elle, votre série repart de zéro à votre prochaine partie.</p>
+    <button class="cta" id="srBuy">PROTÉGER</button>
+    <small class="stwallet">Vous avez <b id="srWallet">0</b> ◆</small>
+    <button class="link" id="srNo">Laisser tomber</button>
   </div>
 </div>
 

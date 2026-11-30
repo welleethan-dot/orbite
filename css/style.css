@@ -235,7 +235,8 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .stday.today i{border-color:rgba(191,243,255,.6);}
 .stday.later{opacity:.45;}
 .stnext{color:var(--shard);font-size:.95rem;}
-.stfreeze{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;border-radius:14px;background:rgba(21,26,68,.55);border:1px solid rgba(191,243,255,.14);text-align:left;}
-.stfreeze .srow{width:100%;padding:0;}
-.stcount{font-family:var(--display);font-weight:800;color:#6FD3FF;font-size:1.2rem;white-space:nowrap;}
+.stfreeze{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;border-radius:14px;background:rgba(111,211,255,.08);border:1px solid rgba(111,211,255,.35);}
+.stfreeze b{color:#6FD3FF;font-family:var(--display);font-weight:800;}
+.stfreeze small{color:var(--mist);text-align:center;}
 .stwallet{color:var(--mist);}
+.cta:disabled{opacity:.5;cursor:default;box-shadow:none;}
