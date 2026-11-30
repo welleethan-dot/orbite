@@ -296,7 +296,9 @@ const TESTS = {
       if (await t.page.isVisible('#again')) await t.page.tap('#again'); else await t.page.tap('#play');
       await wait(300);
       await t.page.evaluate(l => { const S = __t.S; S.laps = l; S.t = Math.max(S.t, l*2.2); const o = makeRock(S.lane, S.a + .05); o.born = -9; S.rocks.push(o); }, laps);
-      await t.page.waitForSelector('#over:not([hidden]), #streakWin:not([hidden])', {timeout: 8000}); await wait(200);
+      await t.page.waitForSelector('#over:not([hidden]), #streakWin:not([hidden]), #second:not([hidden])', {timeout: 8000});
+      if (await t.page.isVisible('#second')){ await t.page.tap('#secondNo'); await t.page.waitForSelector('#over:not([hidden]), #streakWin:not([hidden])'); }   // no time lost on the second chance
+      await wait(200);
       const win = await t.page.isVisible('#streakWin');
       check(win === expectWin, `partie de ${laps} tours : écran de série ${win ? 'affiché' : 'absent'} (attendu : ${expectWin ? 'affiché' : 'absent'})`);
       let cap = null;
@@ -590,12 +592,20 @@ const TESTS = {
   const server = await serve(); BASE = 'http://127.0.0.1:' + server.address().port;
   browser = await chromium.launch();
   console.log(`Orbite ${VERSION} — ${chosen.length} test(s)\n`);
+  // Tests run 3 at a time (WORKERS=1 for one by one). Those that measure real time (pilot, frame rate) run alone, at the end.
+  const SOLO = ['équité', 'dessin allégé'], isSolo = ([name]) => SOLO.some(k => name.includes(k));
+  const workers = Math.max(1, +process.env.WORKERS || 3), group = chosen.filter(t => !isSolo(t)), alone = chosen.filter(isSolo);
+  const LONG = ['didacticiel', 'série de jours', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
+  group.sort((a, b) => rank(a) - rank(b));                     // the longest ones start first
   let failed = 0; const t0 = Date.now();
-  for (const [name, fn] of chosen){
+  const runOne = async ([name, fn]) => {
     const s = Date.now();
     try { await fn(); console.log(`  ✓ ${name}  (${((Date.now() - s)/1000).toFixed(1)} s)`); }
     catch(e){ failed++; console.log(`  ✗ ${name}\n      → ${e.message.split('\n').slice(0, process.env.DEBUG ? 30 : 1).join('\n')}`); }
-  }
+  };
+  let next = 0;
+  await Promise.all(Array.from({length: workers}, async () => { while (next < group.length) await runOne(group[next++]); }));
+  for (const t of alone) await runOne(t);
   await browser.close(); server.close();
   console.log(`\n${chosen.length - failed}/${chosen.length} réussis en ${((Date.now() - t0)/1000).toFixed(0)} s`);
   process.exit(failed ? 1 : 0);
