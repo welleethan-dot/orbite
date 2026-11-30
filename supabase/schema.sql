@@ -387,3 +387,48 @@ create or replace view stats.joueurs as
   from public.players p left join public.scores s on s.player_id = p.id
   group by p.id order by derniere_partie desc nulls last;
 revoke all on all tables in schema stats from public, anon, authenticated;
+
+-- Tableau de bord du propriétaire (2.6) : tous les chiffres clés en une seule requête.
+-- select * from stats.tableau;
+create or replace view stats.tableau as
+with ev as (select * from public.events where version not like '%-test'),
+     p as (select * from stats.parties),
+     t as (select * from ev where kind = 'tuto'),
+     r as (select * from ev where kind = 'revive')
+select * from (values
+  (1,  'Joueurs',        'Appareils aujourd''hui',               (select count(distinct aid) from ev where at >= date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris')::text),
+  (2,  'Joueurs',        'Appareils sur 7 jours',                (select count(distinct aid) from ev where at > now() - interval '7 days')::text),
+  (3,  'Joueurs',        'Appareils sur 30 jours',               (select count(distinct aid) from ev where at > now() - interval '30 days')::text),
+  (4,  'Joueurs',        'Appareils depuis le début',            (select count(distinct aid) from ev)::text),
+  (5,  'Joueurs',        'Nouveaux appareils sur 7 jours',       (select count(*) from (select aid, min(at) m from ev group by aid) x where m > now() - interval '7 days')::text),
+  (6,  'Joueurs',        'iPhone / Android / ordinateur',        (select count(distinct aid) filter (where platform like 'ios%') || ' / ' || count(distinct aid) filter (where platform like 'android%') || ' / ' || count(distinct aid) filter (where platform like 'desktop%') from ev)),
+  (7,  'Joueurs',        'Avec l''application installée',        (select count(distinct aid) from ev where platform like '%-app')::text),
+  (8,  'Joueurs',        'Joueurs avec un pseudo (classement)',  (select count(*) from public.players)::text),
+  (10, 'Parties',        'Parties aujourd''hui',                 (select count(*) from p where at >= date_trunc('day', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris')::text),
+  (11, 'Parties',        'Parties sur 7 jours',                  (select count(*) from p where at > now() - interval '7 days')::text),
+  (12, 'Parties',        'Parties depuis le début',              (select count(*) from p)::text),
+  (13, 'Parties',        'Parties par appareil (moyenne)',       (select round(count(*)::numeric / nullif(count(distinct aid), 0), 1) from p)::text),
+  (14, 'Parties',        'Tours par partie (moyenne)',           (select round(avg(laps), 1) from p)::text),
+  (15, 'Parties',        'Tours par partie (médiane)',           (select percentile_cont(0.5) within group (order by laps) from p)::text),
+  (16, 'Parties',        'Durée moyenne d''une partie (s)',      (select round(avg(duree)) from p)::text),
+  (17, 'Parties',        'Meilleure partie (tours)',             (select max(laps) from p)::text),
+  (18, 'Parties',        'Entraînements lancés',                 (select count(*) from ev where kind = 'game' and data->>'train' is not null)::text),
+  (20, 'Paliers',        '% des parties ≥ 30 tours (pluie)',     (select round(100.0 * count(*) filter (where laps >= 30) / nullif(count(*), 0), 1) from p)::text),
+  (21, 'Paliers',        '% des parties ≥ 40 tours (rapides)',   (select round(100.0 * count(*) filter (where laps >= 40) / nullif(count(*), 0), 1) from p)::text),
+  (22, 'Paliers',        '% des parties ≥ 50 tours (inversion)', (select round(100.0 * count(*) filter (where laps >= 50) / nullif(count(*), 0), 1) from p)::text),
+  (23, 'Paliers',        '% des parties ≥ 100 tours',            (select round(100.0 * count(*) filter (where laps >= 100) / nullif(count(*), 0), 1) from p)::text),
+  (24, 'Paliers',        '% des parties ≥ 200 tours',            (select round(100.0 * count(*) filter (where laps >= 200) / nullif(count(*), 0), 1) from p)::text),
+  (30, 'Fidélité',       'Revenus le lendemain (%)',             (select round(100.0 * sum(revenus_j1) / nullif(sum(appareils), 0), 1) from stats.fidelite where arrives_le < current_date)::text),
+  (31, 'Fidélité',       'Revenus la semaine suivante (%)',      (select round(100.0 * sum(revenus_semaine_2) / nullif(sum(appareils), 0), 1) from stats.fidelite where arrives_le < current_date - 13)::text),
+  (40, 'Didacticiel',    'Commencés / terminés',                 (select count(*) || ' / ' || count(*) filter (where (data->>'done')::boolean) from t)),
+  (41, 'Didacticiel',    'Étape moyenne quand abandonné',        (select round(avg((data->>'step')::int + 1), 1) from t where not (data->>'done')::boolean)::text),
+  (50, 'Économie',       'Skins achetés',                        (select count(*) from ev where kind = 'buy')::text),
+  (51, 'Économie',       'Skin le plus acheté',                  (select data->>'skin' from ev where kind = 'buy' group by 1 order by count(*) desc limit 1)),
+  (52, 'Économie',       'Secondes chances utilisées / refusées',(select count(*) filter (where (data->>'used')::boolean) || ' / ' || count(*) filter (where not (data->>'used')::boolean) from r)),
+  (60, 'Écrans',         'Écran le plus ouvert',                 (select data->>'s' from ev where kind = 'view' group by 1 order by count(*) desc limit 1)),
+  (61, 'Écrans',         'Classement / profil / skins ouverts',  (select count(*) filter (where data->>'s' = 'board') || ' / ' || count(*) filter (where data->>'s' = 'profile') || ' / ' || count(*) filter (where data->>'s' = 'shop') from ev where kind = 'view')),
+  (70, 'Réglages',       'Son coupé (% des ouvertures)',         (select round(100.0 * count(*) filter (where not (data->>'sound')::boolean) / nullif(count(*), 0), 1) from ev where kind = 'open')::text),
+  (99, 'Mise à jour',    'Données à jour au',                    to_char(now() at time zone 'Europe/Paris', 'DD/MM/YYYY HH24:MI'))
+) as x(ordre, rubrique, indicateur, valeur)
+order by ordre;
+revoke all on all tables in schema stats from public, anon, authenticated;
