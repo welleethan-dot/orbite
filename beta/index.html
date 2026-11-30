@@ -286,7 +286,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
   <div class="card">
     <button class="icon gear" id="setBtn" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button class="streakbtn off" id="streakBtn" aria-label="Série"><canvas id="streakSun" aria-hidden="true"></canvas><b id="streakNum">0</b></button>
-    <div class="eyebrow">Version de test · 2.7</div>
+    <div class="eyebrow">Version de test · 2.7.1</div>
     <h1 id="title">ORBITE</h1>
     <p>Touchez l'écran pour changer d'orbite.</p>
     <button class="cta" id="play">JOUER</button>
@@ -1147,10 +1147,12 @@ const glowCache = new Map();
 function glowSprite(key, half, paint){
   const dpr = Math.min(window.devicePixelRatio || 1, 2), k = key + '|' + dpr;
   let sp = glowCache.get(k);
+  if (sp && sp.img.getContext('2d').isContextLost?.()){ glowCache.delete(k); sp = null; }
   if (!sp){
     if (glowCache.size > 300) glowCache.clear();                     // many sizes seen (resizes): start over
     const cv2 = document.createElement('canvas'), px = Math.ceil(half*2*dpr);
     cv2.width = cv2.height = Math.max(1, px);
+    for (const ev of ['contextlost', 'contextrestored']) cv2.addEventListener(ev, () => typeof dropCaches === 'function' && dropCaches());
     const g = cv2.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, half*dpr, half*dpr);
     paint(g);
     sp = {img: cv2, half}; glowCache.set(k, sp);
@@ -1422,6 +1424,9 @@ $('tutoAgain').addEventListener('click', () => startTutorial('howto'));
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'2.7.1', date:'30/11/2026', notes:[
+    "Correction : sur certains téléphones Android, en revenant dans le jeu, la planète pouvait disparaître et l'écran laisser des traînées. C'est réparé.",
+  ]},
   {v:'2.7', date:'30/11/2026', notes:[
     "Nouveau : la série de jours. Faites au moins une partie de 10 tours chaque jour pour allumer votre soleil, en haut à gauche de l'accueil.",
     "Jour après jour, votre soleil grandit, s'illumine et prend le nom de vraies étoiles du ciel. Tenez assez longtemps et il changera de couleur… Des éclats récompensent les grandes étapes.",
@@ -2359,10 +2364,27 @@ function update(dt){
 let starRot = 0;
 // The deep-space background gradient covers the whole screen: painted once per screen size, then copied each frame.
 let bgCache = null;
+// Android (and some browsers) may empty off-screen pictures while the app is in the background: they come back blank
+// (no planet, no background, trails everywhere — bug 2.7.1, Samsung S24). Every cached picture is painted again
+// when the app comes back, and whenever the browser says one was lost.
+function dropCaches(){ glowCache.clear(); bgCache = null; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) dropCaches(); });
+for (const ev of ['pageshow', 'focus', 'resize']) addEventListener(ev, dropCaches);
+cv.addEventListener('contextrestored', dropCaches);
+// Safety net, once a second: if the planet's picture has gone blank without any warning, paint everything again.
+setInterval(() => {
+  for (const [k, sp] of glowCache){
+    if (!k.startsWith('planet|')) continue;
+    try { if (sp.img.getContext('2d').getImageData(sp.img.width >> 1, sp.img.height >> 1, 1, 1).data[3] === 0) dropCaches(); } catch(e){}
+    break;
+  }
+}, 1000);
 function blitBackground(){
   const key = `${W}|${H}|${DPR}|${cx}|${cy}`;
+  if (bgCache && bgCache.img.getContext('2d').isContextLost?.()) bgCache = null;
   if (!bgCache || bgCache.key !== key){
-    const c2 = bgCache && bgCache.img || document.createElement('canvas');
+    const c2 = document.createElement('canvas');
+    for (const ev of ['contextlost', 'contextrestored']) c2.addEventListener(ev, dropCaches);
     c2.width = Math.round(W*DPR); c2.height = Math.round(H*DPR);
     const g = c2.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0);
     const bg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W,H)*.75);
@@ -2370,6 +2392,7 @@ function blitBackground(){
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     bgCache = {key, img: c2};
   }
+  ctx.fillStyle = COL.void; ctx.fillRect(0, 0, W, H);   // always a solid clear first: even an emptied cache can never leave trails
   ctx.imageSmoothingEnabled = false; ctx.drawImage(bgCache.img, 0, 0, W, H); ctx.imageSmoothingEnabled = true;
 }
 function draw(now){
