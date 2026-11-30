@@ -214,6 +214,9 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 3. `python3 tools/build.py && node tests/run.js` : **toute la série doit passer** avant de montrer quoi que ce soit
    (ajouter un test pour chaque nouvelle fonction). `node tests/run.js classement profil` ne lance que ces tests.
    Les tests simulent Supabase : ils n'écrivent jamais dans le vrai classement.
+   **Durée** : ≈ 1 min 35 (tests lancés 3 à la fois ; `WORKERS=1` pour un par un). Ceux qui mesurent le temps réel
+   (équité, dessin allégé) passent seuls à la fin ; les plus longs démarrent en premier (`LONG`). Un test ne doit jamais
+   attendre un délai du jeu pour rien (ex. : répondre « Non merci » à la seconde chance au lieu d'attendre 6 s).
    Avant toute publication, vérifier le **code de sortie** de `node tests/run.js` (0 = tout passe), pas seulement la
    dernière ligne affichée. Un test instable se corrige (jamais ignoré) : 27/11/2026, mesure du halo trop sensible.
 4. **Mise à jour simultanée** de `/beta/` (via `main`) **et** du lien Claude pour que le propriétaire teste.
