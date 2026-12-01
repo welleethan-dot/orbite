@@ -98,7 +98,7 @@ function gameOver(){
   mode = 'dying'; S.dead = true; S.deadT = 0; S.shake = 1;
   const p = pos(); burst(p.x, p.y, skin().glow, 40, 260); burst(p.x, p.y, COL.rock, 24, 180);
   sfx.crash(); buzz([60, 40, 120]);
-  if (!S.revived && wallet >= REVIVE_COST && !(testRun && testRun.train)){   // no second chance in training
+  if (!S.revived && wallet >= REVIVE_COST && !(testRun && testRun.train) && !S.challenge){   // no second chance in training or in a challenge (2.8.1)   // no second chance in training
     setTimeout(() => {
       if (mode !== 'dying') return;
       mode = 'offer'; S.offerT = REVIVE_WAIT; ui.hud(false);

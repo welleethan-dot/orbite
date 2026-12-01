@@ -168,6 +168,7 @@ async function openShare(kind, d, back){
     const link = await challengeLink(d.laps);
     if (link){ shareLink = link; shareText = `Nouveau record sur Orbite : ${d.laps} tours ! Bats-le en une seule partie et gagne ${CHALLENGE_PRIZE} ◆ : ${link}`;
       challengeNote = `Lien de défi : votre ami aura une seule partie pour battre vos ${d.laps} tours.`; }
+    else if (d.laps < CHALLENGE_MIN) challengeNote = `Atteignez ${CHALLENGE_MIN} tours pour défier vos amis.`;
     else if (!pseudo) challengeNote = 'Choisissez un pseudo pour transformer ce partage en défi.';
   }
   const canFiles = !!(navigator.canShare && navigator.canShare({files: [shareFile]}));
