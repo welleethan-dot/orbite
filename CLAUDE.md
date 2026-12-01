@@ -208,6 +208,9 @@ chance, prêt (mentionne l'Entraînement).
 - Éclats gagnés ajoutés au porte-monnaie **et** aux éclats gagnés (correction 2.1.1). Après une partie : écrans enchaînés
   (`afterRun` : défi, puis soleil du jour, puis fin de partie).
 - Script SQL vérifié sur PostgreSQL 16 local (tables `challenges`, `challenge_runs`, aucun accès direct du jeu).
+- Chiffres : `select * from stats.defis;` (créés, joués, gagnés, % gagnés, éclats offerts en moyenne, joueurs sans pseudo)
+  + 2 lignes « Défis » dans `stats.tableau`. Surveiller : récompense de 100 ◆ peut-être trop forte (multi-comptes),
+  défi trop dur pour un débutant (idées : lot de consolation, défi « à votre portée »).
 
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
