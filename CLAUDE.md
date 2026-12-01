@@ -29,7 +29,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - La **clé secrète / service_role** et le **mot de passe de la base** ne doivent **jamais** être demandés,
   écrits dans le code ou collés dans une conversation.
 - Les changements de base se font en donnant un script SQL au propriétaire, qui le colle dans une **nouvelle feuille**
-  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor).
+  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor).
 
 ## 3. Architecture technique
 
@@ -280,7 +280,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.6 | 30/11/2026 | Statistiques anonymes (avec interrupteur) et page Confidentialité dans les Réglages |
 | 2.7 | 30/11/2026 | Série de jours : soleil qui grandit, protections, récompenses |
 | 2.7.1 | 01/12/2026 | Correction : traînées et planète disparue après un retour dans le jeu (Android) ; répit et fanfare au nouveau record |
-| 2.8 | (en test) | Défis entre amis : un record partagé devient un défi en une partie, 100 ◆ à partager |
+| 2.8 | 01/12/2026 | Défis entre amis : un record partagé devient un défi en une partie, 100 ◆ à partager |
 
 ## 8. Décisions prises (et pourquoi)
 
