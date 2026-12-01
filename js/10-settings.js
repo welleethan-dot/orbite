@@ -94,6 +94,7 @@ $('homeFromOver').addEventListener('click', goHome);
 // Offered for REVIVE_WAIT seconds after the crash; the run is only counted once the player declines (or time runs out).
 const REVIVE_COST = 100, REVIVE_WAIT = 6, REVIVE_SHIELD = 2;
 function gameOver(){
+  if (mode !== 'play') return;                   // a run ends once, whatever happens next
   mode = 'dying'; S.dead = true; S.deadT = 0; S.shake = 1;
   const p = pos(); burst(p.x, p.y, skin().glow, 40, 260); burst(p.x, p.y, COL.rock, 24, 180);
   sfx.crash(); buzz([60, 40, 120]);

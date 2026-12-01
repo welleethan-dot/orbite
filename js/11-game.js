@@ -28,7 +28,7 @@ function update(dt){
     const da = S.omega*dt; S.a += S.dir*da; S.lapAcc += da;
     if (S.lapAcc >= TAU){ S.lapAcc -= TAU; S.laps++; S.pulse = 1; sfx.lap(); ui.score();
       if (S.laps % 5 === 0) S.gemDue++;
-      if (!testRun && !S.tuto && best > 0 && S.laps === best + 1) { banner('Nouveau record', EVENT_COL.record, 1, 1.2); buzz([70, 50, 15, 40, 15]); }   // victory: long, then two taps
+      if (!testRun && !S.tuto && best > 0 && S.laps === best + 1) { calmSky(CALM_TIME); banner('Nouveau record', EVENT_COL.record, 1, 1.2); sfx.record(); buzz([70, 50, 15, 40, 15]); }   // 2.7.1: respite + fanfare   // victory: long, then two taps
       if (S.laps % 7 === 0 || (S.hard && S.laps === 15)) shootingStars(); // lap 15: only in a hard run
       if (S.laps === 40) { calmSky(CALM_TIME); banner('Astéroïdes rapides', EVENT_COL.fast, 2, 1.2); buzz([12, 40, 12, 40, 12]); }   // three quick taps
       if (S.laps >= 50 && S.laps < CHAOS_LAP && (S.laps - 50) % 8 === 0) flipWarn(1.6);
@@ -120,10 +120,27 @@ function update(dt){
 let starRot = 0;
 // The deep-space background gradient covers the whole screen: painted once per screen size, then copied each frame.
 let bgCache = null;
+// Android (and some browsers) may empty off-screen pictures while the app is in the background: they come back blank
+// (no planet, no background, trails everywhere — bug 2.7.1, Samsung S24). Every cached picture is painted again
+// when the app comes back, and whenever the browser says one was lost.
+function dropCaches(){ glowCache.clear(); bgCache = null; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden) dropCaches(); });
+for (const ev of ['pageshow', 'focus', 'resize']) addEventListener(ev, dropCaches);
+cv.addEventListener('contextrestored', dropCaches);
+// Safety net, once a second: if the planet's picture has gone blank without any warning, paint everything again.
+setInterval(() => {
+  for (const [k, sp] of glowCache){
+    if (!k.startsWith('planet|')) continue;
+    try { if (sp.img.getContext('2d').getImageData(sp.img.width >> 1, sp.img.height >> 1, 1, 1).data[3] === 0) dropCaches(); } catch(e){}
+    break;
+  }
+}, 1000);
 function blitBackground(){
   const key = `${W}|${H}|${DPR}|${cx}|${cy}`;
+  if (bgCache && bgCache.img.getContext('2d').isContextLost?.()) bgCache = null;
   if (!bgCache || bgCache.key !== key){
-    const c2 = bgCache && bgCache.img || document.createElement('canvas');
+    const c2 = document.createElement('canvas');
+    for (const ev of ['contextlost', 'contextrestored']) c2.addEventListener(ev, dropCaches);
     c2.width = Math.round(W*DPR); c2.height = Math.round(H*DPR);
     const g = c2.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0);
     const bg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W,H)*.75);
@@ -131,6 +148,7 @@ function blitBackground(){
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     bgCache = {key, img: c2};
   }
+  ctx.fillStyle = COL.void; ctx.fillRect(0, 0, W, H);   // always a solid clear first: even an emptied cache can never leave trails
   ctx.imageSmoothingEnabled = false; ctx.drawImage(bgCache.img, 0, 0, W, H); ctx.imageSmoothingEnabled = true;
 }
 function draw(now){

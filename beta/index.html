@@ -758,13 +758,13 @@ function tone(f1, f2, dur, type='sine', vol=.15, at=0){
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur);
 }
-function noise(dur=.5, vol=.3){
+function noise(dur=.5, vol=.3, at=0){
   if (muted) return; const a = audio(); if (!a) return;
   const len = a.sampleRate*dur, b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
   for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/len, 2);
   const s = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter();
   f.type='lowpass'; f.frequency.value = 900; s.buffer = b; g.gain.value = vol;
-  s.connect(f).connect(g).connect(a.destination); s.start();
+  s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + at);
 }
 const sfx = {
   hop(up){ tone(up?520:390, up?780:300, .09, 'triangle', .08); },
@@ -785,9 +785,12 @@ const sfx = {
     tone(190, 80, .18, 'triangle', .12, .5);                         // thud of the coins landing
     [1568, 1976, 2637].forEach((f, i) => tone(f, f, .22, 'sine', .05, .62 + i*.07));    // little sparkle
   },
-  record(){                                                         // new record: a short victory fanfare (C E G, then a high C held)
-    [[523, 0], [659, .11], [784, .22]].forEach(([f, at]) => tone(f, f, .14, 'triangle', .09, at));
-    tone(1047, 1047, .5, 'triangle', .1, .34); tone(1568, 1568, .45, 'sine', .035, .36); tone(784, 784, .5, 'sine', .04, .34);
+  record(){                                                         // new record: festive fanfare, chords and little drums (2.7.1)
+    noise(.06, .12, 0); noise(.06, .12, .2); noise(.05, .09, .3); noise(.12, .14, .4);
+    [[523, 659, 0], [587, 740, .2], [659, 831, .3]].forEach(([a, b, at]) => { tone(a, a, .16, 'sawtooth', .035, at); tone(b, b, .16, 'triangle', .05, at); });
+    [523, 659, 784, 1047].forEach(f => tone(f, f, .75, 'triangle', .05, .4));
+    tone(1319, 1319, .2, 'sine', .04, .7); tone(1568, 1568, .45, 'sine', .045, .85);
+    noise(.25, .08, .85);
   },
   crash(){ noise(.6, .35); tone(180, 40, .5, 'sawtooth', .12); }
 };
@@ -1428,9 +1431,9 @@ $('tutoAgain').addEventListener('click', () => startTutorial('howto'));
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
-  {v:'2.7.1', date:'30/11/2026', notes:[
+  {v:'2.7.1', date:'01/12/2026', notes:[
     "Correction : sur certains téléphones Android, en revenant dans le jeu, la planète pouvait disparaître et l'écran laisser des traînées. C'est réparé.",
-    "Nouveau record : le ciel se dégage un instant pour savourer le moment, avec une petite fanfare de victoire.",
+    "Nouveau record : le ciel se dégage un instant pour savourer le moment, avec une fanfare de victoire.",
   ]},
   {v:'2.7', date:'30/11/2026', notes:[
     "Nouveau : la série de jours. Faites au moins une partie de 10 tours chaque jour pour allumer votre soleil, en haut à gauche de l'accueil.",
@@ -2149,6 +2152,7 @@ $('homeFromOver').addEventListener('click', goHome);
 // Offered for REVIVE_WAIT seconds after the crash; the run is only counted once the player declines (or time runs out).
 const REVIVE_COST = 100, REVIVE_WAIT = 6, REVIVE_SHIELD = 2;
 function gameOver(){
+  if (mode !== 'play') return;                   // a run ends once, whatever happens next
   mode = 'dying'; S.dead = true; S.deadT = 0; S.shake = 1;
   const p = pos(); burst(p.x, p.y, skin().glow, 40, 260); burst(p.x, p.y, COL.rock, 24, 180);
   sfx.crash(); buzz([60, 40, 120]);

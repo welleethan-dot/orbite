@@ -67,10 +67,12 @@ const glowCache = new Map();
 function glowSprite(key, half, paint){
   const dpr = Math.min(window.devicePixelRatio || 1, 2), k = key + '|' + dpr;
   let sp = glowCache.get(k);
+  if (sp && sp.img.getContext('2d').isContextLost?.()){ glowCache.delete(k); sp = null; }
   if (!sp){
     if (glowCache.size > 300) glowCache.clear();                     // many sizes seen (resizes): start over
     const cv2 = document.createElement('canvas'), px = Math.ceil(half*2*dpr);
     cv2.width = cv2.height = Math.max(1, px);
+    for (const ev of ['contextlost', 'contextrestored']) cv2.addEventListener(ev, () => typeof dropCaches === 'function' && dropCaches());
     const g = cv2.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, half*dpr, half*dpr);
     paint(g);
     sp = {img: cv2, half}; glowCache.set(k, sp);

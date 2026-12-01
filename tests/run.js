@@ -149,9 +149,12 @@ const TESTS = {
     await playUntilOver(t.page, () => { __t.S.laps = 5; });
     const best = await t.page.evaluate(() => __t.best);
     await t.page.tap('#again'); await wait(300);
-    await t.page.evaluate(b => { window.__vib = []; const S = __t.S; S.laps = b; S.lapAcc = Math.PI*2 - .02; }, best); await wait(400);
+    await t.page.evaluate(b => { window.__vib = []; window.__fanfare = 0; const f = sfx.record; sfx.record = () => { window.__fanfare++; f(); }; const S = __t.S; S.laps = b; S.lapAcc = Math.PI*2 - .02; }, best); await wait(400);
+    check(await t.page.evaluate(() => window.__fanfare === 1), 'son de victoire absent');
     check((await t.page.textContent('#banner')).includes('Nouveau record'), 'titre « Nouveau record » absent');
     check(await t.page.evaluate(() => window.__vib.some(v => JSON.stringify(v) === '[70,50,15,40,15]')), 'vibration du record absente');
+    const r = await t.page.evaluate(() => ({calm: __t.S.calm, rocks: __t.S.rocks.filter(o => !o.passed).length}));
+    check(r.calm > 1.2 && r.rocks === 0, 'pas de répit au nouveau record ' + JSON.stringify(r));
     await t.close();
   },
   async 'paliers 30 / 40 / 50 (titres et inversion)'(){
@@ -198,10 +201,9 @@ const TESTS = {
     check(new Set(gaps).size > 1, 'inversions pas aléatoires');
     // the bonus goes to the wallet, not to the run's crystals (checked by the server)
     const before = await ls(t.page, t.pre, 'v2.wallet') || 0, shards = await t.page.evaluate(() => __t.S.shards);
-    await t.page.evaluate(() => { const S = __t.S, o = makeRock(S.lane, S.a + .05); o.born = -9; S.rocks.push(o); });
-    await t.page.evaluate(() => { const S = __t.S; S.rocks = []; gameOver(); }); await wait(1200);
+    await t.page.evaluate(() => { const S = __t.S; S.rocks = []; gameOver(); gameOver(); }); await wait(1200);   // called twice: counted once
     const shardsEnd = await t.page.evaluate(() => __t.S.shards);   // a crystal may be picked up just before the end
-    check((await ls(t.page, t.pre, 'v2.wallet')) === before + shardsEnd + 35, 'bonus non ajouté au porte-monnaie');
+    check((await ls(t.page, t.pre, 'v2.wallet')) === before + shardsEnd + 35, 'bonus non ajouté au porte-monnaie : ' + JSON.stringify({before, shardsEnd, now: await ls(t.page, t.pre, 'v2.wallet'), mode: await t.page.evaluate(() => mode)}));
     check((await ls(t.page, t.pre, 'v2.pending'))[0].g === shardsEnd || t.db.scores.length === 0, 'bonus envoyé au classement comme éclats de la partie');
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },
@@ -554,6 +556,22 @@ const TESTS = {
     check(!(await t.page.isVisible('#over')), 'le pilote s’est fait toucher : passage bloqué ?');
     await t.close();
   },
+  async 'images effacées par Android (bug 2.7.1) : rien ne reste à l’écran'(){
+    const t = await open('app', {device: 'Galaxy S9+'});
+    await t.page.tap('#play'); await wait(800);
+    const look = () => t.page.evaluate(() => { const d = DPR, px = (x, y) => [...ctx.getImageData(Math.round(x*d), Math.round(y*d), 1, 1).data];
+      return {planet: px(cx + R0*.3, cy + R0*.3), corner: px(6, H - 6)}; });
+    const wipe = () => t.page.evaluate(() => { if (bgCache) bgCache.img.width = bgCache.img.width; for (const sp of glowCache.values()) sp.img.width = sp.img.width; });
+    const ok = (p, what) => { check(p.planet[0] > 120 && p.planet[0] > p.planet[2], `${what} : planète absente ${p.planet}`); check(p.corner[0] < 40 && p.corner[3] === 255, `${what} : fond pas repeint ${p.corner}`); };
+    // 1. emptied while away, then the app comes back
+    await wipe(); await t.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await wait(300);
+    ok(await look(), 'retour au premier plan');
+    // 2. emptied without any warning: the safety net repaints within a second, and nothing smears meanwhile
+    await wipe(); await wait(120);
+    check((await look()).corner[3] === 255, 'traînées : écran pas effacé entre deux images');
+    await wait(1300); ok(await look(), 'sans avertissement');
+    check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
+  },
   async 'dessin allégé : halos copiés, pas recalculés'(){
     const t = await open('app', {device: 'Pixel 7'});
     await t.page.tap('#play'); await wait(300);
@@ -593,7 +611,7 @@ const TESTS = {
   browser = await chromium.launch();
   console.log(`Orbite ${VERSION} — ${chosen.length} test(s)\n`);
   // Tests run 3 at a time (WORKERS=1 for one by one). Those that measure real time (pilot, frame rate) run alone, at the end.
-  const SOLO = ['équité', 'dessin allégé'], isSolo = ([name]) => SOLO.some(k => name.includes(k));
+  const SOLO = ['équité', 'dessin allégé', 'images effacées'], isSolo = ([name]) => SOLO.some(k => name.includes(k));
   const workers = Math.max(1, +process.env.WORKERS || 3), group = chosen.filter(t => !isSolo(t)), alone = chosen.filter(isSolo);
   const LONG = ['didacticiel', 'série de jours', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
   group.sort((a, b) => rank(a) - rank(b));                     // the longest ones start first
