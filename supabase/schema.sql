@@ -417,13 +417,13 @@ alter table public.challenges enable row level security;
 alter table public.challenge_runs enable row level security;
 revoke all on public.challenges, public.challenge_runs from anon, authenticated;
 
--- Créer un défi : seulement avec un record déjà enregistré sur le serveur (au moins 10 tours), 20 défis par jour au plus.
+-- Créer un défi : seulement avec un record déjà enregistré sur le serveur (au moins 50 tours depuis 2.8.1), 20 défis par jour au plus.
 create or replace function public.create_challenge(p_id uuid, p_laps integer) returns text
 language plpgsql security definer set search_path = public as $$
 declare v_code text;
 begin
   if not exists (select 1 from players where id = p_id) then raise exception 'joueur_inconnu'; end if;
-  if p_laps is null or p_laps < 10 or p_laps > (select coalesce(max(laps), 0) from scores where player_id = p_id) then
+  if p_laps is null or p_laps < 50 or p_laps > (select coalesce(max(laps), 0) from scores where player_id = p_id) then
     raise exception 'record_inconnu';
   end if;
   select code into v_code from challenges where creator = p_id and laps = p_laps and expires_at > now() + interval '1 day'

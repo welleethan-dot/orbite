@@ -56,7 +56,7 @@ function fakeSupabase(){
     if (fn === 'log_events'){ for (const e of a.p_events) db.events.push({...e, aid: a.p_aid, platform: a.p_platform, version: a.p_version}); return ok(a.p_events.length); }
     if (fn === 'create_challenge'){
       const mine = db.scores.filter(s => s.p_id === a.p_id).map(s => s.p_laps);
-      if (!db.players[a.p_id]) return ko('joueur_inconnu'); if (a.p_laps < 10 || a.p_laps > Math.max(0, ...mine)) return ko('record_inconnu');
+      if (!db.players[a.p_id]) return ko('joueur_inconnu'); if (a.p_laps < 50 || a.p_laps > Math.max(0, ...mine)) return ko('record_inconnu');
       const code = Object.keys(db.challenges).find(k => db.challenges[k].creator === a.p_id && db.challenges[k].laps === a.p_laps)
         || Math.random().toString(16).slice(2, 10).padEnd(8, '0');
       db.challenges[code] = {creator: a.p_id, laps: a.p_laps}; return ok(code);
@@ -382,7 +382,12 @@ const TESTS = {
     const A = await open('app', {store: {'v2.pseudo': 'Kenpachi'}});
     const db = A.db, aId = await ls(A.page, A.pre, 'v2.pid'); db.players[aId] = 'Kenpachi';
     await A.page.evaluate(() => { best = 10; });
-    await playUntilOver(A.page, () => { __t.S.laps = 30; __t.S.t = 75; }); await wait(800);
+    await playUntilOver(A.page, () => { __t.S.laps = 20; __t.S.t = 50; }); await wait(800);
+    await A.page.tap('#shareRun'); await wait(1500);
+    check(!(await A.page.evaluate(() => shareText)).includes('defi=') && (await A.page.textContent('#shareHint')).includes('50 tours'), 'défi créé sous 50 tours');
+    await A.page.tap('#shareClose'); await A.page.tap('#again'); await wait(300);
+    await A.page.evaluate(() => { const S = __t.S; S.laps = 55; S.t = 130; const o = makeRock(S.lane, S.a + .05); o.born = -9; S.rocks.push(o); });
+    await A.page.waitForSelector('#over:not([hidden])'); await wait(800);
     const target = await A.page.evaluate(() => __t.S.laps);
     check(await A.page.isVisible('#newBest'), 'pas de nouveau record');
     await A.page.tap('#shareRun'); await wait(1800);
@@ -390,7 +395,7 @@ const TESTS = {
     const code = (text.match(/\?defi=([0-9a-f]{8})/) || [])[1];
     check(code && text.includes('une seule partie') && text.includes('100'), 'pas de lien de défi : ' + text);
     // the friend opens the link
-    const B = await open('app', {db, store: {'v2.gems': 10, 'v2.wallet': 10}, seal: true});
+    const B = await open('app', {db, store: {'v2.gems': 500, 'v2.wallet': 500}, seal: true});
     const bId = await ls(B.page, B.pre, 'v2.pid');
     await B.page.goto(B.page.url().split('?')[0] + '?defi=' + code); await wait(900);
     check(await B.page.isVisible('#challenge') && (await B.page.textContent('#chTitle')) === 'Défi de Kenpachi', 'invitation au défi absente');
@@ -402,12 +407,13 @@ const TESTS = {
     await B.page.tap('#chGo'); await wait(400);
     check(await B.page.evaluate(() => mode === 'play' && !!__t.S.challenge) && (await B.page.textContent('#testTag')).includes('Défi de Kenpachi'), 'la partie du défi ne démarre pas');
     await B.page.evaluate(l => { const S = __t.S; S.laps = l + 2; S.t = l*2.4; S.rocks = []; gameOver(); }, target);
-    await B.page.waitForSelector('#challengeWin:not([hidden])', {timeout: 5000});
+    await B.page.waitForSelector('#challengeWin:not([hidden]), #second:not([hidden])', {timeout: 5000});
+    check(await B.page.isHidden('#second'), 'seconde chance proposée pendant un défi');
     await B.page.fill('#cwGift', '30'); await B.page.dispatchEvent('#cwGift', 'input');
     check((await B.page.textContent('#cwSplit')).includes('70') && (await B.page.textContent('#cwSplit')).includes('30'), 'partage des éclats mal affiché');
     await B.page.tap('#cwOk'); await wait(500);
     check(await B.page.isVisible('#over') && (await B.page.textContent('#overChallenge')).includes('relevé'), 'fin de partie du défi absente');
-    check((await ls(B.page, B.pre, 'v2.wallet')) === 10 + 70 + (await B.page.evaluate(() => __t.S.shards)), 'l’ami n’a pas reçu 70 ◆');
+    check((await ls(B.page, B.pre, 'v2.wallet')) === 500 + 70 + (await B.page.evaluate(() => __t.S.shards)), 'l’ami n’a pas reçu 70 ◆');
     // only one run: the link is spent
     await B.page.goto(B.page.url().split('?')[0] + '?defi=' + code); await wait(900);
     check(await B.page.isHidden('#chGo') && (await B.page.textContent('#chMsg')).includes('déjà joué'), 'seconde partie de défi possible');

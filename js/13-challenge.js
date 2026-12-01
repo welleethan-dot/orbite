@@ -6,7 +6,7 @@
 // The link carries only a random code (?defi=xxxxxxxx). The friend gets ONE run to beat it (challenge_start, recorded
 // on the server). Winning gives CHALLENGE_PRIZE crystals; the winner chooses how many to give back to the challenger
 // (challenge_claim), who receives them the next time the game opens (challenge_gifts).
-const CHALLENGE_PRIZE = 100;
+const CHALLENGE_PRIZE = 100, CHALLENGE_MIN = 50;   // a challenge needs a record of 50 laps or more (2.8.1, also checked on the server)
 let challenge = store.get('v2.challenge', null);   // {code, from, laps, state: 'new' | 'armed' | 'done'}
 let challengeArmed = false;                       // the next start() is the challenge run
 const saveChallenge = () => store.set('v2.challenge', challenge);
@@ -152,7 +152,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
 
 // ---------- sharing a record as a challenge ----------
 async function challengeLink(laps){               // a link, or null (no pseudo, offline, record not on the server…)
-  if (!pseudo) return null;
+  if (!pseudo || laps < CHALLENGE_MIN) return null;
   try { await flushScores(); const code = await rpc('create_challenge', {p_id: playerId, p_laps: laps}); return GAME_URL + '?defi=' + code; }
   catch(e){ return null; }
 }

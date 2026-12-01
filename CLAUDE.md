@@ -198,10 +198,11 @@ chance, prêt (mentionne l'Entraînement).
 
 **Défis entre amis (2.8)** (`js/13-challenge.js`, règles du propriétaire)
 - Seul un partage d'**un nouveau record** (fin de partie, pseudo requis) devient un défi : `create_challenge` vérifie sur le
-  serveur que ce record est bien enregistré (≥ 10 tours), même record → même lien, 20 défis / jour au plus, valable 7 jours.
+  serveur que ce record est bien enregistré (**≥ 50 tours** depuis 2.8.1, `CHALLENGE_MIN`, sinon « Atteignez 50 tours pour défier vos amis »), même record → même lien, 20 défis / jour au plus, valable 7 jours.
 - Lien `…/orbite/?defi=xxxxxxxx` (code au hasard, jamais l'identifiant du joueur) ; le jeu le lit puis l'efface de l'adresse.
 - L'ami a **une seule partie** (`challenge_start` l'enregistre ; impossible de recommencer, ni de jouer son propre défi).
-  Didacticiel d'abord pour un tout nouveau joueur. La partie compte normalement (record, classement, série).
+  Didacticiel d'abord pour un tout nouveau joueur. La partie compte normalement (record, classement, série), mais
+  **sans seconde chance** (2.8.1, décision du propriétaire).
 - S'il bat le score : **100 ◆** (`CHALLENGE_PRIZE`), il choisit combien en offrir (0 à 100, curseur) ; `challenge_claim`
   vérifie score > défi, vraisemblance tours/durée et que la partie a réellement duré ce temps. Hors ligne : envoyé plus tard.
 - Celui qui a lancé le défi reçoit le cadeau à sa prochaine visite (`challenge_gifts`, une fois), écran « X a relevé votre défi ».
@@ -281,6 +282,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.7 | 30/11/2026 | Série de jours : soleil qui grandit, protections, récompenses |
 | 2.7.1 | 01/12/2026 | Correction : traînées et planète disparue après un retour dans le jeu (Android) ; répit et fanfare au nouveau record |
 | 2.8 | 01/12/2026 | Défis entre amis : un record partagé devient un défi en une partie, 100 ◆ à partager |
+| 2.8.1 | 01/12/2026 | Défis : record de 50 tours minimum pour en lancer un, pas de seconde chance pendant un défi |
 
 ## 8. Décisions prises (et pourquoi)
 
