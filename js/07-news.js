@@ -4,9 +4,9 @@
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
-  {v:'2.7.1', date:'30/11/2026', notes:[
+  {v:'2.7.1', date:'01/12/2026', notes:[
     "Correction : sur certains téléphones Android, en revenant dans le jeu, la planète pouvait disparaître et l'écran laisser des traînées. C'est réparé.",
-    "Nouveau record : le ciel se dégage un instant pour savourer le moment, avec une petite fanfare de victoire.",
+    "Nouveau record : le ciel se dégage un instant pour savourer le moment, avec une fanfare de victoire.",
   ]},
   {v:'2.7', date:'30/11/2026', notes:[
     "Nouveau : la série de jours. Faites au moins une partie de 10 tours chaque jour pour allumer votre soleil, en haut à gauche de l'accueil.",

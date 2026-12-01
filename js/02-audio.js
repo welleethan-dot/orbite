@@ -39,13 +39,13 @@ function tone(f1, f2, dur, type='sine', vol=.15, at=0){
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t+dur);
   o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur);
 }
-function noise(dur=.5, vol=.3){
+function noise(dur=.5, vol=.3, at=0){
   if (muted) return; const a = audio(); if (!a) return;
   const len = a.sampleRate*dur, b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
   for (let i=0;i<len;i++) d[i] = (Math.random()*2-1) * Math.pow(1-i/len, 2);
   const s = a.createBufferSource(), g = a.createGain(), f = a.createBiquadFilter();
   f.type='lowpass'; f.frequency.value = 900; s.buffer = b; g.gain.value = vol;
-  s.connect(f).connect(g).connect(a.destination); s.start();
+  s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + at);
 }
 const sfx = {
   hop(up){ tone(up?520:390, up?780:300, .09, 'triangle', .08); },
@@ -66,9 +66,12 @@ const sfx = {
     tone(190, 80, .18, 'triangle', .12, .5);                         // thud of the coins landing
     [1568, 1976, 2637].forEach((f, i) => tone(f, f, .22, 'sine', .05, .62 + i*.07));    // little sparkle
   },
-  record(){                                                         // new record: a short victory fanfare (C E G, then a high C held)
-    [[523, 0], [659, .11], [784, .22]].forEach(([f, at]) => tone(f, f, .14, 'triangle', .09, at));
-    tone(1047, 1047, .5, 'triangle', .1, .34); tone(1568, 1568, .45, 'sine', .035, .36); tone(784, 784, .5, 'sine', .04, .34);
+  record(){                                                         // new record: festive fanfare, chords and little drums (2.7.1)
+    noise(.06, .12, 0); noise(.06, .12, .2); noise(.05, .09, .3); noise(.12, .14, .4);
+    [[523, 659, 0], [587, 740, .2], [659, 831, .3]].forEach(([a, b, at]) => { tone(a, a, .16, 'sawtooth', .035, at); tone(b, b, .16, 'triangle', .05, at); });
+    [523, 659, 784, 1047].forEach(f => tone(f, f, .75, 'triangle', .05, .4));
+    tone(1319, 1319, .2, 'sine', .04, .7); tone(1568, 1568, .45, 'sine', .045, .85);
+    noise(.25, .08, .85);
   },
   crash(){ noise(.6, .35); tone(180, 40, .5, 'sawtooth', .12); }
 };

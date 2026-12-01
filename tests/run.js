@@ -201,10 +201,9 @@ const TESTS = {
     check(new Set(gaps).size > 1, 'inversions pas aléatoires');
     // the bonus goes to the wallet, not to the run's crystals (checked by the server)
     const before = await ls(t.page, t.pre, 'v2.wallet') || 0, shards = await t.page.evaluate(() => __t.S.shards);
-    await t.page.evaluate(() => { const S = __t.S, o = makeRock(S.lane, S.a + .05); o.born = -9; S.rocks.push(o); });
-    await t.page.evaluate(() => { const S = __t.S; S.rocks = []; gameOver(); }); await wait(1200);
+    await t.page.evaluate(() => { const S = __t.S; S.rocks = []; gameOver(); gameOver(); }); await wait(1200);   // called twice: counted once
     const shardsEnd = await t.page.evaluate(() => __t.S.shards);   // a crystal may be picked up just before the end
-    check((await ls(t.page, t.pre, 'v2.wallet')) === before + shardsEnd + 35, 'bonus non ajouté au porte-monnaie');
+    check((await ls(t.page, t.pre, 'v2.wallet')) === before + shardsEnd + 35, 'bonus non ajouté au porte-monnaie : ' + JSON.stringify({before, shardsEnd, now: await ls(t.page, t.pre, 'v2.wallet'), mode: await t.page.evaluate(() => mode)}));
     check((await ls(t.page, t.pre, 'v2.pending'))[0].g === shardsEnd || t.db.scores.length === 0, 'bonus envoyé au classement comme éclats de la partie');
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },

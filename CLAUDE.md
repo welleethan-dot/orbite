@@ -118,7 +118,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 | 50 tours puis tous les 8 : Inversion | Violet `#B46BFF` | 1,6 s d'alerte sans astéroïde, puis changement de sens |
 | 100 tours : bonus | Or `#FFD66B` | « 100 tours · +10 ◆ » (2.4) |
 | 200 tours : Inversions folles | Magenta `#FF5BD8` | Inversion tous les 3 à 6 tours au hasard (`chaosGap`), alerte 0,9 s (`CHAOS_WARN`) ; +25 ◆ (2.4) |
-| Nouveau record | Or `#FFD66B` | Répit de 2 s comme les paliers + fanfare de victoire `sfx.record` (2.7.1) |
+| Nouveau record | Or `#FFD66B` | Répit de 2 s comme les paliers + fanfare festive `sfx.record` (percussions, accords, ≈ 1,7 s ; choisie parmi 3 par le propriétaire) (2.7.1) |
 
 - **Répit (2.4)** : aux tours 30, 40 et 200 (et au nouveau record depuis 2.7.1), les astéroïdes à l'écran disparaissent et rien n'arrive pendant 2 s
   (`CALM_TIME`, `calmSky`) le temps de lire le titre. Réglages des paliers dans `js/04-ui.js` (section « stages »).
@@ -224,6 +224,8 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
    attendre un délai du jeu pour rien (ex. : répondre « Non merci » à la seconde chance au lieu d'attendre 6 s).
    Avant toute publication, vérifier le **code de sortie** de `node tests/run.js` (0 = tout passe), pas seulement la
    dernière ligne affichée. Un test instable se corrige (jamais ignoré) : 27/11/2026, mesure du halo trop sensible.
+   Le lien Claude se met à jour **après** des tests réussis, jamais en même temps (01/12/2026 : publié pendant un échec).
+   `gameOver()` ne fait rien hors partie en cours : une partie ne peut jamais être comptée deux fois (2.7.1).
 4. **Mise à jour simultanée** de `/beta/` (via `main`) **et** du lien Claude pour que le propriétaire teste.
 5. **Le propriétaire relit tous les textes visibles** (nouveautés, messages, boutons) avant publication.
 6. Après son « OK » : fusion dans `main` → GitHub Pages publie → vérification du site en ligne.
@@ -260,7 +262,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.5 | 27/11/2026 | Entraînement (départ avant un palier ou tour au choix jusqu'à 200, rien ne compte), didacticiel mis à jour (frôlements, nouveautés) |
 | 2.6 | 30/11/2026 | Statistiques anonymes (avec interrupteur) et page Confidentialité dans les Réglages |
 | 2.7 | 30/11/2026 | Série de jours : soleil qui grandit, protections, récompenses |
-| 2.7.1 | (en test) | Correction : traînées et planète disparue après un retour dans le jeu (Android) ; répit et fanfare au nouveau record |
+| 2.7.1 | 01/12/2026 | Correction : traînées et planète disparue après un retour dans le jeu (Android) ; répit et fanfare au nouveau record |
 
 ## 8. Décisions prises (et pourquoi)
 
