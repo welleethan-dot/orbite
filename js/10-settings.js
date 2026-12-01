@@ -124,7 +124,9 @@ function finishRun(delay){
     $('overTitle').textContent = testRun ? (testRun.train ? 'Entraînement' : 'Fin du test') : 'Collision';
     $('shareRun').hidden = !!testRun;
     $('newBest').hidden = !isBest; ui.stats();
-    if (lit) showStreakWin(lit); else ui.show('over');
+    $('overChallenge').hidden = true;
+    const ch = challengeEnd();                    // a friend's challenge, then the day's sun, then the game-over screen
+    afterRun = [ch, lit && (() => showStreakWin(lit))].filter(Boolean); afterRunNext();
     showOverRank();
   }, delay);
 }

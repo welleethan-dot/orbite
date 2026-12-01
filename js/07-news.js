@@ -4,6 +4,10 @@
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'2.8', date:'01/12/2026', notes:[
+    "Nouveau : les défis entre amis. Quand vous battez votre record, partagez-le : votre ami reçoit un lien de défi.",
+    "Votre ami a une seule partie pour battre votre score. S'il y arrive, il gagne 100 ◆ et choisit combien vous en offrir.",
+  ]},
   {v:'2.7.1', date:'01/12/2026', notes:[
     "Correction : sur certains téléphones Android, en revenant dans le jeu, la planète pouvait disparaître et l'écran laisser des traînées. C'est réparé.",
     "Nouveau record : le ciel se dégage un instant pour savourer le moment, avec une fanfare de victoire.",

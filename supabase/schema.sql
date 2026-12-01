@@ -436,3 +436,113 @@ select * from (values
 ) as x(ordre, rubrique, indicateur, valeur)
 order by ordre;
 revoke all on all tables in schema stats from public, anon, authenticated;
+
+-- =====================================================================
+-- 6. Défis entre amis (2.8)
+-- Un joueur qui vient de battre son record peut le partager en défi (lien avec un code). L'ami a UNE partie pour
+-- le battre (challenge_start enregistre la tentative). S'il gagne, il reçoit 100 éclats et choisit combien en offrir
+-- (0 à 100) à celui qui l'a défié, qui les reçoit à sa prochaine ouverture du jeu (challenge_gifts).
+-- =====================================================================
+create table if not exists public.challenges (
+  code       text primary key,
+  creator    uuid not null references public.players(id) on delete cascade,
+  laps       integer not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '7 days'
+);
+create index if not exists challenges_creator_idx on public.challenges (creator, created_at);
+create table if not exists public.challenge_runs (
+  code       text not null references public.challenges(code) on delete cascade,
+  player     uuid not null,
+  started_at timestamptz not null default now(),
+  won        boolean not null default false,
+  laps       integer,
+  gift       integer,
+  collected  boolean not null default false,
+  primary key (code, player)
+);
+alter table public.challenges enable row level security;
+alter table public.challenge_runs enable row level security;
+revoke all on public.challenges, public.challenge_runs from anon, authenticated;
+
+-- Créer un défi : seulement avec un record déjà enregistré sur le serveur (au moins 10 tours), 20 défis par jour au plus.
+create or replace function public.create_challenge(p_id uuid, p_laps integer) returns text
+language plpgsql security definer set search_path = public as $$
+declare v_code text;
+begin
+  if not exists (select 1 from players where id = p_id) then raise exception 'joueur_inconnu'; end if;
+  if p_laps is null or p_laps < 10 or p_laps > (select coalesce(max(laps), 0) from scores where player_id = p_id) then
+    raise exception 'record_inconnu';
+  end if;
+  select code into v_code from challenges where creator = p_id and laps = p_laps and expires_at > now() + interval '1 day'
+    order by created_at desc limit 1;
+  if found then return v_code; end if;                                      -- même record : même défi
+  if (select count(*) from challenges where creator = p_id and created_at > now() - interval '1 day') >= 20 then
+    raise exception 'trop_rapide';
+  end if;
+  loop
+    v_code := substr(replace(gen_random_uuid()::text, '-', ''), 1, 8);   -- 8 caractères tirés au hasard
+    exit when not exists (select 1 from challenges where code = v_code);
+  end loop;
+  insert into challenges (code, creator, laps) values (v_code, p_id, p_laps);
+  return v_code;
+end $$;
+
+-- Ce que l'ami voit en ouvrant le lien.
+create or replace function public.challenge_info(p_code text, p_id uuid default null) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('pseudo', p.pseudo, 'laps', c.laps, 'expired', c.expires_at < now(),
+    'mine', c.creator = p_id,
+    'tried', exists (select 1 from challenge_runs r where r.code = c.code and r.player = p_id))
+  from challenges c join players p on p.id = c.creator where c.code = lower(p_code)
+$$;
+
+-- L'ami commence sa seule partie : enregistrée une fois pour toutes.
+create or replace function public.challenge_start(p_code text, p_id uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare c challenges;
+begin
+  select * into c from challenges where code = lower(p_code);
+  if not found then raise exception 'defi_inconnu'; end if;
+  if c.expires_at < now() then raise exception 'defi_expire'; end if;
+  if c.creator = p_id then raise exception 'ton_defi'; end if;
+  if (select count(*) from challenge_runs where player = p_id and started_at > now() - interval '1 day') >= 30 then raise exception 'trop_rapide'; end if;
+  insert into challenge_runs (code, player) values (c.code, p_id)
+    on conflict do nothing;
+  if not found then raise exception 'deja_tente'; end if;
+  return true;
+end $$;
+
+-- L'ami a battu le défi : vérifications, puis il garde 100 - p_gift éclats (rendu au jeu).
+create or replace function public.challenge_claim(p_code text, p_id uuid, p_laps integer, p_duration real, p_gift integer) returns integer
+language plpgsql security definer set search_path = public as $$
+declare c challenges; r challenge_runs;
+begin
+  select * into c from challenges where code = lower(p_code);
+  if not found then raise exception 'defi_inconnu'; end if;
+  select * into r from challenge_runs where code = c.code and player = p_id;
+  if not found then raise exception 'pas_commence'; end if;
+  if r.won then raise exception 'deja_gagne'; end if;
+  if p_gift is null or p_gift < 0 or p_gift > 100 then raise exception 'invalide'; end if;
+  if p_laps is null or p_duration is null or p_laps <= c.laps
+     or p_laps > orbite_max_laps(p_duration) * 1.03 + 1 or p_laps < orbite_min_laps(p_duration) * 0.97 - 2
+     or extract(epoch from now() - r.started_at) < p_duration * 0.95 - 5 then   -- la partie a vraiment duré ce temps
+    raise exception 'score_impossible';
+  end if;
+  update challenge_runs set won = true, laps = p_laps, gift = p_gift where code = c.code and player = p_id;
+  return 100 - p_gift;
+end $$;
+
+-- Celui qui a lancé le défi récupère les cadeaux (une seule fois chacun).
+create or replace function public.challenge_gifts(p_id uuid) returns table (pseudo text, laps integer, target integer, gift integer)
+language sql security definer set search_path = public as $$
+  update challenge_runs r set collected = true
+  from challenges c
+  where r.code = c.code and c.creator = p_id and r.won and not r.collected
+  returning coalesce((select p.pseudo from players p where p.id = r.player), 'Un ami'), r.laps, c.laps, r.gift
+$$;
+
+revoke all on function public.create_challenge(uuid, integer), public.challenge_info(text, uuid), public.challenge_start(text, uuid),
+  public.challenge_claim(text, uuid, integer, real, integer), public.challenge_gifts(uuid) from public;
+grant execute on function public.create_challenge(uuid, integer), public.challenge_info(text, uuid), public.challenge_start(text, uuid),
+  public.challenge_claim(text, uuid, integer, real, integer), public.challenge_gifts(uuid) to anon, authenticated;
