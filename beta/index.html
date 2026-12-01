@@ -259,6 +259,12 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .stwallet{color:var(--mist);}
 .cta:disabled{opacity:.5;cursor:default;box-shadow:none;}
 .stname{font-family:var(--mono);font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--shard);margin-bottom:-8px;}
+/* challenge (2.8) */
+.giftbox{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;border-radius:14px;background:rgba(21,26,68,.55);border:1px solid rgba(255,214,107,.3);}
+.giftbox b{color:var(--ion);}
+.giftbox small{color:var(--mist);}
+.giftbox input[type=range]{width:100%;accent-color:var(--shard);}
+.chchip{margin-top:-4px;}
 </style>
 
 </head>
@@ -286,10 +292,11 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
   <div class="card">
     <button class="icon gear" id="setBtn" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button class="streakbtn off" id="streakBtn" aria-label="Série"><canvas id="streakSun" aria-hidden="true"></canvas><b id="streakNum">0</b></button>
-    <div class="eyebrow">Version de test · 2.7.1</div>
+    <div class="eyebrow">Version de test · 2.8</div>
     <h1 id="title">ORBITE</h1>
     <p>Touchez l'écran pour changer d'orbite.</p>
     <button class="cta" id="play">JOUER</button>
+    <button class="pill buy chchip" id="chChip" hidden></button>
     <button class="cta ghost train" id="trainBtn">ENTRAÎNEMENT</button>
     <div class="duo"><button class="cta ghost" id="boardBtn">CLASSEMENT</button><button class="cta ghost" id="profileBtn">PROFIL</button><button class="cta ghost" id="shopBtn">SKINS</button></div>
     <div class="stats"><div>Record<b id="menuBest">0</b></div><div>Parties<b id="menuGames">0</b></div><div>Éclats<b id="menuGems">0</b></div></div>
@@ -316,6 +323,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
       <span class="dot" style="background:#FF5BD8"></span><span>200 tours : inversions folles, plus rapides et imprévisibles, et 25 ◆ en bonus</span>
       <span class="dot" style="background:#FFD66B"></span><span>Nouveau record : tout passe à l'or</span>
       <span class="dot" style="background:radial-gradient(circle,#FFF4C8,#F7B32B)"></span><span>Série : une partie de 10 tours par jour allume votre soleil, en haut à gauche de l'accueil. Il grandit jour après jour</span>
+      <span class="dot" style="background:var(--shard)"></span><span>Défi : partagez un nouveau record, votre ami a une seule partie pour le battre. S'il gagne : 100 ◆, à partager avec vous s'il le veut</span>
       <span class="dot" style="background:var(--mist)"></span><span>Entraînement, depuis l'accueil : commencez juste avant un palier ou au tour de votre choix, sans rien gagner ni perdre</span>
       <span class="dot" style="background:conic-gradient(#FF4D6D,#19E6D2,#B46BFF,#FFD66B,#FF4D6D)"></span><span>À chaque palier, son nom s'affiche en haut, les orbites prennent sa couleur et le ciel se dégage un instant pour vous laisser le lire</span>
     </div>
@@ -423,6 +431,43 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
       <small class="stwallet">Vous avez <b id="stWallet">0</b> ◆</small>
     </div>
     <button class="link" id="stClose">Retour à l'accueil</button>
+  </div>
+</div>
+
+<div class="overlay" id="challenge" hidden>
+  <div class="card">
+    <div class="eyebrow" style="color:var(--shard)">Défi</div>
+    <h2 id="chTitle">Défi</h2>
+    <div class="stnext" id="chGoal"></div>
+    <p id="chMsg"></p>
+    <button class="cta" id="chGo" hidden>RELEVER LE DÉFI</button>
+    <button class="link" id="chLater">Plus tard</button>
+  </div>
+</div>
+
+<div class="overlay" id="challengeWin" hidden>
+  <div class="card">
+    <div class="eyebrow" style="color:var(--shard)">Défi relevé</div>
+    <h2>Bravo, vous avez gagné !</h2>
+    <p id="cwScore"></p>
+    <div class="wallet">+ 100 ◆</div>
+    <div class="giftbox">
+      <b id="cwAsk"></b>
+      <input type="range" id="cwGift" min="0" max="100" step="5" value="0" aria-label="Éclats offerts">
+      <small id="cwSplit"></small>
+    </div>
+    <button class="cta" id="cwOk">VALIDER</button>
+    <p class="note" id="cwMsg"></p>
+  </div>
+</div>
+
+<div class="overlay" id="gift" hidden>
+  <div class="card">
+    <div class="eyebrow" style="color:var(--shard)">Défi</div>
+    <h2 id="gfTitle"></h2>
+    <p id="gfScore"></p>
+    <div class="wallet" id="gfGift"></div>
+    <button class="cta" id="gfOk">MERCI</button>
   </div>
 </div>
 
@@ -638,6 +683,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
     <div class="new" id="newBest" hidden>Nouveau record</div>
     <div class="stats"><div>Record<b id="overBest">0</b></div><div>Temps<b id="overTime">0:00.0</b></div><div>Éclats<b id="overShards">0</b></div><div>Frôlés<b id="overNear">0</b></div></div>
     <div class="overrank" id="overRank" hidden></div>
+    <div class="overrank" id="overChallenge" hidden></div>
     <button class="pill buy" id="overPseudo" hidden>Choisir un pseudo pour le classement</button>
     <button class="cta" id="again">REJOUER</button>
     <button class="cta ghost" id="shareRun">PARTAGER</button>
@@ -987,8 +1033,9 @@ function popup(text, x, y, color){ S.popups.push({text, x, y, life:1, color}); }
 
 // ---------- UI ----------
 const ui = {
-  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk']) $(k).hidden = k !== id; 
+  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk','challenge','challengeWin','gift']) $(k).hidden = k !== id; 
     if (id === 'menu' && typeof streakBadge === 'function'){ streakBadge(); startSun(); }   // the day may have changed (2.7)
+    if (id === 'menu' && typeof challengeChip === 'function') challengeChip();               // a challenge not played yet (2.8)
   },
   hud(on){ $('hud').hidden = !on; },
   score(){ $('sc').textContent = S.laps; $('hs').textContent = 'Record ' + Math.max(best, testRun || S.tuto ? 0 : S.laps); $('gm').textContent = '◆ ' + S.shards; },
@@ -1007,6 +1054,7 @@ function start(){
   $('testTag').hidden = !testRun;
   if (testRun) $('testTag').textContent = testRun.train ? 'Entraînement · ' + testRun.name   // the hard run stays secret here
     : 'Test · T' + testRun.lap + (S.hard ? ' · difficile' : ' · normale');
+  if (typeof challengeHook === 'function') challengeHook();   // a friend's challenge (2.8)
   // hard runs are never announced: the player only feels it
   $('hint').hidden = false; $('hint').style.opacity = 1;
   setTimeout(()=>{ $('hint').style.opacity = 0; }, 2600);
@@ -1072,7 +1120,7 @@ function resume(){ if (mode !== 'paused') return; mode = 'play'; ui.show(null); 
 // Back arrow (2.3) at the top left of each menu screen: does exactly what the screen's own "Retour…" button does.
 // A single button on the page itself (not inside the screens, whose blurred background would make it scroll away).
 const BACK_OF = {settings: 'setClose', board: 'boardClose', profile: 'profClose', shop: 'shopClose', howto: 'howClose',
-  pseudoBox: 'pseudoLater', news: 'newsOk', sharebox: 'shareClose', unlock: 'unlockClose', test: 'testClose', player: 'plClose', train: 'trainClose', privacy: 'privClose', streak: 'stClose', streakRisk: 'srNo'};
+  pseudoBox: 'pseudoLater', news: 'newsOk', sharebox: 'shareClose', unlock: 'unlockClose', test: 'testClose', player: 'plClose', train: 'trainClose', privacy: 'privClose', streak: 'stClose', streakRisk: 'srNo', challenge: 'chLater'};
 const backBtn = document.createElement('button');
 backBtn.className = 'icon back'; backBtn.id = 'backBtn'; backBtn.setAttribute('aria-label', 'Retour'); backBtn.hidden = true;
 backBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
@@ -1431,6 +1479,10 @@ $('tutoAgain').addEventListener('click', () => startTutorial('howto'));
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'2.8', date:'01/12/2026', notes:[
+    "Nouveau : les défis entre amis. Quand vous battez votre record, partagez-le : votre ami reçoit un lien de défi.",
+    "Votre ami a une seule partie pour battre votre score. S'il y arrive, il gagne 100 ◆ et choisit combien vous en offrir.",
+  ]},
   {v:'2.7.1', date:'01/12/2026', notes:[
     "Correction : sur certains téléphones Android, en revenant dans le jeu, la planète pouvait disparaître et l'écran laisser des traînées. C'est réparé.",
     "Nouveau record : le ciel se dégage un instant pour savourer le moment, avec une fanfare de victoire.",
@@ -1963,7 +2015,7 @@ $('unlockShare').addEventListener('click', () => openShare('skin', {skin: unlock
 // A picture of the run (or of the new skin) is drawn first and previewed; the second tap opens the phone's
 // share sheet (it has to happen directly inside a tap on iPhone). Without a share sheet: copy the text.
 const GAME_URL = 'https://welleethan-dot.github.io/orbite/';
-let shareFile = null, shareText = '', shareBack = 'over', shareUrl = null;
+let shareFile = null, shareText = '', shareBack = 'over', shareUrl = null, shareLink = GAME_URL;
 if (!CanvasRenderingContext2D.prototype.roundRect){                  // older iPhones
   CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r){
     this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
@@ -2039,13 +2091,20 @@ async function openShare(kind, d, back){
   shareUrl = URL.createObjectURL(blob); $('shareImg').src = shareUrl;
   if (kind === 'skin'){ const sk = SKINS.find(k => k.id === d.skin); shareText = `J'ai débloqué le skin ${sk.name} (${sk.rarity}) sur Orbite ! ${GAME_URL}`; }
   else shareText = d.record ? `Nouveau record sur Orbite : ${d.laps} tours ! Tu fais mieux ? ${GAME_URL}` : `J'ai fait ${d.laps} tours sur Orbite. Tu fais mieux ? ${GAME_URL}`;
+  shareLink = GAME_URL; let challengeNote = '';
+  if (kind === 'run' && d.record && !testRun){                   // a new record becomes a challenge for friends (2.8)
+    const link = await challengeLink(d.laps);
+    if (link){ shareLink = link; shareText = `Nouveau record sur Orbite : ${d.laps} tours ! Bats-le en une seule partie et gagne ${CHALLENGE_PRIZE} ◆ : ${link}`;
+      challengeNote = `Lien de défi : votre ami aura une seule partie pour battre vos ${d.laps} tours.`; }
+    else if (!pseudo) challengeNote = 'Choisissez un pseudo pour transformer ce partage en défi.';
+  }
   const canFiles = !!(navigator.canShare && navigator.canShare({files: [shareFile]}));
   $('shareGo').hidden = !navigator.share; $('shareGo').disabled = false;
-  $('shareHint').textContent = navigator.share ? (canFiles ? '' : 'Votre appareil partagera le texte et le lien.') : 'Le partage n\'est pas disponible ici : appui long sur l\'image pour l\'enregistrer, ou copiez le texte.';
+  $('shareHint').textContent = (challengeNote ? challengeNote + ' ' : '') + (navigator.share ? (canFiles ? '' : 'Votre appareil partagera le texte et le lien.') : 'Le partage n\'est pas disponible ici : appui long sur l\'image pour l\'enregistrer, ou copiez le texte.');
 }
 $('shareGo').addEventListener('click', async () => {
   const data = {text: shareText};
-  if (shareFile && navigator.canShare && navigator.canShare({files: [shareFile]})) data.files = [shareFile]; else data.url = GAME_URL;
+  if (shareFile && navigator.canShare && navigator.canShare({files: [shareFile]})) data.files = [shareFile]; else data.url = shareLink;
   try { await navigator.share(data); } catch(e){}
 });
 $('shareCopy').addEventListener('click', async () => {
@@ -2182,7 +2241,9 @@ function finishRun(delay){
     $('overTitle').textContent = testRun ? (testRun.train ? 'Entraînement' : 'Fin du test') : 'Collision';
     $('shareRun').hidden = !!testRun;
     $('newBest').hidden = !isBest; ui.stats();
-    if (lit) showStreakWin(lit); else ui.show('over');
+    $('overChallenge').hidden = true;
+    const ch = challengeEnd();                    // a friend's challenge, then the day's sun, then the game-over screen
+    afterRun = [ch, lit && (() => showStreakWin(lit))].filter(Boolean); afterRunNext();
     showOverRank();
   }, delay);
 }
@@ -2791,10 +2852,170 @@ function showStreakWin(w){
   ui.show('streakWin'); startSun();
   setTimeout(() => { sfx.equip(); buzz(w.cap ? [20, 40, 20, 40, 60] : [15, 30, 15]); }, 450);
 }
-$('swOk').addEventListener('click', () => { sunAnim = null; ui.show('over'); });
+$('swOk').addEventListener('click', () => { sunAnim = null; afterRunNext(); });
 
 streakBadge(); startSun(); setTimeout(offerRisk, 600);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('menu').hidden){ streakBadge(); startSun(); setTimeout(offerRisk, 400); } });
+</script>
+<script>
+// Orbite · Défis entre amis (2.8)
+// Fichiers chargés dans l'ordre de leur numéro ; ils partagent les mêmes variables.
+
+// ---------- rules ----------
+// Sharing a run that beat the player's own record creates a challenge (server: create_challenge, record checked there).
+// The link carries only a random code (?defi=xxxxxxxx). The friend gets ONE run to beat it (challenge_start, recorded
+// on the server). Winning gives CHALLENGE_PRIZE crystals; the winner chooses how many to give back to the challenger
+// (challenge_claim), who receives them the next time the game opens (challenge_gifts).
+const CHALLENGE_PRIZE = 100;
+let challenge = store.get('v2.challenge', null);   // {code, from, laps, state: 'new' | 'armed' | 'done'}
+let challengeArmed = false;                       // the next start() is the challenge run
+const saveChallenge = () => store.set('v2.challenge', challenge);
+
+// ---------- the link ----------
+(function readLink(){
+  let code = null;
+  try { code = new URLSearchParams(location.search).get('defi'); } catch(e){}
+  if (!code) return;
+  try { history.replaceState(null, '', location.pathname); } catch(e){}   // a reload must not open it again
+  code = code.toLowerCase();
+  if (!/^[0-9a-f]{8}$/.test(code)) return;
+  if (!challenge || challenge.code !== code) { challenge = {code, state: 'new'}; saveChallenge(); }
+  setTimeout(openChallenge, 400);
+})();
+
+// ---------- invitation ----------
+async function openChallenge(){
+  if (!challenge) return;
+  const msg = $('chMsg'), go = $('chGo');
+  $('chTitle').textContent = challenge.from ? `Défi de ${challenge.from}` : 'Défi';
+  $('chGoal').textContent = challenge.laps ? `Battez ${challenge.laps} tours en une seule partie` : '';
+  msg.textContent = 'Chargement…'; go.hidden = true; ui.show('challenge');
+  let info;
+  try { info = await rpc('challenge_info', {p_code: challenge.code, p_id: playerId}); }
+  catch(e){ msg.textContent = 'Connexion nécessaire pour relever le défi.'; return; }
+  if (!info){ msg.textContent = 'Ce défi n’existe pas.'; challenge = null; saveChallenge(); return; }
+  challenge.from = info.pseudo; challenge.laps = info.laps; saveChallenge(); challengeChip();
+  $('chTitle').textContent = `Défi de ${info.pseudo}`;                     // text only: no HTML from players
+  $('chGoal').textContent = `Battez ${info.laps} tours en une seule partie`;
+  if (info.mine){ msg.textContent = 'C’est votre propre défi : envoyez ce lien à vos amis !'; return; }
+  if (info.expired){ msg.textContent = 'Ce défi a expiré.'; challenge.state = 'done'; saveChallenge(); return; }
+  if (info.tried || challenge.state === 'done'){ msg.textContent = 'Vous avez déjà joué votre partie pour ce défi.'; challenge.state = 'done'; saveChallenge(); return; }
+  msg.textContent = `Une seule partie. Si vous battez ${info.laps} tours, vous gagnez ${CHALLENGE_PRIZE} ◆ et vous choisissez combien en offrir à ${info.pseudo}.`;
+  go.hidden = false; go.disabled = false;
+  track('view', {s: 'defi'});
+}
+$('chGo').addEventListener('click', async () => {
+  $('chGo').disabled = true;
+  try { await rpc('challenge_start', {p_code: challenge.code, p_id: playerId}); }
+  catch(e){
+    $('chGo').hidden = true;
+    $('chMsg').textContent = e.code === 'deja_tente' ? 'Vous avez déjà joué votre partie pour ce défi.'
+      : e.code === 'defi_expire' ? 'Ce défi a expiré.' : e.code === 'ton_defi' ? 'C’est votre propre défi.'
+      : 'Connexion nécessaire pour relever le défi.';
+    if (['deja_tente', 'defi_expire'].includes(e.code)){ challenge.state = 'done'; saveChallenge(); }
+    return;
+  }
+  challenge.state = 'armed'; saveChallenge(); challengeArmed = true;
+  playPressed();                                  // a brand-new player gets the tutorial first, then the challenge run
+});
+$('chLater').addEventListener('click', () => { ui.show('menu'); ui.stats(); });
+// On the home screen, while a challenge waits to be played.
+function challengeChip(){
+  const on = !!(challenge && challenge.state === 'new' && challenge.from);
+  $('chChip').hidden = !on; if (on) $('chChip').textContent = `Défi de ${challenge.from} : ${challenge.laps} tours`;
+}
+$('chChip').addEventListener('click', openChallenge);
+challengeChip();
+// Called at the end of start(): marks the challenge run.
+function challengeHook(){
+  if (!challengeArmed || testRun || !challenge) return;
+  challengeArmed = false;
+  S.challenge = {code: challenge.code, laps: challenge.laps, from: challenge.from};
+  $('testTag').hidden = false; $('testTag').textContent = `Défi de ${challenge.from} · ${challenge.laps} tours`;
+}
+
+// ---------- end of the challenge run ----------
+// Screens shown after a run, one after the other, before the game-over screen.
+let afterRun = [];
+function afterRunNext(){ const f = afterRun.shift(); if (f) f(); else ui.show('over'); }
+function challengeEnd(){                          // from finishRun: returns a step for afterRun, or null
+  const c = S.challenge; if (!c) return null;
+  challenge.state = 'done'; saveChallenge();
+  const won = S.laps > c.laps;
+  $('overChallenge').hidden = false;
+  $('overChallenge').textContent = won ? `Défi de ${c.from} relevé : ${S.laps} tours contre ${c.laps} !` : `Défi de ${c.from} raté : ${S.laps} tours sur ${c.laps}.`;
+  if (!won) return null;
+  const run = {code: c.code, from: c.from, target: c.laps, laps: S.laps, dur: Math.round(S.t*10)/10};
+  return () => showChallengeWin(run);
+}
+function giftText(){
+  const g = +$('cwGift').value;
+  $('cwSplit').textContent = `Vous gardez ${CHALLENGE_PRIZE - g} ◆ · ${pendingWin.from} reçoit ${g} ◆`;
+}
+let pendingWin = null;
+function showChallengeWin(run){
+  pendingWin = run;
+  $('cwScore').textContent = `${run.laps} tours contre ${run.target} pour ${run.from}`;
+  $('cwAsk').textContent = `Combien en offrir à ${run.from} ?`;
+  $('cwGift').value = 0; giftText(); $('cwMsg').textContent = ''; $('cwOk').disabled = false;
+  ui.show('challengeWin'); sfx.record(); buzz([20, 40, 20, 40, 60]);
+}
+$('cwGift').addEventListener('input', giftText);
+async function claimWin(run){                     // returns the crystals kept, or null if it must wait for the network
+  try { return await rpc('challenge_claim', {p_code: run.code, p_id: playerId, p_laps: run.laps, p_duration: run.dur, p_gift: run.gift}); }
+  catch(e){ if (e.code === 'reseau') return null; return 0; }               // refused by the server: nothing to give
+}
+function creditWin(kept){
+  if (kept > 0){ wallet += kept; gemsTotal += kept; store.set('v2.wallet', wallet); store.set('v2.gems', gemsTotal); ui.stats(); }
+}
+$('cwOk').addEventListener('click', async () => {
+  const run = {...pendingWin, gift: +$('cwGift').value};
+  $('cwOk').disabled = true; $('cwMsg').textContent = 'Envoi…';
+  const kept = await claimWin(run);
+  if (kept === null){                             // offline: claimed at the next start
+    store.set('v2.challengeClaim', run);
+    $('cwMsg').textContent = 'Pas de connexion : vos éclats arriveront dès que vous serez en ligne.';
+    setTimeout(afterRunNext, 1600); return;
+  }
+  creditWin(kept); sfx.piggy(); track('view', {s: 'defi_gagne', gift: run.gift});
+  afterRunNext();
+});
+setTimeout(async () => {                          // a win that could not be sent yet
+  const run = store.get('v2.challengeClaim', null); if (!run) return;
+  const kept = await claimWin(run); if (kept === null) return;
+  store.set('v2.challengeClaim', null); creditWin(kept);
+}, 2000);
+
+// ---------- gifts for the challenger ----------
+let gifts = [];
+async function checkGifts(){
+  if (!pseudo) return;
+  try { gifts = gifts.concat(await rpc('challenge_gifts', {p_id: playerId}) || []); } catch(e){ return; }
+  showGift();
+}
+function showGift(){
+  if (!gifts.length || mode !== 'menu' || $('menu').hidden) return;   // only on the home screen, never over another screen
+  const g = gifts[0];
+  $('gfTitle').textContent = `${g.pseudo} a relevé votre défi !`;
+  $('gfScore').textContent = `${g.laps} tours contre vos ${g.target}`;
+  $('gfGift').textContent = g.gift > 0 ? `et vous offre ${g.gift} ◆` : 'et a gardé tous les éclats cette fois.';
+  ui.show('gift');
+}
+$('gfOk').addEventListener('click', () => {
+  const g = gifts.shift();
+  if (g && g.gift > 0){ wallet += g.gift; gemsTotal += g.gift; store.set('v2.wallet', wallet); store.set('v2.gems', gemsTotal); sfx.piggy(); }
+  ui.show('menu'); ui.stats();
+  if (gifts.length) setTimeout(showGift, 300);
+});
+setTimeout(checkGifts, 3500);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checkGifts, 1500); });
+
+// ---------- sharing a record as a challenge ----------
+async function challengeLink(laps){               // a link, or null (no pseudo, offline, record not on the server…)
+  if (!pseudo) return null;
+  try { await flushScores(); const code = await rpc('create_challenge', {p_id: playerId, p_laps: laps}); return GAME_URL + '?defi=' + code; }
+  catch(e){ return null; }
+}
 </script>
 
 <!-- pas de mode hors ligne ni d'installation dans cette variante -->
