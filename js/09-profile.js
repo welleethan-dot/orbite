@@ -87,7 +87,7 @@ $('unlockShare').addEventListener('click', () => openShare('skin', {skin: unlock
 // A picture of the run (or of the new skin) is drawn first and previewed; the second tap opens the phone's
 // share sheet (it has to happen directly inside a tap on iPhone). Without a share sheet: copy the text.
 const GAME_URL = 'https://welleethan-dot.github.io/orbite/';
-let shareFile = null, shareText = '', shareBack = 'over', shareUrl = null;
+let shareFile = null, shareText = '', shareBack = 'over', shareUrl = null, shareLink = GAME_URL;
 if (!CanvasRenderingContext2D.prototype.roundRect){                  // older iPhones
   CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r){
     this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
@@ -163,13 +163,20 @@ async function openShare(kind, d, back){
   shareUrl = URL.createObjectURL(blob); $('shareImg').src = shareUrl;
   if (kind === 'skin'){ const sk = SKINS.find(k => k.id === d.skin); shareText = `J'ai débloqué le skin ${sk.name} (${sk.rarity}) sur Orbite ! ${GAME_URL}`; }
   else shareText = d.record ? `Nouveau record sur Orbite : ${d.laps} tours ! Tu fais mieux ? ${GAME_URL}` : `J'ai fait ${d.laps} tours sur Orbite. Tu fais mieux ? ${GAME_URL}`;
+  shareLink = GAME_URL; let challengeNote = '';
+  if (kind === 'run' && d.record && !testRun){                   // a new record becomes a challenge for friends (2.8)
+    const link = await challengeLink(d.laps);
+    if (link){ shareLink = link; shareText = `Nouveau record sur Orbite : ${d.laps} tours ! Bats-le en une seule partie et gagne ${CHALLENGE_PRIZE} ◆ : ${link}`;
+      challengeNote = `Lien de défi : votre ami aura une seule partie pour battre vos ${d.laps} tours.`; }
+    else if (!pseudo) challengeNote = 'Choisissez un pseudo pour transformer ce partage en défi.';
+  }
   const canFiles = !!(navigator.canShare && navigator.canShare({files: [shareFile]}));
   $('shareGo').hidden = !navigator.share; $('shareGo').disabled = false;
-  $('shareHint').textContent = navigator.share ? (canFiles ? '' : 'Votre appareil partagera le texte et le lien.') : 'Le partage n\'est pas disponible ici : appui long sur l\'image pour l\'enregistrer, ou copiez le texte.';
+  $('shareHint').textContent = (challengeNote ? challengeNote + ' ' : '') + (navigator.share ? (canFiles ? '' : 'Votre appareil partagera le texte et le lien.') : 'Le partage n\'est pas disponible ici : appui long sur l\'image pour l\'enregistrer, ou copiez le texte.');
 }
 $('shareGo').addEventListener('click', async () => {
   const data = {text: shareText};
-  if (shareFile && navigator.canShare && navigator.canShare({files: [shareFile]})) data.files = [shareFile]; else data.url = GAME_URL;
+  if (shareFile && navigator.canShare && navigator.canShare({files: [shareFile]})) data.files = [shareFile]; else data.url = shareLink;
   try { await navigator.share(data); } catch(e){}
 });
 $('shareCopy').addEventListener('click', async () => {

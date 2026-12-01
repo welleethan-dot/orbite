@@ -241,3 +241,9 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .stwallet{color:var(--mist);}
 .cta:disabled{opacity:.5;cursor:default;box-shadow:none;}
 .stname{font-family:var(--mono);font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;color:var(--shard);margin-bottom:-8px;}
+/* challenge (2.8) */
+.giftbox{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px;border-radius:14px;background:rgba(21,26,68,.55);border:1px solid rgba(255,214,107,.3);}
+.giftbox b{color:var(--ion);}
+.giftbox small{color:var(--mist);}
+.giftbox input[type=range]{width:100%;accent-color:var(--shard);}
+.chchip{margin-top:-4px;}

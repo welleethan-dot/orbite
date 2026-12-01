@@ -3,8 +3,9 @@
 
 // ---------- UI ----------
 const ui = {
-  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk']) $(k).hidden = k !== id; 
+  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk','challenge','challengeWin','gift']) $(k).hidden = k !== id; 
     if (id === 'menu' && typeof streakBadge === 'function'){ streakBadge(); startSun(); }   // the day may have changed (2.7)
+    if (id === 'menu' && typeof challengeChip === 'function') challengeChip();               // a challenge not played yet (2.8)
   },
   hud(on){ $('hud').hidden = !on; },
   score(){ $('sc').textContent = S.laps; $('hs').textContent = 'Record ' + Math.max(best, testRun || S.tuto ? 0 : S.laps); $('gm').textContent = '◆ ' + S.shards; },
@@ -23,6 +24,7 @@ function start(){
   $('testTag').hidden = !testRun;
   if (testRun) $('testTag').textContent = testRun.train ? 'Entraînement · ' + testRun.name   // the hard run stays secret here
     : 'Test · T' + testRun.lap + (S.hard ? ' · difficile' : ' · normale');
+  if (typeof challengeHook === 'function') challengeHook();   // a friend's challenge (2.8)
   // hard runs are never announced: the player only feels it
   $('hint').hidden = false; $('hint').style.opacity = 1;
   setTimeout(()=>{ $('hint').style.opacity = 0; }, 2600);
@@ -88,7 +90,7 @@ function resume(){ if (mode !== 'paused') return; mode = 'play'; ui.show(null); 
 // Back arrow (2.3) at the top left of each menu screen: does exactly what the screen's own "Retour…" button does.
 // A single button on the page itself (not inside the screens, whose blurred background would make it scroll away).
 const BACK_OF = {settings: 'setClose', board: 'boardClose', profile: 'profClose', shop: 'shopClose', howto: 'howClose',
-  pseudoBox: 'pseudoLater', news: 'newsOk', sharebox: 'shareClose', unlock: 'unlockClose', test: 'testClose', player: 'plClose', train: 'trainClose', privacy: 'privClose', streak: 'stClose', streakRisk: 'srNo'};
+  pseudoBox: 'pseudoLater', news: 'newsOk', sharebox: 'shareClose', unlock: 'unlockClose', test: 'testClose', player: 'plClose', train: 'trainClose', privacy: 'privClose', streak: 'stClose', streakRisk: 'srNo', challenge: 'chLater'};
 const backBtn = document.createElement('button');
 backBtn.className = 'icon back'; backBtn.id = 'backBtn'; backBtn.setAttribute('aria-label', 'Retour'); backBtn.hidden = true;
 backBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';

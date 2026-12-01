@@ -29,7 +29,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - La **clé secrète / service_role** et le **mot de passe de la base** ne doivent **jamais** être demandés,
   écrits dans le code ou collés dans une conversation.
 - Les changements de base se font en donnant un script SQL au propriétaire, qui le colle dans une **nouvelle feuille**
-  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor).
+  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor).
 
 ## 3. Architecture technique
 
@@ -60,13 +60,14 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - Scellées, groupe 3 (`v2.seal3`, 2.7) : `v2.streak` (cur, best, last, played, frozen, used, buys, risk, rewarded).
 - Non scellées : `v2.skin`, `v2.pid` (identifiant secret du joueur), `v2.pseudo`, `v2.pending` (parties à envoyer),
   `settings`, `muted`, `seenVersion`, `tutoDone`, `boardSort`, `boardPeriod`, `test`, `v2.skinsSent` (skins déjà envoyés, 2.3), `trainLap` (2.5), `v2.aid` (numéro anonyme des statistiques, distinct de
-  `v2.pid`) et `v2.events` (statistiques en attente d'envoi, 200 au plus) (2.6). `settings.stats` = partage des statistiques.
+  `v2.pid`) et `v2.events` (statistiques en attente d'envoi, 200 au plus) (2.6), `v2.challenge` et `v2.challengeClaim` (défi reçu, gain à envoyer, 2.8). `settings.stats` = partage des statistiques.
 - **Ne jamais ajouter une clé à un groupe de sceau existant** : ça invaliderait le sceau et effacerait la
   progression de tout le monde. Créer un nouveau groupe (`v2.seal3`…).
 
 **Serveur (Supabase)**
 - Tables `players`, `scores`, `pseudo_changes` : **aucun accès direct** depuis le jeu (RLS activé, droits retirés).
-- Le jeu n'appelle que 7 fonctions : `set_pseudo`, `submit_score`, `get_leaderboard`, `player_info`, `log_events`
+- Le jeu appelle les fonctions `create_challenge`, `challenge_info`, `challenge_start`, `challenge_claim`, `challenge_gifts`
+  (défis, 2.8), et : `set_pseudo`, `submit_score`, `get_leaderboard`, `player_info`, `log_events`
   (statistiques anonymes, 2.6), et depuis la 2.3
   `set_skins` (skins débloqués + skin équipé, envoyés quand ils changent ; seuls les skins connus sont gardés, 1 envoi / 2 s)
   et `player_profile(pseudo)` (profil public : record et sa date, rang de tous les temps, meilleure série, éclats en une
@@ -195,6 +196,22 @@ chance, prêt (mentionne l'Entraînement).
 - Limites : la série vit sur le téléphone (changer la date permet de tricher) ; pas de notification de rappel (web).
 - Tests : `dayShift` décale le calendrier ; par défaut les tests partent avec le soleil du jour déjà allumé.
 
+**Défis entre amis (2.8)** (`js/13-challenge.js`, règles du propriétaire)
+- Seul un partage d'**un nouveau record** (fin de partie, pseudo requis) devient un défi : `create_challenge` vérifie sur le
+  serveur que ce record est bien enregistré (≥ 10 tours), même record → même lien, 20 défis / jour au plus, valable 7 jours.
+- Lien `…/orbite/?defi=xxxxxxxx` (code au hasard, jamais l'identifiant du joueur) ; le jeu le lit puis l'efface de l'adresse.
+- L'ami a **une seule partie** (`challenge_start` l'enregistre ; impossible de recommencer, ni de jouer son propre défi).
+  Didacticiel d'abord pour un tout nouveau joueur. La partie compte normalement (record, classement, série).
+- S'il bat le score : **100 ◆** (`CHALLENGE_PRIZE`), il choisit combien en offrir (0 à 100, curseur) ; `challenge_claim`
+  vérifie score > défi, vraisemblance tours/durée et que la partie a réellement duré ce temps. Hors ligne : envoyé plus tard.
+- Celui qui a lancé le défi reçoit le cadeau à sa prochaine visite (`challenge_gifts`, une fois), écran « X a relevé votre défi ».
+- Éclats gagnés ajoutés au porte-monnaie **et** aux éclats gagnés (correction 2.1.1). Après une partie : écrans enchaînés
+  (`afterRun` : défi, puis soleil du jour, puis fin de partie).
+- Script SQL vérifié sur PostgreSQL 16 local (tables `challenges`, `challenge_runs`, aucun accès direct du jeu).
+- Chiffres : `select * from stats.defis;` (créés, joués, gagnés, % gagnés, éclats offerts en moyenne, joueurs sans pseudo)
+  + 2 lignes « Défis » dans `stats.tableau`. Surveiller : récompense de 100 ◆ peut-être trop forte (multi-comptes),
+  défi trop dur pour un débutant (idées : lot de consolation, défi « à votre portée »).
+
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
 
@@ -263,6 +280,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.6 | 30/11/2026 | Statistiques anonymes (avec interrupteur) et page Confidentialité dans les Réglages |
 | 2.7 | 30/11/2026 | Série de jours : soleil qui grandit, protections, récompenses |
 | 2.7.1 | 01/12/2026 | Correction : traînées et planète disparue après un retour dans le jeu (Android) ; répit et fanfare au nouveau record |
+| 2.8 | 01/12/2026 | Défis entre amis : un record partagé devient un défi en une partie, 100 ◆ à partager |
 
 ## 8. Décisions prises (et pourquoi)
 
@@ -270,6 +288,9 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
   gratuites, aucun poids ajouté au jeu, données exportables (PostgreSQL standard).
 - **Application web installable** (GitHub Pages) pour les tests ; application native (Capacitor) seulement
   pour l'App Store.
+  **À RAPPELER AU PROPRIÉTAIRE au passage en vraie application** (demande du 01/12/2026) : sur iPhone, un lien de défi
+  s'ouvre dans Safari et non dans l'application installée (sauvegardes séparées) ; avec l'application native, configurer
+  les liens universels pour que les défis s'ouvrent dans l'application.
 - **Musique** : pas encore. Préférence pour une musique **générée par le code** (quelques Ko, sans droits).
 - **Temps de jeu** : enregistré mais **pas affiché** au joueur.
 - **Vibrations iPhone** : impossibles en application web (Apple). Astuce iOS 18 mise de côté.
@@ -292,7 +313,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 - **3ᵉ anneau** à partir du tour 100 (voir § 4, mis de côté)
 - **Skin secret** débloqué par une série de frôlements (seuil à définir : x5 difficile, x10 exploit)
 - **Défis du jour**, série de jours consécutifs, badges dans le Profil
-- Récompense du top 3 de la semaine, défi d'un ami par lien, fantôme du record, skins saisonniers,
+- Récompense du top 3 de la semaine, fantôme du record, skins saisonniers,
   skin réservé aux testeurs
 - Amélioration de la partie skins de la boutique et du Profil
 - **Niveaux** façon jeu de rythme (fixes, %, essais, univers et musique par niveau) — après la base

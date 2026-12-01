@@ -229,7 +229,7 @@ function showStreakWin(w){
   ui.show('streakWin'); startSun();
   setTimeout(() => { sfx.equip(); buzz(w.cap ? [20, 40, 20, 40, 60] : [15, 30, 15]); }, 450);
 }
-$('swOk').addEventListener('click', () => { sunAnim = null; ui.show('over'); });
+$('swOk').addEventListener('click', () => { sunAnim = null; afterRunNext(); });
 
 streakBadge(); startSun(); setTimeout(offerRisk, 600);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('menu').hidden){ streakBadge(); startSun(); setTimeout(offerRisk, 400); } });

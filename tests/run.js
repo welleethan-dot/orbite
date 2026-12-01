@@ -40,7 +40,7 @@ function serve(){
 
 // ---------- serveur Supabase simulé ----------
 function fakeSupabase(){
-  const db = {players: {}, scores: [], skins: {}, events: [], offline: false, calls: []};
+  const db = {players: {}, scores: [], skins: {}, events: [], challenges: {}, runs: {}, offline: false, calls: []};
   db.handler = async route => {
     if (db.offline) return route.abort('internetdisconnected');
     const fn = route.request().url().split('/rpc/')[1], a = JSON.parse(route.request().postData() || '{}');
@@ -54,6 +54,23 @@ function fakeSupabase(){
     }
     if (fn === 'player_info') return ok(db.players[a.p_id] ? {pseudo: db.players[a.p_id], changes_left: 3, next_reset: '2026-12-01'} : null);
     if (fn === 'log_events'){ for (const e of a.p_events) db.events.push({...e, aid: a.p_aid, platform: a.p_platform, version: a.p_version}); return ok(a.p_events.length); }
+    if (fn === 'create_challenge'){
+      const mine = db.scores.filter(s => s.p_id === a.p_id).map(s => s.p_laps);
+      if (!db.players[a.p_id]) return ko('joueur_inconnu'); if (a.p_laps < 10 || a.p_laps > Math.max(0, ...mine)) return ko('record_inconnu');
+      const code = Object.keys(db.challenges).find(k => db.challenges[k].creator === a.p_id && db.challenges[k].laps === a.p_laps)
+        || Math.random().toString(16).slice(2, 10).padEnd(8, '0');
+      db.challenges[code] = {creator: a.p_id, laps: a.p_laps}; return ok(code);
+    }
+    if (fn === 'challenge_info'){ const c = db.challenges[a.p_code]; if (!c) return ok(null);
+      return ok({pseudo: db.players[c.creator], laps: c.laps, expired: false, mine: c.creator === a.p_id, tried: !!db.runs[a.p_code + a.p_id]}); }
+    if (fn === 'challenge_start'){ const c = db.challenges[a.p_code]; if (!c) return ko('defi_inconnu'); if (c.creator === a.p_id) return ko('ton_defi');
+      if (db.runs[a.p_code + a.p_id]) return ko('deja_tente'); db.runs[a.p_code + a.p_id] = {code: a.p_code, player: a.p_id}; return ok(true); }
+    if (fn === 'challenge_claim'){ const c = db.challenges[a.p_code], r = db.runs[a.p_code + a.p_id];
+      if (!r) return ko('pas_commence'); if (r.won) return ko('deja_gagne'); if (a.p_laps <= c.laps) return ko('score_impossible');
+      Object.assign(r, {won: true, laps: a.p_laps, gift: a.p_gift}); return ok(100 - a.p_gift); }
+    if (fn === 'challenge_gifts'){ const out = [];
+      for (const r of Object.values(db.runs)){ const c = db.challenges[r.code]; if (c.creator === a.p_id && r.won && !r.collected){ r.collected = true; out.push({pseudo: db.players[r.player] || 'Un ami', laps: r.laps, target: c.laps, gift: r.gift}); } }
+      return ok(out); }
     if (fn === 'set_skins'){ if (!db.players[a.p_id]) return ko('joueur_inconnu'); db.skins[a.p_id] = {skin: a.p_skin, skins: a.p_skins}; return ok(true); }
     if (fn === 'player_profile'){
       const id = Object.keys(db.players).find(k => db.players[k].toLowerCase() === String(a.p_pseudo).toLowerCase()); if (!id) return ok(null);
@@ -86,7 +103,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 // Ouvre une variante sur un téléphone simulé. opts.store : sauvegarde de départ (scellée via le jeu si opts.seal).
 async function open(variant = 'app', opts = {}){
   const ctx = await browser.newContext({...devices[opts.device || 'iPhone 13'], serviceWorkers: opts.sw ? 'allow' : 'block'});
-  const db = fakeSupabase(); await ctx.route(SUPA, db.handler);
+  const db = opts.db || fakeSupabase(); await ctx.route(SUPA, db.handler);
   if (opts.vibrate) await ctx.addInitScript(() => { window.__vib = []; navigator.vibrate = x => { window.__vib.push(x); return true; }; });
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -360,6 +377,51 @@ const TESTS = {
     check((await ls(t.page, t.pre, 'v2.streak')) === null, 'série modifiée à la main non effacée');
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },
+  async 'défi entre amis : partage, une partie, récompense partagée'(){
+    // the challenger beats his record and shares it
+    const A = await open('app', {store: {'v2.pseudo': 'Kenpachi'}});
+    const db = A.db, aId = await ls(A.page, A.pre, 'v2.pid'); db.players[aId] = 'Kenpachi';
+    await A.page.evaluate(() => { best = 10; });
+    await playUntilOver(A.page, () => { __t.S.laps = 30; __t.S.t = 75; }); await wait(800);
+    const target = await A.page.evaluate(() => __t.S.laps);
+    check(await A.page.isVisible('#newBest'), 'pas de nouveau record');
+    await A.page.tap('#shareRun'); await wait(1800);
+    const text = await A.page.evaluate(() => shareText);
+    const code = (text.match(/\?defi=([0-9a-f]{8})/) || [])[1];
+    check(code && text.includes('une seule partie') && text.includes('100'), 'pas de lien de défi : ' + text);
+    // the friend opens the link
+    const B = await open('app', {db, store: {'v2.gems': 10, 'v2.wallet': 10}, seal: true});
+    const bId = await ls(B.page, B.pre, 'v2.pid');
+    await B.page.goto(B.page.url().split('?')[0] + '?defi=' + code); await wait(900);
+    check(await B.page.isVisible('#challenge') && (await B.page.textContent('#chTitle')) === 'Défi de Kenpachi', 'invitation au défi absente');
+    check((await B.page.textContent('#chGoal')).includes(String(target)), 'objectif du défi absent');
+    check(!(await B.page.evaluate(() => location.search)), 'le code reste dans l’adresse');
+    await B.page.tap('#chLater'); await wait(150);
+    check(await B.page.isVisible('#chChip') && (await B.page.textContent('#chChip')).includes('Kenpachi'), 'défi pas rappelé sur l’accueil après « Plus tard »');
+    await B.page.tap('#chChip'); await wait(600);
+    await B.page.tap('#chGo'); await wait(400);
+    check(await B.page.evaluate(() => mode === 'play' && !!__t.S.challenge) && (await B.page.textContent('#testTag')).includes('Défi de Kenpachi'), 'la partie du défi ne démarre pas');
+    await B.page.evaluate(l => { const S = __t.S; S.laps = l + 2; S.t = l*2.4; S.rocks = []; gameOver(); }, target);
+    await B.page.waitForSelector('#challengeWin:not([hidden])', {timeout: 5000});
+    await B.page.fill('#cwGift', '30'); await B.page.dispatchEvent('#cwGift', 'input');
+    check((await B.page.textContent('#cwSplit')).includes('70') && (await B.page.textContent('#cwSplit')).includes('30'), 'partage des éclats mal affiché');
+    await B.page.tap('#cwOk'); await wait(500);
+    check(await B.page.isVisible('#over') && (await B.page.textContent('#overChallenge')).includes('relevé'), 'fin de partie du défi absente');
+    check((await ls(B.page, B.pre, 'v2.wallet')) === 10 + 70 + (await B.page.evaluate(() => __t.S.shards)), 'l’ami n’a pas reçu 70 ◆');
+    // only one run: the link is spent
+    await B.page.goto(B.page.url().split('?')[0] + '?defi=' + code); await wait(900);
+    check(await B.page.isHidden('#chGo') && (await B.page.textContent('#chMsg')).includes('déjà joué'), 'seconde partie de défi possible');
+    // the challenger gets the gift at his next visit
+    const before = await ls(A.page, A.pre, 'v2.wallet');
+    await A.page.tap('#shareClose'); await A.page.tap('#homeFromOver'); await A.page.evaluate(() => checkGifts()); await wait(400);
+    check(await A.page.isVisible('#gift') && (await A.page.textContent('#gfGift')).includes('30'), 'cadeau du défi non annoncé');
+    await A.page.tap('#gfOk'); await wait(200);
+    check((await ls(A.page, A.pre, 'v2.wallet')) === before + 30, 'cadeau du défi non ajouté');
+    // his own link: nothing to play
+    await A.page.goto(A.page.url().split('?')[0] + '?defi=' + code); await wait(900);
+    check((await A.page.textContent('#chMsg')).includes('propre défi') && await A.page.isHidden('#chGo'), 'son propre défi jouable');
+    check(A.errors.length === 0 && B.errors.length === 0, `erreurs ${A.errors} ${B.errors}`); await A.close(); await B.close();
+  },
   async 'boutique : achat, célébration, équipement'(){
     const t = await open('beta');
     for (let i = 0; i < 5; i++) await t.page.tap('#title');
@@ -613,7 +675,7 @@ const TESTS = {
   // Tests run 3 at a time (WORKERS=1 for one by one). Those that measure real time (pilot, frame rate) run alone, at the end.
   const SOLO = ['équité', 'dessin allégé', 'images effacées'], isSolo = ([name]) => SOLO.some(k => name.includes(k));
   const workers = Math.max(1, +process.env.WORKERS || 3), group = chosen.filter(t => !isSolo(t)), alone = chosen.filter(isSolo);
-  const LONG = ['didacticiel', 'série de jours', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
+  const LONG = ['didacticiel', 'série de jours', 'défi entre amis', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
   group.sort((a, b) => rank(a) - rank(b));                     // the longest ones start first
   let failed = 0; const t0 = Date.now();
   const runOne = async ([name, fn]) => {
