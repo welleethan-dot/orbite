@@ -436,7 +436,7 @@ const TESTS = {
     // a new player is a « Recrue » working on the Cadet objectives
     await P.tap('#profileBtn'); await wait(200);
     check((await P.textContent('#pRankName')) === 'Recrue' && (await P.$$('#pRankList li')).length === 6, 'grade de départ faux');
-    check((await P.textContent('#pRankNext')).includes('Cadet') && (await P.textContent('#pRankNext')).includes('0 / 6'), 'objectifs du Cadet absents');
+    check((await P.textContent('#pRankNext')).startsWith('Prochain grade') && (await P.textContent('#pRankNext')).includes('Cadet') && (await P.textContent('#pRankNext')).includes('0 / 6'), 'prochain grade absent');
     await P.tap('#backBtn'); await wait(100);
     // tutorial, training, a run of 12 laps with a x5 chain, a 3-day streak, the 30th game
     await P.evaluate(() => { streak.cur = 3; saveStreak(); ranksCheck({event: 'tuto'}); ranksCheck({event: 'train'}); rankNews = []; });
@@ -474,6 +474,11 @@ const TESTS = {
       const g = S.gems[0], a = facesGem(1, g.a), b = facesGem(0, g.a), far = facesGem(1, g.a + 2);
       S.clean = false; const off = facesGem(1, g.a); mode = 'menu'; return [a, b, far, off]; });
     check(clean.join() === 'true,false,false,false', 'parties propres : contrôle faux ' + clean);
+    // the only hint: 4 shooting stars at lap 7 in a clean run, 3 otherwise
+    const stars = await P.evaluate(() => [true, false].map(c => { start(); S.clean = c; S.laps = 7; S.meteors = []; shootingStars(); const n = S.meteors.length; mode = 'menu'; return n; }));
+    check(stars.join() === '4,3', 'étoiles filantes du tour 7 : ' + stars);
+    // the grade skins draw without error (ship, crowned sun)
+    await P.evaluate(() => { for (const id of ['commandant', 'legende']){ const c = document.createElement('canvas').getContext('2d'); drawProbe(c, 50, 50, [{x: 40, y: 50}, {x: 45, y: 50}, {x: 50, y: 50}], SKINS.find(k => k.id === id), 1000, 1.2); } });
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },
   async 'boutique : achat, célébration, équipement'(){

@@ -13,8 +13,8 @@ const SKINS = [
   {id:'trounoir',  name:'Trou noir', rarity:'Légendaire', price:14000, core:'#05060F', glow:'#FFFFFF', trail:'rainbow',     width:8, disk:true, sparks:3},
   {id:'mezen',     name:'Mezen',     rarity:'Bonus',      price:0, unlockLaps:92390, core:'#FFFFFF', glow:'#FFFFFF', trail:'tie', width:6, sprite:true},
   // grade skins (2.9): only from a promotion, never sold
-  {id:'commandant', name:'Commandant', rarity:'Grade',     price:0, rank:3, core:'#FFF4D6', glow:'#4D8CFF', trail:[77,140,255], width:6, ring:true, sparks:2},
-  {id:'legende',    name:'Légende',    rarity:'Légendaire', price:0, rank:4, core:'#FFFFFF', glow:'#FF5BD8', trail:'rainbow', width:8, ring:true, sparks:4},
+  {id:'commandant', name:'Commandant', rarity:'Grade',     price:0, rank:3, core:'#FFE9A8', glow:'#FFB13B', trail:'thruster', width:6, draw:'ship'},
+  {id:'legende',    name:'Légende',    rarity:'Légendaire', price:0, rank:4, core:'#FFFFFF', glow:'#FF7A3B', trail:'flame', width:8, draw:'sun'},
 ];
 const RARITY_COL = {'Grade':'#6FB2FF', 'Bonus':'#FF7AC8', 'Défaut':'#9AA3D9', 'Commun':'#C3CAEE', 'Rare':'#5AA8FF', 'Épique':'#B46BFF', 'Légendaire':'#FFB13B'};
 const skin = () => SKINS.find(k => k.id === equipped) || SKINS[0];
@@ -25,6 +25,8 @@ function trailColor(sk, k, now, i = 0){
   if (Array.isArray(sk.trail)) return `rgba(${sk.trail[0]},${sk.trail[1]},${sk.trail[2]},${a})`;
   if (sk.trail === 'nebula'){ const r = 255 - 115*k, g = 110 - 20*k; return `rgba(${r|0},${g|0},255,${a})`; }
   if (sk.trail === 'aurora') return `hsla(${150 + 50*Math.sin(now/500 + k*4)},100%,65%,${a})`;
+  if (sk.trail === 'thruster') return `rgba(${80 + 175*k|0},${140 + 60*k|0},${255 - 165*k|0},${a*(i % 3 ? 1 : .55)})`;   // reactor: blue far behind, gold near the ship
+  if (sk.trail === 'flame') return `hsla(${330 + 60*k},100%,${55 + 15*k}%,${a})`;                       // solar wind: magenta to orange
   return `hsla(${(now/6 + k*320) % 360},100%,65%,${a})`;                       // rainbow
 }
 // Mezen: pixel portrait (16 x 18), short dark hair, full beard, black suit, white shirt, striped tie.
@@ -103,6 +105,23 @@ function blit(sp, x, y, f = 1, c = ctx){
   c.drawImage(sp.img, Math.round((x - h)*d)/d, Math.round((y - h)*d)/d, px, px);
   c.imageSmoothingEnabled = true;
 }
+// Commandant (2.9): a small starship pointing where it goes, blue hull, gold stripe, flickering reactor.
+function drawShip(c, x, y, trail, now, u){
+  const p = trail.length > 2 ? trail[trail.length - 3] : null;
+  const ang = p && Math.hypot(x - p.x, y - p.y) > .5 ? Math.atan2(y - p.y, x - p.x) : -Math.PI/2;
+  c.save(); c.translate(x, y); c.rotate(ang); c.scale(u, u);
+  const fl = 6 + 3*Math.sin(now/45) + 2*Math.sin(now/17);
+  c.fillStyle = 'rgba(255,190,80,.85)'; c.beginPath(); c.moveTo(-7, -3); c.lineTo(-7 - fl, 0); c.lineTo(-7, 3); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(-7, -1.5); c.lineTo(-7 - fl*.55, 0); c.lineTo(-7, 1.5); c.closePath(); c.fill();
+  c.fillStyle = '#2B4FA8'; c.beginPath(); c.moveTo(-6, -8); c.lineTo(-1, -2.5); c.lineTo(-1, 2.5); c.lineTo(-6, 8); c.lineTo(-8, 8); c.lineTo(-5, 0); c.lineTo(-8, -8); c.closePath(); c.fill();   // wings
+  const hull = c.createLinearGradient(0, -4, 0, 4); hull.addColorStop(0, '#9CC4FF'); hull.addColorStop(1, '#3C6FD8');
+  c.fillStyle = hull; c.beginPath(); c.moveTo(11, 0); c.quadraticCurveTo(4, -5, -7, -4); c.lineTo(-7, 4); c.quadraticCurveTo(4, 5, 11, 0); c.closePath(); c.fill();
+  c.fillStyle = '#FFD66B'; c.fillRect(-5, -.9, 10, 1.8);                                                     // gold stripe
+  c.fillStyle = '#E8F6FF'; c.beginPath(); c.ellipse(5, 0, 2.6, 1.8, 0, 0, TAU); c.fill();                    // cockpit
+  c.restore();
+}
+// Légende (2.9): a crowned sun, the same as a one-year streak, with its slowly turning rays.
+function drawLegendSun(c, x, y, now, u){ drawSun(c, x, y, 26*u, 365, true, now); }
 function drawProbe(c, x, y, trail, sk, now, u){
   c.lineCap = 'round';
   for (let i = 1; i < trail.length; i++){
@@ -112,6 +131,8 @@ function drawProbe(c, x, y, trail, sk, now, u){
   }
   c.lineCap = 'butt';
   if (sk.sprite){ drawSprite(c, x, y, u); return; }
+  if (sk.draw === 'ship'){ drawShip(c, x, y, trail, now, u); return; }
+  if (sk.draw === 'sun'){ drawLegendSun(c, x, y, now, u); return; }
   if (sk.disk){                                   // accretion disk: rotating rainbow ring
     c.lineWidth = 3.2*u;
     for (let j = 0; j < 12; j++){

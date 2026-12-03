@@ -129,7 +129,7 @@ function renderRanks(){
   const list = $('pRankList'); list.replaceChildren();
   if (top){ $('pRankNext').textContent = 'Tous les grades sont à vous.'; $('pRankBar').style.width = '100%'; return; }
   const cur = currentList(), n = cur.filter(objDone).length;
-  $('pRankNext').textContent = `Objectifs pour devenir ${RANKS[ranks.rank].name} : ${n} / ${cur.length}`;
+  $('pRankNext').textContent = `Prochain grade : ${RANKS[ranks.rank].icon} ${RANKS[ranks.rank].name} · ${n} / ${cur.length}`;
   $('pRankBar').style.width = (n/cur.length*100).toFixed(1) + '%';
   for (const o of cur){
     const li = document.createElement('li'), done = objDone(o); li.className = done ? 'done' : o.soon ? 'soon' : '';
@@ -140,8 +140,6 @@ function renderRanks(){
     else if (o.prog){ const [v, g] = o.prog(); p.textContent = `${fmtN(Math.min(v, g))} / ${fmtN(g)}`; }
     li.append(t, p); list.append(li);
   }
-  const later = $('pRankLater'); later.replaceChildren();
-  for (let i = ranks.rank + 1; i < RANKS.length; i++){ const s = document.createElement('span'); s.textContent = RANKS[i].icon + ' ' + RANKS[i].name; later.append(s); }
 }
 
 // Rank skins can only come from a promotion (hand-edited saves lose them).

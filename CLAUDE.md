@@ -227,13 +227,17 @@ chance, prêt (mentionne l'Entraînement).
   un éclat, 1er de la semaine dans une catégorie (`weekly_wins`, serveur), tous les skins de la boutique, inversions
   folles dans une partie difficile — texte volontairement mystérieux).
 - Récompenses : par objectif 5 / 15 / 40 / 100 ◆ ; promotion 45 / 95 / 300 / 1 000 ◆ ; skins **Commandant** (rareté
-  « Grade ») et **Légende** (légendaire) donnés à la promotion, jamais vendus (retirés si ajoutés à la main).
-- Écrans : section « Grade » du Profil ; écran `rankGoal` (objectifs réussis / promotion) après la partie ou à l'accueil.
+  « Grade » : petit vaisseau bleu à bande dorée, réacteur, traînée bleu → or, `drawShip`) et **Légende** (légendaire :
+  soleil couronné de la série de 365 jours, traînée de vent solaire, `drawLegendSun`) donnés à la promotion, jamais vendus
+  (retirés si ajoutés à la main). Premiers dessins refusés par le propriétaire (trop proches de Glacier / pas assez uniques).
+- Écrans : section « Grade » du Profil (grade, puis en petit « Prochain grade : … · n / N », liste des objectifs en cours) ; écran `rankGoal` (objectifs réussis / promotion) après la partie ou à l'accueil.
 - **Futur** : les grades débloqueront des niveaux du mode « Niveaux » (idée du propriétaire, 03/12/2026).
 - **Parties propres** (`S.clean`, 1 partie sur 3, `CLEAN_RATE`, **jamais annoncé**) : aucun éclat n'est placé en face d'un
   astéroïde sur l'autre orbite (`facesGem`, `facesRock`), donc chaque éclat est esquivable. Sans ça, « 123 tours sans
   éclat » était impossible (simulation : 0 / 50, premier éclat forcé dès le tour 5 à 45). Avec : 30 / 30 parties propres
   réussies par un pilote automatique (planification 2,5 s). Dans les parties normales, rien ne change.
+  **Seul indice** (demande du propriétaire, comme pour la partie difficile) : au tour 7, **4 étoiles filantes** au lieu de 3
+  (invisible avec « Réduire les effets lumineux », comme les autres étoiles filantes).
 
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.

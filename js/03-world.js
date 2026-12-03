@@ -151,9 +151,10 @@ function spawnHardGem(){
   return false;
 }
 // a few faint shooting stars crossing the background, staggered
+// At lap 7, always 3 shooting stars… or 4 in a clean run (2.9): the only hint, never explained.
 function shootingStars(){
   if (calmFx()) return;
-  const n = 2 + (Math.random() < .5 ? 1 : 0), big = Math.max(W, H);
+  const n = S.laps === 7 ? (S.clean ? 4 : 3) : 2 + (Math.random() < .5 ? 1 : 0), big = Math.max(W, H);
   const dir = Math.random() < .5 ? 1 : -1;
   for (let i = 0; i < n; i++){
     const ang = (0.35 + Math.random()*0.35);           // 20 to 40 degrees below horizontal
