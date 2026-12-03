@@ -12,8 +12,11 @@ const SKINS = [
   {id:'aurore',    name:'Aurore',    rarity:'Épique',     price:1400,  core:'#E4FFF4', glow:'#4DFFB5', trail:'aurora',      width:7, sparks:2},
   {id:'trounoir',  name:'Trou noir', rarity:'Légendaire', price:14000, core:'#05060F', glow:'#FFFFFF', trail:'rainbow',     width:8, disk:true, sparks:3},
   {id:'mezen',     name:'Mezen',     rarity:'Bonus',      price:0, unlockLaps:92390, core:'#FFFFFF', glow:'#FFFFFF', trail:'tie', width:6, sprite:true},
+  // grade skins (2.9): only from a promotion, never sold
+  {id:'commandant', name:'Commandant', rarity:'Grade',     price:0, rank:3, core:'#FFF4D6', glow:'#4D8CFF', trail:[77,140,255], width:6, ring:true, sparks:2},
+  {id:'legende',    name:'Légende',    rarity:'Légendaire', price:0, rank:4, core:'#FFFFFF', glow:'#FF5BD8', trail:'rainbow', width:8, ring:true, sparks:4},
 ];
-const RARITY_COL = {'Bonus':'#FF7AC8', 'Défaut':'#9AA3D9', 'Commun':'#C3CAEE', 'Rare':'#5AA8FF', 'Épique':'#B46BFF', 'Légendaire':'#FFB13B'};
+const RARITY_COL = {'Grade':'#6FB2FF', 'Bonus':'#FF7AC8', 'Défaut':'#9AA3D9', 'Commun':'#C3CAEE', 'Rare':'#5AA8FF', 'Épique':'#B46BFF', 'Légendaire':'#FFB13B'};
 const skin = () => SKINS.find(k => k.id === equipped) || SKINS[0];
 function hexA(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
 function trailColor(sk, k, now, i = 0){
@@ -153,6 +156,7 @@ function renderShop(){
       action = '<button class="pill" disabled>Verrouillé</button>';
       sub = `${fmtN(done)} / ${fmtN(sk.unlockLaps)} tours cumulés<span class="bar"><i style="width:${(done/sk.unlockLaps*100).toFixed(2)}%"></i></span>`;
     }
+    else if (sk.rank && !has){ action = '<button class="pill" disabled>Verrouillé</button>'; sub = 'Grade ' + RANKS[sk.rank - 1].name + ' requis'; }
     else if (on) action = '<button class="pill" disabled>Équipé</button>';
     else if (has) action = `<button class="pill" data-equip="${sk.id}">Équiper</button>`;
     else if (wallet >= sk.price) action = `<button class="pill buy" data-buy="${sk.id}">◆ ${fmtN(sk.price)}</button>`;
@@ -180,7 +184,7 @@ function previewLoop(now){
 }
 function unlockBonus(){
   for (const sk of SKINS) if (sk.unlockLaps && lapsTotal >= sk.unlockLaps && !owned.includes(sk.id)){
-    owned.push(sk.id); store.set('v2.owned', owned); syncSkins(); track('buy', {skin: sk.id, price: sk.price}); setTimeout(() => celebrateSkin(sk.id), 300);
+    owned.push(sk.id); store.set('v2.owned', owned); syncSkins(); track('buy', {skin: sk.id, price: sk.price}); ranksCheck({}); setTimeout(() => celebrateSkin(sk.id), 300);
   }
 }
 function openShop(){ track('view', {s: 'shop'}); pendingBuy = null; renderShop(); ui.show('shop'); if (!previewRaf) previewRaf = requestAnimationFrame(previewLoop); }

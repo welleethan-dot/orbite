@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#0A0C22">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=2.8.1">
+<link rel="stylesheet" href="css/style.css?v=2.9">
 
 </head>
 <body>
@@ -74,6 +74,7 @@
       <span class="dot" style="background:#FFD66B"></span><span>Nouveau record : tout passe à l'or</span>
       <span class="dot" style="background:radial-gradient(circle,#FFF4C8,#F7B32B)"></span><span>Série : une partie de 10 tours par jour allume votre soleil, en haut à gauche de l'accueil. Il grandit jour après jour</span>
       <span class="dot" style="background:var(--shard)"></span><span>Défi : partagez un nouveau record, votre ami a une seule partie pour le battre. S'il gagne : 100 ◆, à partager avec vous s'il le veut</span>
+      <span class="dot" style="background:#6FB2FF"></span><span>Grades : réussissez les objectifs de votre Profil pour monter de Recrue à Légende de l'espace</span>
       <span class="dot" style="background:var(--mist)"></span><span>Entraînement, depuis l'accueil : commencez juste avant un palier ou au tour de votre choix, sans rien gagner ni perdre</span>
       <span class="dot" style="background:conic-gradient(#FF4D6D,#19E6D2,#B46BFF,#FFD66B,#FF4D6D)"></span><span>À chaque palier, son nom s'affiche en haut, les orbites prennent sa couleur et le ciel se dégage un instant pour vous laisser le lire</span>
     </div>
@@ -221,6 +222,17 @@
   </div>
 </div>
 
+<div class="overlay" id="rankGoal" hidden>
+  <div class="card">
+    <div class="eyebrow" style="color:var(--shard)" id="rgEyebrow">Objectif réussi</div>
+    <div class="rgicon" id="rgIcon">🚀</div>
+    <h2 id="rgTitle"></h2>
+    <div class="wallet" id="rgPromo" hidden></div>
+    <ul class="rglist" id="rgList"></ul>
+    <button class="cta" id="rgOk">CONTINUER</button>
+  </div>
+</div>
+
 <div class="overlay" id="streakRisk" hidden>
   <div class="card">
     <div class="eyebrow" style="color:var(--rock)">Série en danger</div>
@@ -265,6 +277,11 @@
     <canvas class="avatar" id="profAvatar" aria-hidden="true"></canvas>
     <div class="pname" id="profName"></div>
     <div class="ranks" id="profRanks"></div>
+    <section class="psec prank"><h3>Grade</h3>
+      <div class="prankhead"><span class="prankicon" id="pRankIcon">🪐</span><div><b id="pRankName"></b><small id="pRankNext"></small><div class="pbar"><i id="pRankBar"></i></div></div></div>
+      <ul class="pranklist" id="pRankList"></ul>
+      <div class="pranklater" id="pRankLater"></div>
+    </section>
     <section class="psec"><h3>Performances</h3>
       <div class="pgrid">
         <div class="ptile phero"><div><div class="pl">Record</div><div class="pv" id="pBest">0 tours</div></div><div class="pl" id="pBestDate"></div></div>
@@ -441,19 +458,20 @@
   </div>
 </div>
 
-<script src="js/01-core.js?v=2.8.1"></script>
-<script src="js/02-audio.js?v=2.8.1"></script>
-<script src="js/03-world.js?v=2.8.1"></script>
-<script src="js/04-ui.js?v=2.8.1"></script>
-<script src="js/05-skins.js?v=2.8.1"></script>
-<script src="js/06-tutorial.js?v=2.8.1"></script>
-<script src="js/07-news.js?v=2.8.1"></script>
-<script src="js/08-online.js?v=2.8.1"></script>
-<script src="js/09-profile.js?v=2.8.1"></script>
-<script src="js/10-settings.js?v=2.8.1"></script>
-<script src="js/11-game.js?v=2.8.1"></script>
-<script src="js/12-streak.js?v=2.8.1"></script>
-<script src="js/13-challenge.js?v=2.8.1"></script>
+<script src="js/01-core.js?v=2.9"></script>
+<script src="js/02-audio.js?v=2.9"></script>
+<script src="js/03-world.js?v=2.9"></script>
+<script src="js/04-ui.js?v=2.9"></script>
+<script src="js/05-skins.js?v=2.9"></script>
+<script src="js/06-tutorial.js?v=2.9"></script>
+<script src="js/07-news.js?v=2.9"></script>
+<script src="js/08-online.js?v=2.9"></script>
+<script src="js/09-profile.js?v=2.9"></script>
+<script src="js/10-settings.js?v=2.9"></script>
+<script src="js/11-game.js?v=2.9"></script>
+<script src="js/12-streak.js?v=2.9"></script>
+<script src="js/13-challenge.js?v=2.9"></script>
+<script src="js/14-ranks.js?v=2.9"></script>
 
 <script>
 // Offline support: cache the game once it has been opened online.

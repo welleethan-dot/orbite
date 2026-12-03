@@ -58,6 +58,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - Scellées, groupe 1 (`v2.seal`) : `v2.best`, `v2.games`, `v2.laps`, `v2.gems`, `v2.wallet`, `v2.owned`, `v2.near`.
 - Scellées, groupe 2 (`v2.seal2`) : `v2.stats` (bestChain, bestNearRun, bestGemsRun, bestTime, timeTotal, hops, bestDate, since).
 - Scellées, groupe 3 (`v2.seal3`, 2.7) : `v2.streak` (cur, best, last, played, frozen, used, buys, risk, rewarded).
+- Scellées, groupe 4 (`v2.seal4`, 2.9) : `v2.ranks` (grade, objectifs réussis, compteur « 3 parties d'affilée à 50 tours »).
 - Non scellées : `v2.skin`, `v2.pid` (identifiant secret du joueur), `v2.pseudo`, `v2.pending` (parties à envoyer),
   `settings`, `muted`, `seenVersion`, `tutoDone`, `boardSort`, `boardPeriod`, `test`, `v2.skinsSent` (skins déjà envoyés, 2.3), `trainLap` (2.5), `v2.aid` (numéro anonyme des statistiques, distinct de
   `v2.pid`) et `v2.events` (statistiques en attente d'envoi, 200 au plus) (2.6), `v2.challenge` et `v2.challengeClaim` (défi reçu, gain à envoyer, 2.8). `settings.stats` = partage des statistiques.
@@ -213,6 +214,27 @@ chance, prêt (mentionne l'Entraînement).
   + 2 lignes « Défis » dans `stats.tableau`. Surveiller : récompense de 100 ◆ peut-être trop forte (multi-comptes),
   défi trop dur pour un débutant (idées : lot de consolation, défi « à votre portée »).
 
+**Grades et objectifs permanents (2.9)** (`js/14-ranks.js`, objectifs choisis par le propriétaire)
+- Recrue → **Cadet de l'espace** → **Pilote** → **Commandant de bord** → **Légende de l'espace** (`RANKS`). Il faut réussir
+  **tous** les objectifs d'un grade pour y être promu ; seule la liste en cours est suivie (`OBJECTIVES`, `ranksCheck`).
+- **Tout le monde repart de zéro** (didacticiel compris), sauf le cumulé : parties, tours cumulés, série de jours en cours,
+  skins possédés. Sauvegarde `v2.ranks` (rank, done, inv3), sceau `v2.seal4`.
+- Objectifs : Cadet (didacticiel, 10 tours, 1er entraînement, série de frôlements x5, 3 jours d'affilée, 30 parties) ·
+  Pilote (50 tours, 7 jours, série x18, 1er skin acheté, 25 éclats/partie, 200 parties, relever ou lancer un défi,
+  50 tours 3 parties d'affilée) · Commandant (130 tours, 30 jours, ≥ 55 tours avec une série d'exactement x10, 10 000
+  tours cumulés, 4 skins ou 1 légendaire, 60 éclats/partie, gagner un défi, survivre aux inversions folles) · Légende
+  (skin Bonus, missions du jour 3 semaines et de la semaine 1 mois — **« bientôt », avec les missions**, 123 tours sans
+  un éclat, 1er de la semaine dans une catégorie (`weekly_wins`, serveur), tous les skins de la boutique, inversions
+  folles dans une partie difficile — texte volontairement mystérieux).
+- Récompenses : par objectif 5 / 15 / 40 / 100 ◆ ; promotion 45 / 95 / 300 / 1 000 ◆ ; skins **Commandant** (rareté
+  « Grade ») et **Légende** (légendaire) donnés à la promotion, jamais vendus (retirés si ajoutés à la main).
+- Écrans : section « Grade » du Profil ; écran `rankGoal` (objectifs réussis / promotion) après la partie ou à l'accueil.
+- **Futur** : les grades débloqueront des niveaux du mode « Niveaux » (idée du propriétaire, 03/12/2026).
+- **Parties propres** (`S.clean`, 1 partie sur 3, `CLEAN_RATE`, **jamais annoncé**) : aucun éclat n'est placé en face d'un
+  astéroïde sur l'autre orbite (`facesGem`, `facesRock`), donc chaque éclat est esquivable. Sans ça, « 123 tours sans
+  éclat » était impossible (simulation : 0 / 50, premier éclat forcé dès le tour 5 à 45). Avec : 30 / 30 parties propres
+  réussies par un pilote automatique (planification 2,5 s). Dans les parties normales, rien ne change.
+
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
 
@@ -283,6 +305,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.7.1 | 01/12/2026 | Correction : traînées et planète disparue après un retour dans le jeu (Android) ; répit et fanfare au nouveau record |
 | 2.8 | 01/12/2026 | Défis entre amis : un record partagé devient un défi en une partie, 100 ◆ à partager |
 | 2.8.1 | 01/12/2026 | Défis : record de 50 tours minimum pour en lancer un, pas de seconde chance pendant un défi |
+| 2.9 | (en test) | Grades Recrue → Légende de l'espace, objectifs permanents, skins Commandant et Légende |
 
 ## 8. Décisions prises (et pourquoi)
 
@@ -313,8 +336,10 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 
 **Idées notées**
 - **3ᵉ anneau** à partir du tour 100 (voir § 4, mis de côté)
-- **Skin secret** débloqué par une série de frôlements (seuil à définir : x5 difficile, x10 exploit)
-- **Défis du jour**, série de jours consécutifs, badges dans le Profil
+- **Missions du jour** (2 par jour, calendrier écrit à l'avance, 4 semaines proposées) + **mission de la semaine** — prochaine étape
+- **Skins à gagner** (dont le skin secret des frôlements) et missions secrètes — après les missions
+- Partage Snapchat d'un défi : image + lien parfois refusés ensemble → deux boutons (lien / image), à faire
+- Titre « Légende de l'espace » à côté du pseudo dans le classement
 - Récompense du top 3 de la semaine, fantôme du record, skins saisonniers,
   skin réservé aux testeurs
 - Amélioration de la partie skins de la boutique et du Profil

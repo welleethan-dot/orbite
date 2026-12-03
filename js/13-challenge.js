@@ -55,7 +55,7 @@ $('chGo').addEventListener('click', async () => {
     if (['deja_tente', 'defi_expire'].includes(e.code)){ challenge.state = 'done'; saveChallenge(); }
     return;
   }
-  challenge.state = 'armed'; saveChallenge(); challengeArmed = true;
+  challenge.state = 'armed'; saveChallenge(); challengeArmed = true; ranksCheck({event: 'duel'});
   playPressed();                                  // a brand-new player gets the tutorial first, then the challenge run
 });
 $('chLater').addEventListener('click', () => { ui.show('menu'); ui.stats(); });
@@ -117,7 +117,7 @@ $('cwOk').addEventListener('click', async () => {
     $('cwMsg').textContent = 'Pas de connexion : vos éclats arriveront dès que vous serez en ligne.';
     setTimeout(afterRunNext, 1600); return;
   }
-  creditWin(kept); sfx.piggy(); track('view', {s: 'defi_gagne', gift: run.gift});
+  creditWin(kept); sfx.piggy(); track('view', {s: 'defi_gagne', gift: run.gift}); ranksCheck({event: 'duelWin'});
   afterRunNext();
 });
 setTimeout(async () => {                          // a win that could not be sent yet
@@ -153,6 +153,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
 // ---------- sharing a record as a challenge ----------
 async function challengeLink(laps){               // a link, or null (no pseudo, offline, record not on the server…)
   if (!pseudo || laps < CHALLENGE_MIN) return null;
-  try { await flushScores(); const code = await rpc('create_challenge', {p_id: playerId, p_laps: laps}); return GAME_URL + '?defi=' + code; }
+  try { await flushScores(); const code = await rpc('create_challenge', {p_id: playerId, p_laps: laps}); ranksCheck({event: 'duel'}); return GAME_URL + '?defi=' + code; }
   catch(e){ return null; }
 }

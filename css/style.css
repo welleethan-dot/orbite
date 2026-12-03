@@ -247,3 +247,19 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .giftbox small{color:var(--mist);}
 .giftbox input[type=range]{width:100%;accent-color:var(--shard);}
 .chchip{margin-top:-4px;}
+/* grades (2.9) */
+.prankhead{display:flex;align-items:center;gap:12px;text-align:left;width:100%;}
+.prankhead > div{flex:1;display:flex;flex-direction:column;gap:4px;}
+.prankhead b{font-family:var(--display);font-weight:800;font-size:1.25rem;color:var(--ion);}
+.prankhead small{color:var(--mist);font-size:.82rem;}
+.prankicon{font-size:2.4rem;line-height:1;}
+.pranklist{list-style:none;margin:6px 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:6px;text-align:left;}
+.pranklist li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(21,26,68,.55);font-size:.88rem;color:var(--ion);}
+.pranklist li small{color:var(--mist);white-space:nowrap;font-family:var(--mono);}
+.pranklist li.done{opacity:.6;} .pranklist li.done small{color:var(--shard);}
+.pranklist li.soon{opacity:.45;}
+.pranklater{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;color:var(--mist);font-size:.8rem;opacity:.7;margin-top:4px;}
+.rgicon{font-size:4rem;line-height:1;}
+.rglist{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:6px;}
+.rglist li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(21,26,68,.55);text-align:left;color:var(--ion);font-size:.9rem;}
+.rglist li b{color:var(--shard);white-space:nowrap;}
