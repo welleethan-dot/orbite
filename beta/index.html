@@ -265,6 +265,22 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .giftbox small{color:var(--mist);}
 .giftbox input[type=range]{width:100%;accent-color:var(--shard);}
 .chchip{margin-top:-4px;}
+/* grades (2.9) */
+.prankhead{display:flex;align-items:center;gap:12px;text-align:left;width:100%;}
+.prankhead > div{flex:1;display:flex;flex-direction:column;gap:4px;}
+.prankhead b{font-family:var(--display);font-weight:800;font-size:1.25rem;color:var(--ion);}
+.prankhead small{color:var(--mist);font-size:.82rem;}
+.prankicon{font-size:2.4rem;line-height:1;}
+.pranklist{list-style:none;margin:6px 0 0;padding:0;width:100%;display:flex;flex-direction:column;gap:6px;text-align:left;}
+.pranklist li{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(21,26,68,.55);font-size:.88rem;color:var(--ion);}
+.pranklist li small{color:var(--mist);white-space:nowrap;font-family:var(--mono);}
+.pranklist li.done{opacity:.6;} .pranklist li.done small{color:var(--shard);}
+.pranklist li.soon{opacity:.45;}
+.pranklater{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;color:var(--mist);font-size:.8rem;opacity:.7;margin-top:4px;}
+.rgicon{font-size:4rem;line-height:1;}
+.rglist{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:6px;}
+.rglist li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(21,26,68,.55);text-align:left;color:var(--ion);font-size:.9rem;}
+.rglist li b{color:var(--shard);white-space:nowrap;}
 </style>
 
 </head>
@@ -292,7 +308,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
   <div class="card">
     <button class="icon gear" id="setBtn" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button class="streakbtn off" id="streakBtn" aria-label="Série"><canvas id="streakSun" aria-hidden="true"></canvas><b id="streakNum">0</b></button>
-    <div class="eyebrow">Version de test · 2.8.1</div>
+    <div class="eyebrow">Version de test · 2.9</div>
     <h1 id="title">ORBITE</h1>
     <p>Touchez l'écran pour changer d'orbite.</p>
     <button class="cta" id="play">JOUER</button>
@@ -324,6 +340,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
       <span class="dot" style="background:#FFD66B"></span><span>Nouveau record : tout passe à l'or</span>
       <span class="dot" style="background:radial-gradient(circle,#FFF4C8,#F7B32B)"></span><span>Série : une partie de 10 tours par jour allume votre soleil, en haut à gauche de l'accueil. Il grandit jour après jour</span>
       <span class="dot" style="background:var(--shard)"></span><span>Défi : partagez un nouveau record, votre ami a une seule partie pour le battre. S'il gagne : 100 ◆, à partager avec vous s'il le veut</span>
+      <span class="dot" style="background:#6FB2FF"></span><span>Grades : réussissez les objectifs de votre Profil pour monter de Recrue à Légende de l'espace</span>
       <span class="dot" style="background:var(--mist)"></span><span>Entraînement, depuis l'accueil : commencez juste avant un palier ou au tour de votre choix, sans rien gagner ni perdre</span>
       <span class="dot" style="background:conic-gradient(#FF4D6D,#19E6D2,#B46BFF,#FFD66B,#FF4D6D)"></span><span>À chaque palier, son nom s'affiche en haut, les orbites prennent sa couleur et le ciel se dégage un instant pour vous laisser le lire</span>
     </div>
@@ -471,6 +488,17 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
   </div>
 </div>
 
+<div class="overlay" id="rankGoal" hidden>
+  <div class="card">
+    <div class="eyebrow" style="color:var(--shard)" id="rgEyebrow">Objectif réussi</div>
+    <div class="rgicon" id="rgIcon">🚀</div>
+    <h2 id="rgTitle"></h2>
+    <div class="wallet" id="rgPromo" hidden></div>
+    <ul class="rglist" id="rgList"></ul>
+    <button class="cta" id="rgOk">CONTINUER</button>
+  </div>
+</div>
+
 <div class="overlay" id="streakRisk" hidden>
   <div class="card">
     <div class="eyebrow" style="color:var(--rock)">Série en danger</div>
@@ -515,6 +543,11 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
     <canvas class="avatar" id="profAvatar" aria-hidden="true"></canvas>
     <div class="pname" id="profName"></div>
     <div class="ranks" id="profRanks"></div>
+    <section class="psec prank"><h3>Grade</h3>
+      <div class="prankhead"><span class="prankicon" id="pRankIcon">🪐</span><div><b id="pRankName"></b><small id="pRankNext"></small><div class="pbar"><i id="pRankBar"></i></div></div></div>
+      <ul class="pranklist" id="pRankList"></ul>
+      <div class="pranklater" id="pRankLater"></div>
+    </section>
     <section class="psec"><h3>Performances</h3>
       <div class="pgrid">
         <div class="ptile phero"><div><div class="pl">Record</div><div class="pv" id="pBest">0 tours</div></div><div class="pl" id="pBestDate"></div></div>
@@ -717,6 +750,7 @@ const SEAL_GROUPS = [
   {seal: 'v2.seal',  keys: ['v2.best', 'v2.games', 'v2.laps', 'v2.gems', 'v2.wallet', 'v2.owned', 'v2.near'], skin: true},
   {seal: 'v2.seal2', keys: ['v2.stats']},                       // detailed stats for the future Profile screen (2.0)
   {seal: 'v2.seal3', keys: ['v2.streak']},                      // streak of days played (2.7)
+  {seal: 'v2.seal4', keys: ['v2.ranks']},                       // grades and permanent objectives (2.9)
 ];
 const SEALED = SEAL_GROUPS.flatMap(g => g.keys);
 function sealOf(g){
@@ -917,6 +951,12 @@ const progress = () => Math.min(1, S.t / 90);
 // a hard run trims every margin by 15 %
 const gemEasySecs = () => (0.8 - 0.35*progress()) * (S.hard ? .85 : 1);   // 0.80 s -> 0.45 s
 const gemHardSecs = () => (0.32 - 0.14*progress()) * (S.hard ? .85 : 1);  // 0.32 s -> 0.18 s (0.15 s in a hard run)
+// Clean runs (2.9): one run in three, never announced. A crystal is never placed in front of a rock on the other orbit
+// (and the other way round), so every crystal can be dodged: the « 123 laps without a crystal » objective is possible.
+const CLEAN_RATE = 1/3;
+const crossClear = () => (38*unit)/lanes[0] + S.omegaMax*.12;           // crystal + rock half-widths + time to switch
+const facesGem = (lane, a) => S.clean && S.gems.some(g => !g.got && g.lane === 1 - lane && angDist(a, g.a) < crossClear());
+const facesRock = (lane, a) => S.clean && S.rocks.some(o => !o.passed && o.lane === 1 - lane && angDist(a, o.meet) < crossClear());
 function gemBlocks(lane, a){
   return S.gems.some(g => !g.got && g.lane === lane && angDist(a, g.a) < g.clear);
 }
@@ -939,7 +979,7 @@ function spawnRocks(lane){
     const w = 0.6 + Math.random()*0.6 + 0.3*lapProgress(40, 30);   // its own speed, rad/s
     const meetAhead = lead + Math.random()*1.0;                    // where the probe will cross it
     const meet = S.a + d*meetAhead;
-    if (laneBlockedNear(1-lane, meet, minGap) || gemBlocks(lane, meet)) return false;
+    if (laneBlockedNear(1-lane, meet, minGap) || gemBlocks(lane, meet) || facesGem(lane, meet)) return false;
     S.rocks.push(makeRock(lane, S.a + d*meetAhead*(S.omega + w)/S.omega, w, meet));
     return true;
   }
@@ -949,7 +989,7 @@ function spawnRocks(lane){
   // fairness: the other lane must stay open across the whole cluster
   for (let k=0;k<cluster;k++) if (laneBlockedNear(1-lane, base + k*step, minGap)) return false;
   // never drop a rock inside a crystal's reserved arc
-  for (let k=0;k<cluster;k++) if (gemBlocks(lane, base + k*step)) return false;
+  for (let k=0;k<cluster;k++) if (gemBlocks(lane, base + k*step) || facesGem(lane, base + k*step)) return false;
   for (let k=0;k<cluster;k++){
     S.rocks.push(makeRock(lane, base + k*step));
   }
@@ -969,7 +1009,7 @@ function spawnGem(){
     const lane = Math.random() < .5 ? 0 : 1;
     const a = S.a + S.dir*(2.2 + Math.random()*1.6);
     const clear = gemClearance(lane, gemEasySecs());
-    if (laneBlockedNear(lane, a, clear) || gemBlocks(lane, a)) continue;
+    if (laneBlockedNear(lane, a, clear) || gemBlocks(lane, a) || facesRock(lane, a)) continue;
     addGem(lane, a, false, clear);
     return true;
   }
@@ -983,7 +1023,7 @@ function spawnHardGem(){
     const clear = gemClearance(o.lane, gemHardSecs());
     const a = o.a + (Math.random() < .5 ? -1 : 1) * (clear + (.03 + Math.random()*.08)*(1 - .7*progress()));
     if (ahead(a) < 1.8 || ahead(a) > 5.2) continue;
-    if (laneBlockedNear(o.lane, a, clear) || gemBlocks(o.lane, a)) continue;
+    if (laneBlockedNear(o.lane, a, clear) || gemBlocks(o.lane, a) || facesRock(o.lane, a)) continue;
     addGem(o.lane, a, true, clear);
     return true;
   }
@@ -1014,6 +1054,7 @@ function shootingStars(){
 const NEAR_GAP = 5, NEAR_TIME = .12;   // edge-to-edge gap (x unit) / last-moment dodge (seconds before impact)
 function nearMiss(o){
   S.near = (S.near || 0) + 1;
+  if (S.t - (S.lastNear ?? -9) >= 2.5 && S.nearChain === 10) S.chain10 = true;   // a chain that stopped at exactly x10 (2.9)
   S.nearChain = S.t - (S.lastNear ?? -9) < 2.5 ? (S.nearChain || 0) + 1 : 1; S.lastNear = S.t;
   S.bestChain = Math.max(S.bestChain || 0, S.nearChain);
   const p = pos(), op = pos(o.a, lanes[o.lane]);
@@ -1033,9 +1074,10 @@ function popup(text, x, y, color){ S.popups.push({text, x, y, life:1, color}); }
 
 // ---------- UI ----------
 const ui = {
-  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk','challenge','challengeWin','gift']) $(k).hidden = k !== id; 
+  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk','challenge','challengeWin','gift','rankGoal']) $(k).hidden = k !== id; 
     if (id === 'menu' && typeof streakBadge === 'function'){ streakBadge(); startSun(); }   // the day may have changed (2.7)
     if (id === 'menu' && typeof challengeChip === 'function') challengeChip();               // a challenge not played yet (2.8)
+    if (id === 'menu' && typeof rankNews !== 'undefined' && rankNews.length) setTimeout(() => { if (!$('menu').hidden) showRankNews(); }, 350);   // objectives (2.9)
   },
   hud(on){ $('hud').hidden = !on; },
   score(){ $('sc').textContent = S.laps; $('hs').textContent = 'Record ' + Math.max(best, testRun || S.tuto ? 0 : S.laps); $('gm').textContent = '◆ ' + S.shards; },
@@ -1050,6 +1092,7 @@ function start(){
   S = fresh(); mode = 'play'; ui.show(null); ui.hud(true); ui.score();
   S.hard = testRun && testRun.kind !== 'random' ? testRun.kind === 'hard' : Math.random() < 0.2; // one run in five, on average
   S.omegaMax = S.hard ? 3.6 : 3.25;
+  S.clean = testRun && testRun.clean !== undefined ? testRun.clean : Math.random() < CLEAN_RATE;   // 2.9, never announced
   if (testRun && testRun.lap > 0) jumpToLap(testRun.lap);
   $('testTag').hidden = !testRun;
   if (testRun) $('testTag').textContent = testRun.train ? 'Entraînement · ' + testRun.name   // the hard run stays secret here
@@ -1089,6 +1132,7 @@ function fxLevel(){                              // 0..1, current brightness of 
 }
 const fmtTime = t => { const m = Math.floor(t/60), s = t - m*60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function reverse(){
+  if (S.laps > CHAOS_LAP) S.chaosFlips = (S.chaosFlips || 0) + 1;   // survived a crazy reversal (2.9)
   for (const o of S.rocks){ const p = pos(o.a, lanes[o.lane]); burst(p.x, p.y, COL.rock, 6, 90); }
   S.rocks = [];
   S.dir = -S.dir;
@@ -1147,8 +1191,11 @@ const SKINS = [
   {id:'aurore',    name:'Aurore',    rarity:'Épique',     price:1400,  core:'#E4FFF4', glow:'#4DFFB5', trail:'aurora',      width:7, sparks:2},
   {id:'trounoir',  name:'Trou noir', rarity:'Légendaire', price:14000, core:'#05060F', glow:'#FFFFFF', trail:'rainbow',     width:8, disk:true, sparks:3},
   {id:'mezen',     name:'Mezen',     rarity:'Bonus',      price:0, unlockLaps:92390, core:'#FFFFFF', glow:'#FFFFFF', trail:'tie', width:6, sprite:true},
+  // grade skins (2.9): only from a promotion, never sold
+  {id:'commandant', name:'Commandant', rarity:'Grade',     price:0, rank:3, core:'#FFF4D6', glow:'#4D8CFF', trail:[77,140,255], width:6, ring:true, sparks:2},
+  {id:'legende',    name:'Légende',    rarity:'Légendaire', price:0, rank:4, core:'#FFFFFF', glow:'#FF5BD8', trail:'rainbow', width:8, ring:true, sparks:4},
 ];
-const RARITY_COL = {'Bonus':'#FF7AC8', 'Défaut':'#9AA3D9', 'Commun':'#C3CAEE', 'Rare':'#5AA8FF', 'Épique':'#B46BFF', 'Légendaire':'#FFB13B'};
+const RARITY_COL = {'Grade':'#6FB2FF', 'Bonus':'#FF7AC8', 'Défaut':'#9AA3D9', 'Commun':'#C3CAEE', 'Rare':'#5AA8FF', 'Épique':'#B46BFF', 'Légendaire':'#FFB13B'};
 const skin = () => SKINS.find(k => k.id === equipped) || SKINS[0];
 function hexA(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
 function trailColor(sk, k, now, i = 0){
@@ -1288,6 +1335,7 @@ function renderShop(){
       action = '<button class="pill" disabled>Verrouillé</button>';
       sub = `${fmtN(done)} / ${fmtN(sk.unlockLaps)} tours cumulés<span class="bar"><i style="width:${(done/sk.unlockLaps*100).toFixed(2)}%"></i></span>`;
     }
+    else if (sk.rank && !has){ action = '<button class="pill" disabled>Verrouillé</button>'; sub = 'Grade ' + RANKS[sk.rank - 1].name + ' requis'; }
     else if (on) action = '<button class="pill" disabled>Équipé</button>';
     else if (has) action = `<button class="pill" data-equip="${sk.id}">Équiper</button>`;
     else if (wallet >= sk.price) action = `<button class="pill buy" data-buy="${sk.id}">◆ ${fmtN(sk.price)}</button>`;
@@ -1315,7 +1363,7 @@ function previewLoop(now){
 }
 function unlockBonus(){
   for (const sk of SKINS) if (sk.unlockLaps && lapsTotal >= sk.unlockLaps && !owned.includes(sk.id)){
-    owned.push(sk.id); store.set('v2.owned', owned); syncSkins(); track('buy', {skin: sk.id, price: sk.price}); setTimeout(() => celebrateSkin(sk.id), 300);
+    owned.push(sk.id); store.set('v2.owned', owned); syncSkins(); track('buy', {skin: sk.id, price: sk.price}); ranksCheck({}); setTimeout(() => celebrateSkin(sk.id), 300);
   }
 }
 function openShop(){ track('view', {s: 'shop'}); pendingBuy = null; renderShop(); ui.show('shop'); if (!previewRaf) previewRaf = requestAnimationFrame(previewLoop); }
@@ -1462,6 +1510,7 @@ function tutoUpdate(dt){
 function tutoNext(){ const i = S.tuto.step + 1; if (i < TUTO.length) tutoEnter(i); else tutoFinish(true); }
 function tutoFinish(play){
   track('tuto', {done: S.tuto.step === TUTO.length - 1, step: S.tuto.step, from: tutoFrom});
+  if (S.tuto.step === TUTO.length - 1) ranksCheck({event: 'tuto'});   // objective « terminer le didacticiel » (2.9)
   tutoDone = true; store.set('tutoDone', true);
   clearEvent(); $('tuto').hidden = true; $('sc').classList.remove('glow'); resize();
   if (play) start(); else goHome();
@@ -1479,6 +1528,11 @@ $('tutoAgain').addEventListener('click', () => startTutorial('howto'));
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'2.9', date:'03/12/2026', notes:[
+    "Nouveau : les grades ! Montez de Recrue à Cadet de l'espace, Pilote, Commandant de bord, puis Légende de l'espace.",
+    "Chaque grade a ses objectifs, à retrouver dans votre Profil. Chaque objectif réussi rapporte des éclats, chaque promotion encore plus.",
+    "Deux skins inédits ne s'obtiennent qu'en montant en grade : Commandant et Légende.",
+  ]},
   {v:'2.8.1', date:'01/12/2026', notes:[
     "Défis entre amis : il faut maintenant un record d'au moins 50 tours pour lancer un défi.",
     "Pendant une partie de défi, pas de seconde chance : c'est vraiment une seule partie.",
@@ -1963,6 +2017,7 @@ function drawSkinBadge(cvs, sk){
   drawProbe(c, 19, 19, sk.sprite ? [] : tr.map(p => ({x: p.x - 8, y: p.y + 6})), sk, 0, sk.sprite ? .55 : .9);
 }
 async function openProfile(){
+  renderRanks();
   track('view', {s: 'profile'});
   unlockBonus();
   const st = store.get('v2.stats', {});
@@ -2234,6 +2289,7 @@ function gameOver(){
 function finishRun(delay){
   const isBest = recordRun();                   // test runs never touch the stats
   const lit = !testRun && !S.tuto && S.laps >= STREAK_MIN ? streakPlay() : null;   // the day's sun (2.7)
+  ranksAfterRun();                               // permanent objectives (2.9)
   if (!testRun || testRun.train) track('game', {laps: S.laps, dur: Math.round(S.t), gems: S.shards, bonus: S.bonus || 0, hard: S.hard,
     revived: !!S.revived, near: S.near || 0, chain: S.bestChain || 0, hops: S.hops || 0, record: isBest,
     train: testRun ? testRun.lap : null, streak: streak.cur});
@@ -2248,7 +2304,7 @@ function finishRun(delay){
     $('newBest').hidden = !isBest; ui.stats();
     $('overChallenge').hidden = true;
     const ch = challengeEnd();                    // a friend's challenge, then the day's sun, then the game-over screen
-    afterRun = [ch, lit && (() => showStreakWin(lit))].filter(Boolean); afterRunNext();
+    afterRun = [ch, lit && (() => showStreakWin(lit)), () => showRankNews(afterRunNext)].filter(Boolean); afterRunNext();
     showOverRank();
   }, delay);
 }
@@ -2920,7 +2976,7 @@ $('chGo').addEventListener('click', async () => {
     if (['deja_tente', 'defi_expire'].includes(e.code)){ challenge.state = 'done'; saveChallenge(); }
     return;
   }
-  challenge.state = 'armed'; saveChallenge(); challengeArmed = true;
+  challenge.state = 'armed'; saveChallenge(); challengeArmed = true; ranksCheck({event: 'duel'});
   playPressed();                                  // a brand-new player gets the tutorial first, then the challenge run
 });
 $('chLater').addEventListener('click', () => { ui.show('menu'); ui.stats(); });
@@ -2982,7 +3038,7 @@ $('cwOk').addEventListener('click', async () => {
     $('cwMsg').textContent = 'Pas de connexion : vos éclats arriveront dès que vous serez en ligne.';
     setTimeout(afterRunNext, 1600); return;
   }
-  creditWin(kept); sfx.piggy(); track('view', {s: 'defi_gagne', gift: run.gift});
+  creditWin(kept); sfx.piggy(); track('view', {s: 'defi_gagne', gift: run.gift}); ranksCheck({event: 'duelWin'});
   afterRunNext();
 });
 setTimeout(async () => {                          // a win that could not be sent yet
@@ -3018,9 +3074,170 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
 // ---------- sharing a record as a challenge ----------
 async function challengeLink(laps){               // a link, or null (no pseudo, offline, record not on the server…)
   if (!pseudo || laps < CHALLENGE_MIN) return null;
-  try { await flushScores(); const code = await rpc('create_challenge', {p_id: playerId, p_laps: laps}); return GAME_URL + '?defi=' + code; }
+  try { await flushScores(); const code = await rpc('create_challenge', {p_id: playerId, p_laps: laps}); ranksCheck({event: 'duel'}); return GAME_URL + '?defi=' + code; }
   catch(e){ return null; }
 }
+</script>
+<script>
+// Orbite · Grades et objectifs permanents (2.9)
+// Fichiers chargés dans l'ordre de leur numéro ; ils partagent les mêmes variables.
+
+// ---------- grades ----------
+// A player starts as « Recrue » and works on the Cadet objectives; finishing ALL the objectives of a grade promotes
+// to it and opens the next list. Only the current list is tracked (decision of the owner: everybody starts again,
+// even what was done before 2.9 — except cumulative things: games, laps, current streak, skins owned).
+// Saved in v2.ranks under its own seal (v2.seal4). Grades will later open levels (« Niveaux », future mode).
+const RANKS = [
+  {name: 'Cadet de l’espace',   icon: '🧑‍🚀', reward: 5,   promo: 45},
+  {name: 'Pilote',              icon: '🚀', reward: 15,  promo: 95},
+  {name: 'Commandant de bord',  icon: '🛰️', reward: 40,  promo: 300,  skin: 'commandant'},
+  {name: 'Légende de l’espace', icon: '🌌', reward: 100, promo: 1000, skin: 'legende'},
+];
+const RECRUE = 'Recrue';
+let ranks = Object.assign({rank: 0, done: [], inv3: 0, flags: {}}, store.get('v2.ranks', {}));
+const saveRanks = () => store.set('v2.ranks', ranks);
+
+// ctx: {run} at the end of a real run, {event} for things done outside a run, {} for a plain check.
+const ownedBought = () => SKINS.filter(k => k.price > 0 && owned.includes(k.id)).length;
+const OBJECTIVES = [
+  // Cadet de l'espace
+  {id: 'c1', r: 0, text: 'Terminer le didacticiel', test: c => c.event === 'tuto'},
+  {id: 'c2', r: 0, text: 'Atteindre 10 tours', test: c => c.run && c.run.laps >= 10},
+  {id: 'c3', r: 0, text: 'Faire son premier entraînement', test: c => c.event === 'train'},
+  {id: 'c4', r: 0, text: 'Réussir une série de frôlements x5', test: c => c.run && c.run.chain >= 5},
+  {id: 'c5', r: 0, text: 'Jouer 3 jours d’affilée', prog: () => [streak.cur, 3]},
+  {id: 'c6', r: 0, text: 'Jouer 30 parties', prog: () => [games, 30]},
+  // Pilote
+  {id: 'p1', r: 1, text: 'Atteindre 50 tours', test: c => c.run && c.run.laps >= 50},
+  {id: 'p2', r: 1, text: 'Tenir une série de 7 jours', prog: () => [streak.cur, 7]},
+  {id: 'p3', r: 1, text: 'Réussir une série de frôlements x18', test: c => c.run && c.run.chain >= 18},
+  {id: 'p4', r: 1, text: 'Acheter son premier skin', prog: () => [ownedBought(), 1]},
+  {id: 'p5', r: 1, text: 'Ramasser 25 éclats en une partie', test: c => c.run && c.run.shards >= 25},
+  {id: 'p6', r: 1, text: 'Jouer 200 parties', prog: () => [games, 200]},
+  {id: 'p7', r: 1, text: 'Relever ou lancer un défi d’ami', test: c => c.event === 'duel'},
+  {id: 'p8', r: 1, text: 'Atteindre l’inversion (50 tours) 3 parties d’affilée', prog: () => [ranks.inv3, 3]},
+  // Commandant de bord
+  {id: 'm1', r: 2, text: 'Atteindre 130 tours', test: c => c.run && c.run.laps >= 130},
+  {id: 'm2', r: 2, text: 'Tenir une série de 30 jours', prog: () => [streak.cur, 30]},
+  {id: 'm3', r: 2, text: 'Au moins 55 tours avec une série de frôlements d’exactement x10', test: c => c.run && c.run.laps >= 55 && c.run.chain10},
+  {id: 'm4', r: 2, text: '10 000 tours cumulés', prog: () => [lapsTotal, 10000]},
+  {id: 'm5', r: 2, text: 'Posséder 4 skins, ou 1 skin légendaire',
+    prog: () => [SKINS.some(k => k.rarity === 'Légendaire' && owned.includes(k.id)) ? 4 : owned.filter(id => id !== 'sonde').length, 4]},
+  {id: 'm6', r: 2, text: 'Ramasser 60 éclats en une partie', test: c => c.run && c.run.shards >= 60},
+  {id: 'm7', r: 2, text: 'Gagner un défi d’ami', test: c => c.event === 'duelWin'},
+  {id: 'm8', r: 2, text: 'Survivre aux inversions folles', test: c => c.run && c.run.chaos >= 1},
+  // Légende de l'espace
+  {id: 'l1', r: 3, text: 'Débloquer un skin Bonus', prog: () => [SKINS.filter(k => k.rarity === 'Bonus' && owned.includes(k.id)).length, 1]},
+  {id: 'l2', r: 3, text: 'Réussir toutes les missions du jour pendant 3 semaines', soon: true},
+  {id: 'l3', r: 3, text: 'Réussir toutes les missions de la semaine pendant 1 mois', soon: true},
+  {id: 'l4', r: 3, text: 'Atteindre 123 tours sans ramasser un seul éclat', test: c => c.run && c.run.laps >= 123 && c.run.shards === 0},
+  {id: 'l5', r: 3, text: 'Terminer premier de la semaine dans une catégorie du classement', test: c => c.event === 'weekTop'},
+  {id: 'l6', r: 3, text: 'Posséder tous les skins de la boutique', prog: () => [ownedBought(), SKINS.filter(k => k.price > 0).length]},
+  {id: 'l7', r: 3, text: '??? Atteindre les inversions folles… dans une partie pas comme les autres', test: c => c.run && c.run.laps >= 200 && c.run.hard},
+];
+const objDone = o => ranks.done.includes(o.id);
+const objMet = (o, ctx) => o.soon ? false : o.prog ? (([v, g]) => v >= g)(o.prog()) : !!o.test(ctx);
+const currentList = () => OBJECTIVES.filter(o => o.r === ranks.rank);
+const rankLabel = () => ranks.rank === 0 ? RECRUE : RANKS[ranks.rank - 1].name;
+
+// Checks the current list; credits each new objective and promotes when the list is complete. Returns what to show.
+let rankNews = [];                                 // [{obj} | {promo: rankIndex}] waiting to be shown
+function ranksCheck(ctx = {}){
+  if (ranks.rank >= RANKS.length) return;
+  let changed = false;
+  for (const o of currentList()){
+    if (objDone(o) || !objMet(o, ctx)) continue;
+    ranks.done.push(o.id); changed = true;
+    const g = RANKS[ranks.rank].reward; giveGems(g);
+    rankNews.push({obj: o, gems: g});
+  }
+  if (currentList().every(objDone)){                // promotion
+    const R = RANKS[ranks.rank]; ranks.rank++; changed = true;
+    giveGems(R.promo);
+    if (R.skin && !owned.includes(R.skin)){ owned.push(R.skin); store.set('v2.owned', owned); syncSkins(); }
+    rankNews.push({promo: ranks.rank - 1, gems: R.promo, skin: R.skin});
+    track('view', {s: 'grade', r: ranks.rank});
+    if (ranks.rank < RANKS.length) ranksCheck({});  // the next list may already be met (cumulative objectives)
+  }
+  if (changed) saveRanks();
+}
+function giveGems(n){ wallet += n; gemsTotal += n; store.set('v2.wallet', wallet); store.set('v2.gems', gemsTotal); }
+
+// End of a run (called from finishRun). Training only counts for « faire son premier entraînement ».
+function ranksAfterRun(){
+  if (testRun){ if (testRun.train) ranksCheck({event: 'train'}); return; }
+  if (S.tuto) return;
+  ranks.inv3 = S.laps >= 50 ? ranks.inv3 + 1 : 0; saveRanks();
+  const chainEnd = S.nearChain || 0;                // the last chain ends with the run
+  ranksCheck({run: {laps: S.laps, shards: S.shards, chain: S.bestChain || 0, chain10: !!S.chain10 || chainEnd === 10,
+    chaos: S.chaosFlips || 0, hard: !!S.hard}});
+}
+const ranksEvent = ev => { ranksCheck({event: ev}); if (mode === 'menu' && $('menu') && !$('menu').hidden) showRankNews(); };
+
+// ---------- showing it ----------
+function showRankNews(next){
+  if (!rankNews.length){ if (next) next(); return; }
+  const items = rankNews.splice(0), promo = items.find(x => x.promo !== undefined);
+  const list = $('rgList'); list.replaceChildren();
+  for (const x of items.filter(x => x.obj)){
+    const li = document.createElement('li'); const t = document.createElement('span'); t.textContent = x.obj.text.replace(/^\?\?\? /, '');
+    const g = document.createElement('b'); g.textContent = '+' + x.gems + ' ◆'; li.append(t, g); list.append(li);
+  }
+  if (promo){
+    const R = RANKS[promo.promo];
+    $('rgEyebrow').textContent = 'Promotion'; $('rgIcon').textContent = R.icon;
+    $('rgTitle').textContent = `Vous êtes promu ${R.name} !`;
+    $('rgPromo').hidden = false;
+    $('rgPromo').textContent = `+${fmtN(promo.gems)} ◆` + (promo.skin ? ` · skin ${SKINS.find(k => k.id === promo.skin).name} débloqué` : '');
+    sfx.record(); buzz([30, 50, 30, 50, 90]);
+  } else {
+    $('rgEyebrow').textContent = 'Objectif réussi'; $('rgIcon').textContent = RANKS[Math.min(ranks.rank, RANKS.length - 1)].icon;
+    $('rgTitle').textContent = items.length > 1 ? `${items.length} objectifs réussis` : 'Objectif réussi';
+    $('rgPromo').hidden = true; sfx.equip(); buzz([15, 30, 15]);
+  }
+  rankNext = next || null;
+  ui.show('rankGoal'); ui.stats();
+}
+let rankNext = null;
+$('rgOk').addEventListener('click', () => { const n = rankNext; rankNext = null; if (n) n(); else { ui.show('menu'); ui.stats(); } });
+
+// The « Grade » section of the profile.
+function renderRanks(){
+  ranksCheck({});
+  const top = ranks.rank >= RANKS.length;
+  $('pRankIcon').textContent = ranks.rank === 0 ? '🪐' : RANKS[ranks.rank - 1].icon;
+  $('pRankName').textContent = rankLabel();
+  const list = $('pRankList'); list.replaceChildren();
+  if (top){ $('pRankNext').textContent = 'Tous les grades sont à vous.'; $('pRankBar').style.width = '100%'; return; }
+  const cur = currentList(), n = cur.filter(objDone).length;
+  $('pRankNext').textContent = `Objectifs pour devenir ${RANKS[ranks.rank].name} : ${n} / ${cur.length}`;
+  $('pRankBar').style.width = (n/cur.length*100).toFixed(1) + '%';
+  for (const o of cur){
+    const li = document.createElement('li'), done = objDone(o); li.className = done ? 'done' : o.soon ? 'soon' : '';
+    const t = document.createElement('span'); t.textContent = o.text;
+    const p = document.createElement('small');
+    if (done) p.textContent = '✓';
+    else if (o.soon) p.textContent = 'bientôt';
+    else if (o.prog){ const [v, g] = o.prog(); p.textContent = `${fmtN(Math.min(v, g))} / ${fmtN(g)}`; }
+    li.append(t, p); list.append(li);
+  }
+  const later = $('pRankLater'); later.replaceChildren();
+  for (let i = ranks.rank + 1; i < RANKS.length; i++){ const s = document.createElement('span'); s.textContent = RANKS[i].icon + ' ' + RANKS[i].name; later.append(s); }
+}
+
+// Rank skins can only come from a promotion (hand-edited saves lose them).
+(function guardRankSkins(){
+  let fixed = false;
+  RANKS.forEach((R, i) => { if (R.skin && owned.includes(R.skin) && ranks.rank <= i){ owned = owned.filter(id => id !== R.skin); fixed = true; } });
+  if (fixed){ store.set('v2.owned', owned); if (!owned.includes(equipped)){ equipped = 'sonde'; store.set('v2.skin', equipped); } }
+})();
+
+// First place of a finished week in one of the leaderboard categories (checked on the server).
+async function checkWeekTop(){
+  if (!pseudo || ranks.rank !== 3 || objDone(OBJECTIVES.find(o => o.id === 'l5'))) return;
+  try { if (await rpc('weekly_wins', {p_id: playerId}) > 0) ranksEvent('weekTop'); } catch(e){}
+}
+setTimeout(() => { ranksCheck({}); checkWeekTop(); if (mode === 'menu' && !$('menu').hidden) showRankNews(); }, 1200);
 </script>
 
 <!-- pas de mode hors ligne ni d'installation dans cette variante -->
