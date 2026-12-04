@@ -237,7 +237,8 @@ chance, prêt (mentionne l'Entraînement).
   éclat » était impossible (simulation : 0 / 50, premier éclat forcé dès le tour 5 à 45). Avec : 30 / 30 parties propres
   réussies par un pilote automatique (planification 2,5 s). Dans les parties normales, rien ne change.
   **Seul indice** (demande du propriétaire, comme pour la partie difficile) : au tour 7, **4 étoiles filantes** au lieu de 3
-  (invisible avec « Réduire les effets lumineux », comme les autres étoiles filantes).
+  (invisible avec « Réduire les effets lumineux », comme les autres étoiles filantes ; les Réglages préviennent sous l'option :
+  « ⚠ Certains indices visuels disparaissent : quelques objectifs peuvent devenir plus difficiles à comprendre. »).
 
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
