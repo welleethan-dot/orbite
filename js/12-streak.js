@@ -77,6 +77,7 @@ function streakPlay(){
     store.set('v2.wallet', wallet); store.set('v2.gems', gemsTotal);
   }
   saveStreak(); streakBadge();
+  if (streak.best >= 365) unlockBonus();                            // Régulus, the crowned-sun skin (2.9)
   return {before, now: streak.cur, cap};
 }
 

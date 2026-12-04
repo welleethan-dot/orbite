@@ -688,7 +688,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
     <div class="chips" id="kindChips" role="group" aria-label="Type de partie">
       <button class="chip" data-kind="random">Tirage normal</button><button class="chip" data-kind="normal">Normale</button><button class="chip" data-kind="hard">Difficile</button>
     </div>
-    <div class="chips"><button class="chip" id="addGems">+1 000 ◆</button><button class="chip" id="unlockMezen">Débloquer Mezen</button><button class="chip" id="resetSkins">Remettre la boutique à zéro</button></div>
+    <div class="chips"><button class="chip" id="addGems">+1 000 ◆</button><button class="chip" id="unlockMezen">Débloquer Mezen</button><button class="chip" id="allSkins">Tous les skins</button><button class="chip" id="resetSkins">Remettre la boutique à zéro</button></div>
     <button class="cta" id="testGo">LANCER LE TEST</button>
     <button class="link" id="testClose">Fermer</button>
     <p class="note">Les parties de test ne comptent ni dans le record ni dans le nombre de parties.</p>
@@ -1600,7 +1600,7 @@ $('tutoAgain').addEventListener('click', () => startTutorial('howto'));
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
-  {v:'2.9', date:'03/12/2026', notes:[
+  {v:'2.9', date:'04/12/2026', notes:[
     "Nouveau : les grades ! Montez de Recrue à Cadet de l'espace, Pilote, Commandant de bord, puis Légende de l'espace.",
     "Chaque grade a ses objectifs, à retrouver dans votre Profil. Chaque objectif réussi rapporte des éclats, chaque promotion encore plus.",
     "Deux skins inédits ne s'obtiennent qu'en montant en grade : Commandant et Galaxie.",
@@ -2321,6 +2321,10 @@ $('addGems').addEventListener('click', () => { wallet += 1000; store.set('v2.wal
 $('unlockMezen').addEventListener('click', () => {
   if (!owned.includes('mezen')){ owned.push('mezen'); store.set('v2.owned', owned); setTimeout(() => celebrateSkin('mezen'), 200); }
   $('unlockMezen').textContent = 'Mezen débloqué';
+});
+$('allSkins').addEventListener('click', () => {   // test address only: every skin, to try them in game (2.9)
+  owned = SKINS.map(k => k.id); store.set('v2.owned', owned);
+  $('allSkins').textContent = 'Tous les skins débloqués';
 });
 $('resetSkins').addEventListener('click', () => {
   wallet = 0; owned = ['sonde']; equipped = 'sonde';
@@ -3300,6 +3304,7 @@ function renderRanks(){
 
 // Rank skins can only come from a promotion (hand-edited saves lose them).
 (function guardRankSkins(){
+  if (TEST_TOOLS) return;                         // test address: « Tous les skins » keeps them
   let fixed = false;
   RANKS.forEach((R, i) => { if (R.skin && owned.includes(R.skin) && ranks.rank <= i){ owned = owned.filter(id => id !== R.skin); fixed = true; } });
   if (owned.includes('regulus') && streak.best < 365){ owned = owned.filter(id => id !== 'regulus'); fixed = true; }   // Régulus: one-year streak only

@@ -211,7 +211,7 @@ $$;
 create or replace function public.set_skins(p_id uuid, p_skin text, p_skins text[]) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare
-  v_known text[] := array['sonde','comete','glacier','nebuleuse','aurore','trounoir','mezen'];
+  v_known text[] := array['sonde','comete','glacier','nebuleuse','aurore','trounoir','mezen','commandant','legende','regulus','supernova'];   -- grades et Régulus (2.9)
   v_skins text[];
   v_last  timestamptz;
 begin
@@ -498,6 +498,26 @@ revoke all on function public.create_challenge(uuid, integer), public.challenge_
   public.challenge_claim(text, uuid, integer, real, integer), public.challenge_gifts(uuid) from public;
 grant execute on function public.create_challenge(uuid, integer), public.challenge_info(text, uuid), public.challenge_start(text, uuid),
   public.challenge_claim(text, uuid, integer, real, integer), public.challenge_gifts(uuid) to anon, authenticated;
+
+-- =====================================================================
+-- 7. Grades (2.9) : « premier de la semaine » pour l'objectif Légende
+-- Nombre de semaines terminées (lundi → dimanche, heure de Paris) où le joueur a été premier (ex æquo compris)
+-- en tours, en éclats ou en série de frôlements.
+-- =====================================================================
+create or replace function public.weekly_wins(p_id uuid) returns integer
+language sql stable security definer set search_path = public as $$
+  with w as (
+    select player_id, date_trunc('week', created_at at time zone 'Europe/Paris') as wk,
+           max(laps) as l, max(gems) as g, max(best_chain) as c
+    from scores
+    where created_at < date_trunc('week', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris'
+    group by 1, 2
+  ), top as (select wk, max(l) as l, max(g) as g, max(c) as c from w group by wk)
+  select count(*)::integer from w join top using (wk)
+  where w.player_id = p_id and ((w.l = top.l and w.l > 0) or (w.g = top.g and w.g > 0) or (w.c = top.c and w.c > 0))
+$$;
+revoke all on function public.weekly_wins(uuid) from public;
+grant execute on function public.weekly_wins(uuid) to anon, authenticated;
 
 -- ---------- Vues qui dépendent des défis : en fin de script ----------
 -- Défis dans le tableau de bord (2.8) : select * from stats.defis;

@@ -11,9 +11,15 @@ const SKINS = [
   {id:'nebuleuse', name:'Nébuleuse', rarity:'Rare',       price:700,   core:'#F6DDFF', glow:'#C86BFF', trail:'nebula',      width:7},
   {id:'aurore',    name:'Aurore',    rarity:'Épique',     price:1400,  core:'#E4FFF4', glow:'#4DFFB5', trail:'aurora',      width:7, sparks:2},
   {id:'trounoir',  name:'Trou noir', rarity:'Légendaire', price:14000, core:'#05060F', glow:'#FFFFFF', trail:'rainbow',     width:8, disk:true, sparks:3},
+  {id:'supernova', name:'Supernova', rarity:'Légendaire', price:22000, core:'#FFFFFF', glow:'#FF5BD8', trail:'flame', width:6, draw:'supernova'},   // 2.9
   {id:'mezen',     name:'Mezen',     rarity:'Bonus',      price:0, unlockLaps:92390, core:'#FFFFFF', glow:'#FFFFFF', trail:'tie', width:6, sprite:true},
+  // grade skins (2.9): only from a promotion, never sold
+  {id:'commandant', name:'Commandant', rarity:'Grade',     price:0, rank:3, core:'#FFE9A8', glow:'#FFB13B', trail:'thruster', width:6, draw:'ship'},
+  {id:'legende',    name:'Galaxie',    rarity:'Légendaire', price:0, rank:4, core:'#FFFFFF', glow:'#B46BFF', trail:'stardust', width:3.5, draw:'galaxy'},
+  // the crowned sun of a one-year streak (2.9): unlocked once the best streak reaches 365 days, kept for good
+  {id:'regulus',    name:'Régulus',    rarity:'Bonus',      price:0, unlockStreak:365, core:'#FFFFFF', glow:'#FF7A3B', trail:'flame', width:8, draw:'sun'},
 ];
-const RARITY_COL = {'Bonus':'#FF7AC8', 'Défaut':'#9AA3D9', 'Commun':'#C3CAEE', 'Rare':'#5AA8FF', 'Épique':'#B46BFF', 'Légendaire':'#FFB13B'};
+const RARITY_COL = {'Grade':'#6FB2FF', 'Bonus':'#FF7AC8', 'Défaut':'#9AA3D9', 'Commun':'#C3CAEE', 'Rare':'#5AA8FF', 'Épique':'#B46BFF', 'Légendaire':'#FFB13B'};
 const skin = () => SKINS.find(k => k.id === equipped) || SKINS[0];
 function hexA(hex, a){ const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
 function trailColor(sk, k, now, i = 0){
@@ -22,6 +28,9 @@ function trailColor(sk, k, now, i = 0){
   if (Array.isArray(sk.trail)) return `rgba(${sk.trail[0]},${sk.trail[1]},${sk.trail[2]},${a})`;
   if (sk.trail === 'nebula'){ const r = 255 - 115*k, g = 110 - 20*k; return `rgba(${r|0},${g|0},255,${a})`; }
   if (sk.trail === 'aurora') return `hsla(${150 + 50*Math.sin(now/500 + k*4)},100%,65%,${a})`;
+  if (sk.trail === 'thruster') return `rgba(${80 + 175*k|0},${140 + 60*k|0},${255 - 165*k|0},${a*(i % 3 ? 1 : .55)})`;   // reactor: blue far behind, gold near the ship
+  if (sk.trail === 'flame') return `hsla(${330 + 60*k},100%,${55 + 15*k}%,${a})`;                       // solar wind: magenta to orange
+  if (sk.trail === 'stardust') return `hsla(${230 + 70*Math.sin(i*1.7 + now/300)},100%,${70 + 20*Math.sin(i*2.3 + now/90)}%,${a})`;   // twinkling stars
   return `hsla(${(now/6 + k*320) % 360},100%,65%,${a})`;                       // rainbow
 }
 // Mezen: pixel portrait (16 x 18), short dark hair, full beard, black suit, white shirt, striped tie.
@@ -100,6 +109,62 @@ function blit(sp, x, y, f = 1, c = ctx){
   c.drawImage(sp.img, Math.round((x - h)*d)/d, Math.round((y - h)*d)/d, px, px);
   c.imageSmoothingEnabled = true;
 }
+// Commandant (2.9): a small starship pointing where it goes, blue hull, gold stripe, flickering reactor.
+function drawShip(c, x, y, trail, now, u){
+  const p = trail.length > 2 ? trail[trail.length - 3] : null;
+  const ang = p && Math.hypot(x - p.x, y - p.y) > .5 ? Math.atan2(y - p.y, x - p.x) : -Math.PI/2;
+  c.save(); c.translate(x, y); c.rotate(ang); c.scale(u, u);
+  const fl = 6 + 3*Math.sin(now/45) + 2*Math.sin(now/17);
+  c.fillStyle = 'rgba(255,190,80,.85)'; c.beginPath(); c.moveTo(-7, -3); c.lineTo(-7 - fl, 0); c.lineTo(-7, 3); c.closePath(); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(-7, -1.5); c.lineTo(-7 - fl*.55, 0); c.lineTo(-7, 1.5); c.closePath(); c.fill();
+  c.fillStyle = '#2B4FA8'; c.beginPath(); c.moveTo(-6, -8); c.lineTo(-1, -2.5); c.lineTo(-1, 2.5); c.lineTo(-6, 8); c.lineTo(-8, 8); c.lineTo(-5, 0); c.lineTo(-8, -8); c.closePath(); c.fill();   // wings
+  const hull = c.createLinearGradient(0, -4, 0, 4); hull.addColorStop(0, '#9CC4FF'); hull.addColorStop(1, '#3C6FD8');
+  c.fillStyle = hull; c.beginPath(); c.moveTo(11, 0); c.quadraticCurveTo(4, -5, -7, -4); c.lineTo(-7, 4); c.quadraticCurveTo(4, 5, 11, 0); c.closePath(); c.fill();
+  c.fillStyle = '#FFD66B'; c.fillRect(-5, -.9, 10, 1.8);                                                     // gold stripe
+  c.fillStyle = '#E8F6FF'; c.beginPath(); c.ellipse(5, 0, 2.6, 1.8, 0, 0, TAU); c.fill();                    // cockpit
+  c.restore();
+}
+// Légende (2.9): a crowned sun, the same as a one-year streak, with its slowly turning rays.
+function drawLegendSun(c, x, y, now, u){ drawSun(c, x, y, 26*u, 365, true, now); }
+// Légende (2.9), proposal A: a small spiral galaxy turning on itself.
+const GALAXY = Array.from({length: 110}, (_, i) => { const arm = i % 2, t = (i >> 1)/55; return {arm, t, j: Math.abs(Math.sin(i*12.9898)*43758.5453 % 1)}; });
+function drawGalaxy(c, x, y, now, u){
+  const spin = now/1400, R = 22*u;
+  c.save(); c.translate(x, y);
+  const halo = c.createRadialGradient(0, 0, 0, 0, 0, R*1.25);
+  halo.addColorStop(0, 'rgba(200,160,255,.55)'); halo.addColorStop(.5, 'rgba(120,90,255,.18)'); halo.addColorStop(1, 'rgba(80,60,200,0)');
+  c.fillStyle = halo; c.beginPath(); c.arc(0, 0, R*1.25, 0, TAU); c.fill();
+  c.rotate(-.35); c.scale(1, .7);                                   // seen slightly from the side
+  for (const s of GALAXY){
+    const ang = spin + s.arm*Math.PI + s.t*5.2 + (s.j - .5)*.5, rr = R*(.12 + .88*s.t) + (s.j - .5)*u*2.2;
+    const px = Math.cos(ang)*rr, py = Math.sin(ang)*rr, tw = .55 + .45*Math.sin(now/180 + s.j*20);
+    c.fillStyle = `hsla(${280 - 70*s.t + 40*s.j},100%,${85 - 25*s.t}%,${tw*(1 - .5*s.t)})`;
+    c.beginPath(); c.arc(px, py, u*(1.9 - 1.1*s.t), 0, TAU); c.fill();
+  }
+  const core = c.createRadialGradient(0, 0, 0, 0, 0, R*.35);
+  core.addColorStop(0, '#FFFFFF'); core.addColorStop(.5, 'rgba(255,220,250,.9)'); core.addColorStop(1, 'rgba(200,150,255,0)');
+  c.fillStyle = core; c.beginPath(); c.arc(0, 0, R*.35, 0, TAU); c.fill();
+  c.restore();
+}
+// Légende (2.9), proposal B: a supernova — a blazing core that throws a coloured shock wave every second.
+function drawSupernova(c, x, y, now, u){
+  const k = (now % 1100)/1100, pulse = .85 + .15*Math.sin(now/90);
+  c.save(); c.translate(x, y);
+  for (const off of [0, .5]){                                        // two shock waves, half a period apart
+    const q = (k + off) % 1, r = u*(8 + 18*q);
+    c.strokeStyle = `hsla(${190 + 140*q},100%,65%,${(1 - q)*.8})`; c.lineWidth = u*(2.6 - 1.8*q);
+    c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke();
+  }
+  for (let i = 0; i < 8; i++){                                       // flickering rays
+    const a = i/8*TAU + now/900, l = u*(9 + 5*Math.sin(now/70 + i*1.7));
+    c.strokeStyle = `rgba(255,${200 + 40*Math.sin(i)},${150 + 80*Math.sin(now/120 + i)},.75)`; c.lineWidth = u*1.1;
+    c.beginPath(); c.moveTo(Math.cos(a)*u*4, Math.sin(a)*u*4); c.lineTo(Math.cos(a)*l, Math.sin(a)*l); c.stroke();
+  }
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, u*7*pulse);
+  g.addColorStop(0, '#FFFFFF'); g.addColorStop(.45, '#FFF0B0'); g.addColorStop(.8, 'rgba(255,120,200,.7)'); g.addColorStop(1, 'rgba(255,80,160,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, u*7*pulse, 0, TAU); c.fill();
+  c.restore();
+}
 function drawProbe(c, x, y, trail, sk, now, u){
   c.lineCap = 'round';
   for (let i = 1; i < trail.length; i++){
@@ -109,6 +174,10 @@ function drawProbe(c, x, y, trail, sk, now, u){
   }
   c.lineCap = 'butt';
   if (sk.sprite){ drawSprite(c, x, y, u); return; }
+  if (sk.draw === 'ship'){ drawShip(c, x, y, trail, now, u); return; }
+  if (sk.draw === 'sun'){ drawLegendSun(c, x, y, now, u); return; }
+  if (sk.draw === 'galaxy'){ drawGalaxy(c, x, y, now, u); return; }
+  if (sk.draw === 'supernova'){ drawSupernova(c, x, y, now, u); return; }
   if (sk.disk){                                   // accretion disk: rotating rainbow ring
     c.lineWidth = 3.2*u;
     for (let j = 0; j < 12; j++){
@@ -148,11 +217,17 @@ function renderShop(){
     const has = owned.includes(sk.id), on = equipped === sk.id;
     const t = document.createElement('div'); t.className = 'skin' + (on ? ' on' : ''); t.style.setProperty('--rar', RARITY_COL[sk.rarity]);
     let action, sub = '';
-    if (sk.unlockLaps && !has){
+    if (sk.unlockStreak && !has){
+      const done = Math.min(streak.best, sk.unlockStreak);
+      action = '<button class="pill" disabled>Verrouillé</button>';
+      sub = `Meilleure série : ${done} / ${sk.unlockStreak} jours<span class="bar"><i style="width:${(done/sk.unlockStreak*100).toFixed(2)}%"></i></span>`;
+    }
+    else if (sk.unlockLaps && !has){
       const done = Math.min(lapsTotal, sk.unlockLaps);
       action = '<button class="pill" disabled>Verrouillé</button>';
       sub = `${fmtN(done)} / ${fmtN(sk.unlockLaps)} tours cumulés<span class="bar"><i style="width:${(done/sk.unlockLaps*100).toFixed(2)}%"></i></span>`;
     }
+    else if (sk.rank && !has){ action = '<button class="pill" disabled>Verrouillé</button>'; sub = 'Grade ' + RANKS[sk.rank - 1].name + ' requis'; }
     else if (on) action = '<button class="pill" disabled>Équipé</button>';
     else if (has) action = `<button class="pill" data-equip="${sk.id}">Équiper</button>`;
     else if (wallet >= sk.price) action = `<button class="pill buy" data-buy="${sk.id}">◆ ${fmtN(sk.price)}</button>`;
@@ -179,8 +254,8 @@ function previewLoop(now){
   previewRaf = $('shop').hidden ? 0 : requestAnimationFrame(previewLoop);
 }
 function unlockBonus(){
-  for (const sk of SKINS) if (sk.unlockLaps && lapsTotal >= sk.unlockLaps && !owned.includes(sk.id)){
-    owned.push(sk.id); store.set('v2.owned', owned); syncSkins(); track('buy', {skin: sk.id, price: sk.price}); setTimeout(() => celebrateSkin(sk.id), 300);
+  for (const sk of SKINS) if (((sk.unlockLaps && lapsTotal >= sk.unlockLaps) || (sk.unlockStreak && streak.best >= sk.unlockStreak)) && !owned.includes(sk.id)){
+    owned.push(sk.id); store.set('v2.owned', owned); syncSkins(); track('buy', {skin: sk.id, price: sk.price}); ranksCheck({}); setTimeout(() => celebrateSkin(sk.id), 300);
   }
 }
 function openShop(){ track('view', {s: 'shop'}); pendingBuy = null; renderShop(); ui.show('shop'); if (!previewRaf) previewRaf = requestAnimationFrame(previewLoop); }

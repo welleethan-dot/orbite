@@ -71,6 +71,10 @@ $('unlockMezen').addEventListener('click', () => {
   if (!owned.includes('mezen')){ owned.push('mezen'); store.set('v2.owned', owned); setTimeout(() => celebrateSkin('mezen'), 200); }
   $('unlockMezen').textContent = 'Mezen débloqué';
 });
+$('allSkins').addEventListener('click', () => {   // test address only: every skin, to try them in game (2.9)
+  owned = SKINS.map(k => k.id); store.set('v2.owned', owned);
+  $('allSkins').textContent = 'Tous les skins débloqués';
+});
 $('resetSkins').addEventListener('click', () => {
   wallet = 0; owned = ['sonde']; equipped = 'sonde';
   store.set('v2.wallet', 0); store.set('v2.owned', owned); store.set('v2.skin', equipped);
@@ -112,6 +116,7 @@ function gameOver(){
 function finishRun(delay){
   const isBest = recordRun();                   // test runs never touch the stats
   const lit = !testRun && !S.tuto && S.laps >= STREAK_MIN ? streakPlay() : null;   // the day's sun (2.7)
+  ranksAfterRun();                               // permanent objectives (2.9)
   if (!testRun || testRun.train) track('game', {laps: S.laps, dur: Math.round(S.t), gems: S.shards, bonus: S.bonus || 0, hard: S.hard,
     revived: !!S.revived, near: S.near || 0, chain: S.bestChain || 0, hops: S.hops || 0, record: isBest,
     train: testRun ? testRun.lap : null, streak: streak.cur});
@@ -126,7 +131,7 @@ function finishRun(delay){
     $('newBest').hidden = !isBest; ui.stats();
     $('overChallenge').hidden = true;
     const ch = challengeEnd();                    // a friend's challenge, then the day's sun, then the game-over screen
-    afterRun = [ch, lit && (() => showStreakWin(lit))].filter(Boolean); afterRunNext();
+    afterRun = [ch, lit && (() => showStreakWin(lit)), () => showRankNews(afterRunNext)].filter(Boolean); afterRunNext();
     showOverRank();
   }, delay);
 }

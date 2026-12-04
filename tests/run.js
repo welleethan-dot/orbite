@@ -71,6 +71,7 @@ function fakeSupabase(){
     if (fn === 'challenge_gifts'){ const out = [];
       for (const r of Object.values(db.runs)){ const c = db.challenges[r.code]; if (c.creator === a.p_id && r.won && !r.collected){ r.collected = true; out.push({pseudo: db.players[r.player] || 'Un ami', laps: r.laps, target: c.laps, gift: r.gift}); } }
       return ok(out); }
+    if (fn === 'weekly_wins') return ok(db.weekWins || 0);
     if (fn === 'set_skins'){ if (!db.players[a.p_id]) return ko('joueur_inconnu'); db.skins[a.p_id] = {skin: a.p_skin, skins: a.p_skins}; return ok(true); }
     if (fn === 'player_profile'){
       const id = Object.keys(db.players).find(k => db.players[k].toLowerCase() === String(a.p_pseudo).toLowerCase()); if (!id) return ok(null);
@@ -116,6 +117,7 @@ async function open(variant = 'app', opts = {}){
       const d = new Date(), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       store['v2.streak'] = {cur: 1, best: 1, last: k, played: [k]};
     }
+    if (!('v2.ranks' in store)) store['v2.ranks'] = {rank: 4, done: [], inv3: 0};   // by default every grade is earned: objectives never interrupt other tests
     for (const [k, v] of Object.entries(store)) if (v !== undefined) localStorage.setItem(pre + k, JSON.stringify(v));
     if (doSeal) window.__t.seal();
   }, [pre, store, !!opts.seal]);
@@ -428,6 +430,64 @@ const TESTS = {
     check((await A.page.textContent('#chMsg')).includes('propre défi') && await A.page.isHidden('#chGo'), 'son propre défi jouable');
     check(A.errors.length === 0 && B.errors.length === 0, `erreurs ${A.errors} ${B.errors}`); await A.close(); await B.close();
   },
+  async 'grades : objectifs, promotion, skins de grade, parties propres'(){
+    const t = await open('app', {store: {'v2.games': 29, 'v2.gems': 0, 'v2.wallet': 0, 'v2.ranks': undefined}, seal: true});
+    const P = t.page, R = () => P.evaluate(() => ({rank: ranks.rank, done: [...ranks.done], w: wallet, g: gemsTotal, inv3: ranks.inv3}));
+    // a new player is a « Recrue » working on the Cadet objectives
+    await P.tap('#profileBtn'); await wait(200);
+    check((await P.textContent('#pRankName')) === 'Recrue' && (await P.$$('#pRankList li')).length === 6, 'grade de départ faux');
+    check((await P.textContent('#pRankNext')).startsWith('Prochain grade') && (await P.textContent('#pRankNext')).includes('Cadet') && (await P.textContent('#pRankNext')).includes('0 / 6'), 'prochain grade absent');
+    await P.tap('#backBtn'); await wait(100);
+    // tutorial, training, a run of 12 laps with a x5 chain, a 3-day streak, the 30th game
+    await P.evaluate(() => { streak.cur = 3; saveStreak(); ranksCheck({event: 'tuto'}); ranksCheck({event: 'train'}); rankNews = []; });
+    let r = await R(); check([...r.done].sort().join() === 'c1,c3,c5' && r.w === 15, 'objectifs hors partie mal comptés ' + JSON.stringify(r));
+    await P.tap('#play'); await wait(300);
+    await P.evaluate(() => { const S = __t.S; S.laps = 12; S.bestChain = 5; S.t = 30; S.rocks = []; gameOver(); });
+    await P.waitForSelector('#rankGoal:not([hidden])', {timeout: 5000});
+    check((await P.textContent('#rgTitle')).includes('Cadet'), 'pas d’écran de promotion : ' + await P.textContent('#rgTitle'));
+    r = await R();
+    check(r.rank === 1 && r.done.length === 6, 'promotion Cadet ratée ' + JSON.stringify(r));
+    const shards = await P.evaluate(() => __t.S.shards);
+    check(r.w === shards + 6*5 + 45 && r.g === r.w, 'récompenses du Cadet fausses ' + JSON.stringify(r));
+    await P.tap('#rgOk'); await wait(200);
+    check(await P.isVisible('#over'), 'la fin de partie ne suit pas la promotion');
+    // Pilote: 3 runs in a row at 50 laps or more; a shorter run starts again
+    for (const l of [52, 30, 51, 55, 60]){
+      await P.tap('#again'); await wait(250);
+      await P.evaluate(l => { const S = __t.S; S.laps = l; S.t = l*2.3; S.rocks = []; gameOver(); }, l);
+      await P.waitForSelector('#over:not([hidden]), #rankGoal:not([hidden])'); await wait(100);
+      while (await P.isVisible('#rankGoal')){ await P.tap('#rgOk'); await wait(150); }
+    }
+    r = await R(); check(r.done.includes('p1') && r.done.includes('p8') && r.inv3 === 3, 'objectifs du Pilote (50 tours, 3 d’affilée) ' + JSON.stringify(r));
+    // grade skins: locked in the shop, removed if added by hand
+    await P.tap('#homeFromOver'); await P.tap('#shopBtn'); await wait(200);
+    check((await P.textContent('#skins')).includes('Grade Commandant de bord requis'), 'skin de grade pas verrouillé');
+    await P.evaluate(() => { owned.push('commandant'); store.set('v2.owned', owned); });   // as if added by hand (sealed, so only the grade check can catch it)
+    await P.reload(); await wait(400);
+    check(!(await ls(P, t.pre, 'v2.owned')).includes('commandant'), 'skin de grade obtenu sans promotion');
+    // exactly x10: a chain that stops at 10 counts, one that goes on to 11 does not
+    const c10 = await P.evaluate(() => { start(); const o = {a: 0, lane: 0}; const near = n => { for (let i = 0; i < n; i++){ S.t += 1; nearMiss(o); } S.t += 5; };
+      near(11); const a = !!S.chain10; near(10); near(1); return [a, !!S.chain10]; });
+    check(!c10[0] && c10[1], 'série « exactement x10 » mal comptée ' + c10);
+    // clean runs: a rock can never face a crystal on the other orbit (and the other way round)
+    const clean = await P.evaluate(() => { start(); S.clean = true; S.gems = []; S.rocks = []; addGem(0, S.a + 2, false, .3);
+      const g = S.gems[0], a = facesGem(1, g.a), b = facesGem(0, g.a), far = facesGem(1, g.a + 2);
+      S.clean = false; const off = facesGem(1, g.a); mode = 'menu'; return [a, b, far, off]; });
+    check(clean.join() === 'true,false,false,false', 'parties propres : contrôle faux ' + clean);
+    // the only hint: 4 shooting stars at lap 7 in a clean run, 3 otherwise
+    const stars = await P.evaluate(() => [true, false].map(c => { start(); S.clean = c; S.laps = 7; S.meteors = []; shootingStars(); const n = S.meteors.length; mode = 'menu'; return n; }));
+    check(stars.join() === '4,3', 'étoiles filantes du tour 7 : ' + stars);
+    // the grade skins draw without error (ship, crowned sun)
+    await P.evaluate(() => { const c = document.createElement('canvas').getContext('2d'), tr = [{x: 40, y: 50}, {x: 45, y: 50}, {x: 50, y: 50}];
+      for (const id of ['commandant', 'legende', 'regulus']) drawProbe(c, 50, 50, tr, SKINS.find(k => k.id === id), 1000, 1.2);
+      drawProbe(c, 50, 50, tr, {...SKINS.find(k => k.id === 'legende'), draw: 'supernova'}, 1000, 1.2); });
+    // Régulus: unlocked by a one-year streak (best), kept; removed if added by hand without it
+    const reg = await P.evaluate(() => { streak.best = 364; saveStreak(); unlockBonus(); const a = owned.includes('regulus'); streak.best = 365; saveStreak(); unlockBonus(); return [a, owned.includes('regulus')]; });
+    check(reg.join() === 'false,true', 'Régulus mal débloqué ' + reg);
+    await P.evaluate(() => { streak.best = 12; saveStreak(); }); await P.reload(); await wait(400);
+    check(!(await ls(P, t.pre, 'v2.owned')).includes('regulus'), 'Régulus gardé sans série d’un an');
+    check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
+  },
   async 'boutique : achat, célébration, équipement'(){
     const t = await open('beta');
     for (let i = 0; i < 5; i++) await t.page.tap('#title');
@@ -515,6 +575,10 @@ const TESTS = {
       for (let i = 0; i < 5; i++) await t.page.tap('#title');
       await wait(200);
       check((await t.page.isVisible('#test')) === expected, `${v} : mode caché ${expected ? 'absent' : 'accessible'}`);
+      if (expected){                               // /beta/: every skin, kept after a reload (grade skins included)
+        await t.page.tap('#allSkins'); await t.page.reload(); await wait(400);
+        check(await t.page.evaluate(() => SKINS.every(k => owned.includes(k.id))), '/beta/ : « Tous les skins » ne débloque pas tout');
+      }
       await t.close();
     }
   },
@@ -555,7 +619,8 @@ const TESTS = {
     check((await t.page.textContent('#plBest')).startsWith('80') && (await t.page.textContent('#plRank')) === '1er', 'record ou rang faux');
     check((await t.page.textContent('#plChain')) === 'x12' && (await t.page.textContent('#plGames')) === '2', 'série ou parties fausses');
     const off = await t.page.$$eval('#plSkins canvas', l => l.map(c => c.className === 'off' ? 0 : 1).join(''));
-    check(off === '1010001', 'skins débloqués faux : ' + off);
+    const SKINS_ORDER = await t.page.evaluate(() => SKINS.map(k => ['sonde', 'glacier', 'mezen'].includes(k.id) ? 1 : 0).join(''));
+    check(off === SKINS_ORDER, 'skins débloqués faux : ' + off);
     check((await t.page.textContent('#plSkinCount')).includes('Glacier'), 'skin équipé absent');
     await t.page.tap('#backBtn'); await wait(300);
     check(await t.page.isVisible('#board'), 'la flèche ne ramène pas au classement');
@@ -681,7 +746,7 @@ const TESTS = {
   // Tests run 3 at a time (WORKERS=1 for one by one). Those that measure real time (pilot, frame rate) run alone, at the end.
   const SOLO = ['équité', 'dessin allégé', 'images effacées'], isSolo = ([name]) => SOLO.some(k => name.includes(k));
   const workers = Math.max(1, +process.env.WORKERS || 3), group = chosen.filter(t => !isSolo(t)), alone = chosen.filter(isSolo);
-  const LONG = ['didacticiel', 'série de jours', 'défi entre amis', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
+  const LONG = ['didacticiel', 'série de jours', 'défi entre amis', 'grades', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
   group.sort((a, b) => rank(a) - rank(b));                     // the longest ones start first
   let failed = 0; const t0 = Date.now();
   const runOne = async ([name, fn]) => {

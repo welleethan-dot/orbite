@@ -3,9 +3,10 @@
 
 // ---------- UI ----------
 const ui = {
-  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk','challenge','challengeWin','gift']) $(k).hidden = k !== id; 
+  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk','challenge','challengeWin','gift','rankGoal']) $(k).hidden = k !== id; 
     if (id === 'menu' && typeof streakBadge === 'function'){ streakBadge(); startSun(); }   // the day may have changed (2.7)
     if (id === 'menu' && typeof challengeChip === 'function') challengeChip();               // a challenge not played yet (2.8)
+    if (id === 'menu' && typeof rankNews !== 'undefined' && rankNews.length) setTimeout(() => { if (!$('menu').hidden) showRankNews(); }, 350);   // objectives (2.9)
   },
   hud(on){ $('hud').hidden = !on; },
   score(){ $('sc').textContent = S.laps; $('hs').textContent = 'Record ' + Math.max(best, testRun || S.tuto ? 0 : S.laps); $('gm').textContent = '◆ ' + S.shards; },
@@ -20,6 +21,7 @@ function start(){
   S = fresh(); mode = 'play'; ui.show(null); ui.hud(true); ui.score();
   S.hard = testRun && testRun.kind !== 'random' ? testRun.kind === 'hard' : Math.random() < 0.2; // one run in five, on average
   S.omegaMax = S.hard ? 3.6 : 3.25;
+  S.clean = testRun && testRun.clean !== undefined ? testRun.clean : Math.random() < CLEAN_RATE;   // 2.9, never announced
   if (testRun && testRun.lap > 0) jumpToLap(testRun.lap);
   $('testTag').hidden = !testRun;
   if (testRun) $('testTag').textContent = testRun.train ? 'Entraînement · ' + testRun.name   // the hard run stays secret here
@@ -59,6 +61,7 @@ function fxLevel(){                              // 0..1, current brightness of 
 }
 const fmtTime = t => { const m = Math.floor(t/60), s = t - m*60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function reverse(){
+  if (S.laps > CHAOS_LAP) S.chaosFlips = (S.chaosFlips || 0) + 1;   // survived a crazy reversal (2.9)
   for (const o of S.rocks){ const p = pos(o.a, lanes[o.lane]); burst(p.x, p.y, COL.rock, 6, 90); }
   S.rocks = [];
   S.dir = -S.dir;

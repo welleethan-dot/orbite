@@ -29,7 +29,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - La **clé secrète / service_role** et le **mot de passe de la base** ne doivent **jamais** être demandés,
   écrits dans le code ou collés dans une conversation.
 - Les changements de base se font en donnant un script SQL au propriétaire, qui le colle dans une **nouvelle feuille**
-  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor).
+  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026, 2.9 (grades, `weekly_wins`, skins Régulus et Supernova) le 04/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor).
 
 ## 3. Architecture technique
 
@@ -58,6 +58,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - Scellées, groupe 1 (`v2.seal`) : `v2.best`, `v2.games`, `v2.laps`, `v2.gems`, `v2.wallet`, `v2.owned`, `v2.near`.
 - Scellées, groupe 2 (`v2.seal2`) : `v2.stats` (bestChain, bestNearRun, bestGemsRun, bestTime, timeTotal, hops, bestDate, since).
 - Scellées, groupe 3 (`v2.seal3`, 2.7) : `v2.streak` (cur, best, last, played, frozen, used, buys, risk, rewarded).
+- Scellées, groupe 4 (`v2.seal4`, 2.9) : `v2.ranks` (grade, objectifs réussis, compteur « 3 parties d'affilée à 50 tours »).
 - Non scellées : `v2.skin`, `v2.pid` (identifiant secret du joueur), `v2.pseudo`, `v2.pending` (parties à envoyer),
   `settings`, `muted`, `seenVersion`, `tutoDone`, `boardSort`, `boardPeriod`, `test`, `v2.skinsSent` (skins déjà envoyés, 2.3), `trainLap` (2.5), `v2.aid` (numéro anonyme des statistiques, distinct de
   `v2.pid`) et `v2.events` (statistiques en attente d'envoi, 200 au plus) (2.6), `v2.challenge` et `v2.challengeClaim` (défi reçu, gain à envoyer, 2.8). `settings.stats` = partage des statistiques.
@@ -133,7 +134,8 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - 1 cristal tous les 5 tours. Rares (valent 3) : 2 sur 4 en partie normale, 3 sur 4 en partie difficile.
 - ≈ 14 éclats par partie de 50 tours (20 au maximum).
 - Prix fixés à « N parties de 50 tours » : Comète 140, Glacier 280, Nébuleuse 700, Aurore 1 400,
-  Trou noir 14 000. **Mezen** : skin bonus (portrait pixel), débloqué à **92 390 tours cumulés**.
+  Trou noir 14 000, **Supernova 22 000** (légendaire, 2.9 : cœur éclatant et ondes de choc, `drawSupernova`).
+  **Mezen** : skin bonus (portrait pixel), débloqué à **92 390 tours cumulés**.
 - Le joueur ne voit **jamais** l'équivalence en parties dans la boutique.
 
 **Dessin (performances, depuis 2.2.2)**
@@ -213,6 +215,37 @@ chance, prêt (mentionne l'Entraînement).
   + 2 lignes « Défis » dans `stats.tableau`. Surveiller : récompense de 100 ◆ peut-être trop forte (multi-comptes),
   défi trop dur pour un débutant (idées : lot de consolation, défi « à votre portée »).
 
+**Grades et objectifs permanents (2.9)** (`js/14-ranks.js`, objectifs choisis par le propriétaire)
+- Recrue → **Cadet de l'espace** → **Pilote** → **Commandant de bord** → **Légende de l'espace** (`RANKS`). Il faut réussir
+  **tous** les objectifs d'un grade pour y être promu ; seule la liste en cours est suivie (`OBJECTIVES`, `ranksCheck`).
+- **Tout le monde repart de zéro** (didacticiel compris), sauf le cumulé : parties, tours cumulés, série de jours en cours,
+  skins possédés. Sauvegarde `v2.ranks` (rank, done, inv3), sceau `v2.seal4`.
+- Objectifs : Cadet (didacticiel, 10 tours, 1er entraînement, série de frôlements x5, 3 jours d'affilée, 30 parties) ·
+  Pilote (50 tours, 7 jours, série x18, 1er skin acheté, 25 éclats/partie, 200 parties, relever ou lancer un défi,
+  50 tours 3 parties d'affilée) · Commandant (130 tours, 30 jours, ≥ 55 tours avec une série d'exactement x10, 10 000
+  tours cumulés, 4 skins ou 1 légendaire, 60 éclats/partie, gagner un défi, survivre aux inversions folles) · Légende
+  (skin Bonus, missions du jour 3 semaines et de la semaine 1 mois — **« bientôt », avec les missions**, 123 tours sans
+  un éclat, 1er de la semaine dans une catégorie (`weekly_wins`, serveur), tous les skins de la boutique, inversions
+  folles dans une partie difficile — texte volontairement mystérieux).
+- Récompenses : par objectif 5 / 15 / 40 / 100 ◆ ; promotion 45 / 95 / 300 / 1 000 ◆ ; skins **Commandant** (rareté
+  « Grade » : petit vaisseau bleu à bande dorée, réacteur, traînée bleu → or, `drawShip`) et **Galaxie** (id `legende`,
+  légendaire : petite galaxie spirale qui tourne, traînée « poussière d'étoiles », `drawGalaxy` ; choisie par le
+  propriétaire contre la Supernova, qui est devenue un skin de boutique à 22 000 ◆) donnés à la promotion,
+  jamais vendus (retirés si ajoutés à la main). Premiers dessins refusés par le propriétaire (trop proches de Glacier /
+  pas assez uniques).
+- **Régulus** (rareté Bonus, `unlockStreak: 365`) : le **soleil couronné** de la série d'un an (`drawLegendSun`), débloqué
+  quand la **meilleure** série atteint 365 jours, gardé ensuite ; progression affichée dans la boutique ; retiré s'il est
+  ajouté à la main sans cette série. Idée du propriétaire (04/12/2026) : le soleil couronné récompense la fidélité, pas un grade.
+- Écrans : section « Grade » du Profil (grade, puis en petit « Prochain grade : … · n / N », liste des objectifs en cours) ; écran `rankGoal` (objectifs réussis / promotion) après la partie ou à l'accueil.
+- **Futur** : les grades débloqueront des niveaux du mode « Niveaux » (idée du propriétaire, 03/12/2026).
+- **Parties propres** (`S.clean`, 1 partie sur 3, `CLEAN_RATE`, **jamais annoncé**) : aucun éclat n'est placé en face d'un
+  astéroïde sur l'autre orbite (`facesGem`, `facesRock`), donc chaque éclat est esquivable. Sans ça, « 123 tours sans
+  éclat » était impossible (simulation : 0 / 50, premier éclat forcé dès le tour 5 à 45). Avec : 30 / 30 parties propres
+  réussies par un pilote automatique (planification 2,5 s). Dans les parties normales, rien ne change.
+  **Seul indice** (demande du propriétaire, comme pour la partie difficile) : au tour 7, **4 étoiles filantes** au lieu de 3
+  (invisible avec « Réduire les effets lumineux », comme les autres étoiles filantes ; les Réglages préviennent sous l'option :
+  « ⚠ Certains indices visuels disparaissent : quelques objectifs peuvent devenir plus difficiles à comprendre. »).
+
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
 
@@ -222,7 +255,9 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
   protection est côté serveur.
 - Côté jeu : sauvegarde scellée (modification à la main → remise à zéro du groupe concerné), copie privée de
   `Math.hypot` pour les collisions, pseudos toujours affichés en texte (`textContent`, jamais `innerHTML`).
-- **Mode de test caché** (5 touchers sur le titre) : **uniquement sur `/beta/`** depuis la 2.1.1.
+- **Mode de test caché** (5 touchers sur le titre) : **uniquement sur `/beta/`** depuis la 2.1.1. Boutons : départ au tour
+  choisi, type de partie, +1 000 ◆, Débloquer Mezen, **Tous les skins** (2.9 : tous, skins de grade et Régulus compris ;
+  sur /beta/ les contrôles anti-triche et de grade ne les retirent pas), remise à zéro de la boutique.
 - **Correction 2.1.1** : un joueur dont « porte-monnaie + skins achetés > éclats gagnés en jeu », ou qui a
   Mezen sans 92 390 tours, perd ses skins (Sonde conservée) et garde la moitié de ses éclats gagnés ;
   message « Pris la main dans le sac », bouton « COMPRIS CHEF ».
@@ -283,6 +318,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.7.1 | 01/12/2026 | Correction : traînées et planète disparue après un retour dans le jeu (Android) ; répit et fanfare au nouveau record |
 | 2.8 | 01/12/2026 | Défis entre amis : un record partagé devient un défi en une partie, 100 ◆ à partager |
 | 2.8.1 | 01/12/2026 | Défis : record de 50 tours minimum pour en lancer un, pas de seconde chance pendant un défi |
+| 2.9 | 04/12/2026 | Grades Recrue → Légende de l'espace, objectifs permanents, skins Commandant et Galaxie (grades), Régulus (série d'un an), Supernova (boutique) |
 
 ## 8. Décisions prises (et pourquoi)
 
@@ -313,8 +349,10 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 
 **Idées notées**
 - **3ᵉ anneau** à partir du tour 100 (voir § 4, mis de côté)
-- **Skin secret** débloqué par une série de frôlements (seuil à définir : x5 difficile, x10 exploit)
-- **Défis du jour**, série de jours consécutifs, badges dans le Profil
+- **Missions du jour** (2 par jour, calendrier écrit à l'avance, 4 semaines proposées) + **mission de la semaine** — prochaine étape
+- **Skins à gagner** (dont le skin secret des frôlements) et missions secrètes — après les missions
+- Partage Snapchat d'un défi : image + lien parfois refusés ensemble → deux boutons (lien / image), à faire
+- Titre « Légende de l'espace » à côté du pseudo dans le classement
 - Récompense du top 3 de la semaine, fantôme du record, skins saisonniers,
   skin réservé aux testeurs
 - Amélioration de la partie skins de la boutique et du Profil

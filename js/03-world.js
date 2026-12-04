@@ -72,6 +72,12 @@ const progress = () => Math.min(1, S.t / 90);
 // a hard run trims every margin by 15 %
 const gemEasySecs = () => (0.8 - 0.35*progress()) * (S.hard ? .85 : 1);   // 0.80 s -> 0.45 s
 const gemHardSecs = () => (0.32 - 0.14*progress()) * (S.hard ? .85 : 1);  // 0.32 s -> 0.18 s (0.15 s in a hard run)
+// Clean runs (2.9): one run in three, never announced. A crystal is never placed in front of a rock on the other orbit
+// (and the other way round), so every crystal can be dodged: the « 123 laps without a crystal » objective is possible.
+const CLEAN_RATE = 1/3;
+const crossClear = () => (38*unit)/lanes[0] + S.omegaMax*.12;           // crystal + rock half-widths + time to switch
+const facesGem = (lane, a) => S.clean && S.gems.some(g => !g.got && g.lane === 1 - lane && angDist(a, g.a) < crossClear());
+const facesRock = (lane, a) => S.clean && S.rocks.some(o => !o.passed && o.lane === 1 - lane && angDist(a, o.meet) < crossClear());
 function gemBlocks(lane, a){
   return S.gems.some(g => !g.got && g.lane === lane && angDist(a, g.a) < g.clear);
 }
@@ -94,7 +100,7 @@ function spawnRocks(lane){
     const w = 0.6 + Math.random()*0.6 + 0.3*lapProgress(40, 30);   // its own speed, rad/s
     const meetAhead = lead + Math.random()*1.0;                    // where the probe will cross it
     const meet = S.a + d*meetAhead;
-    if (laneBlockedNear(1-lane, meet, minGap) || gemBlocks(lane, meet)) return false;
+    if (laneBlockedNear(1-lane, meet, minGap) || gemBlocks(lane, meet) || facesGem(lane, meet)) return false;
     S.rocks.push(makeRock(lane, S.a + d*meetAhead*(S.omega + w)/S.omega, w, meet));
     return true;
   }
@@ -104,7 +110,7 @@ function spawnRocks(lane){
   // fairness: the other lane must stay open across the whole cluster
   for (let k=0;k<cluster;k++) if (laneBlockedNear(1-lane, base + k*step, minGap)) return false;
   // never drop a rock inside a crystal's reserved arc
-  for (let k=0;k<cluster;k++) if (gemBlocks(lane, base + k*step)) return false;
+  for (let k=0;k<cluster;k++) if (gemBlocks(lane, base + k*step) || facesGem(lane, base + k*step)) return false;
   for (let k=0;k<cluster;k++){
     S.rocks.push(makeRock(lane, base + k*step));
   }
@@ -124,7 +130,7 @@ function spawnGem(){
     const lane = Math.random() < .5 ? 0 : 1;
     const a = S.a + S.dir*(2.2 + Math.random()*1.6);
     const clear = gemClearance(lane, gemEasySecs());
-    if (laneBlockedNear(lane, a, clear) || gemBlocks(lane, a)) continue;
+    if (laneBlockedNear(lane, a, clear) || gemBlocks(lane, a) || facesRock(lane, a)) continue;
     addGem(lane, a, false, clear);
     return true;
   }
@@ -138,16 +144,17 @@ function spawnHardGem(){
     const clear = gemClearance(o.lane, gemHardSecs());
     const a = o.a + (Math.random() < .5 ? -1 : 1) * (clear + (.03 + Math.random()*.08)*(1 - .7*progress()));
     if (ahead(a) < 1.8 || ahead(a) > 5.2) continue;
-    if (laneBlockedNear(o.lane, a, clear) || gemBlocks(o.lane, a)) continue;
+    if (laneBlockedNear(o.lane, a, clear) || gemBlocks(o.lane, a) || facesRock(o.lane, a)) continue;
     addGem(o.lane, a, true, clear);
     return true;
   }
   return false;
 }
 // a few faint shooting stars crossing the background, staggered
+// At lap 7, always 3 shooting stars… or 4 in a clean run (2.9): the only hint, never explained.
 function shootingStars(){
   if (calmFx()) return;
-  const n = 2 + (Math.random() < .5 ? 1 : 0), big = Math.max(W, H);
+  const n = S.laps === 7 ? (S.clean ? 4 : 3) : 2 + (Math.random() < .5 ? 1 : 0), big = Math.max(W, H);
   const dir = Math.random() < .5 ? 1 : -1;
   for (let i = 0; i < n; i++){
     const ang = (0.35 + Math.random()*0.35);           // 20 to 40 degrees below horizontal
@@ -169,6 +176,7 @@ function shootingStars(){
 const NEAR_GAP = 5, NEAR_TIME = .12;   // edge-to-edge gap (x unit) / last-moment dodge (seconds before impact)
 function nearMiss(o){
   S.near = (S.near || 0) + 1;
+  if (S.t - (S.lastNear ?? -9) >= 2.5 && S.nearChain === 10) S.chain10 = true;   // a chain that stopped at exactly x10 (2.9)
   S.nearChain = S.t - (S.lastNear ?? -9) < 2.5 ? (S.nearChain || 0) + 1 : 1; S.lastNear = S.t;
   S.bestChain = Math.max(S.bestChain || 0, S.nearChain);
   const p = pos(), op = pos(o.a, lanes[o.lane]);
