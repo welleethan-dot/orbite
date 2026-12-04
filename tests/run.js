@@ -40,7 +40,7 @@ function serve(){
 
 // ---------- serveur Supabase simulé ----------
 function fakeSupabase(){
-  const db = {players: {}, scores: [], skins: {}, events: [], challenges: {}, runs: {}, offline: false, calls: []};
+  const db = {players: {}, scores: [], skins: {}, grades: {}, events: [], challenges: {}, runs: {}, offline: false, calls: []};
   db.handler = async route => {
     if (db.offline) return route.abort('internetdisconnected');
     const fn = route.request().url().split('/rpc/')[1], a = JSON.parse(route.request().postData() || '{}');
@@ -72,6 +72,7 @@ function fakeSupabase(){
       for (const r of Object.values(db.runs)){ const c = db.challenges[r.code]; if (c.creator === a.p_id && r.won && !r.collected){ r.collected = true; out.push({pseudo: db.players[r.player] || 'Un ami', laps: r.laps, target: c.laps, gift: r.gift}); } }
       return ok(out); }
     if (fn === 'weekly_wins') return ok(db.weekWins || 0);
+    if (fn === 'set_grade'){ if (!db.players[a.p_id]) return ko('joueur_inconnu'); db.grades[a.p_id] = a.p_grade; return ok(true); }
     if (fn === 'set_skins'){ if (!db.players[a.p_id]) return ko('joueur_inconnu'); db.skins[a.p_id] = {skin: a.p_skin, skins: a.p_skins}; return ok(true); }
     if (fn === 'player_profile'){
       const id = Object.keys(db.players).find(k => db.players[k].toLowerCase() === String(a.p_pseudo).toLowerCase()); if (!id) return ok(null);
@@ -79,7 +80,7 @@ function fakeSupabase(){
       const bests = {}; for (const s of db.scores) bests[s.p_id] = Math.max(bests[s.p_id] || 0, s.p_laps);
       return ok({pseudo: db.players[id], old_pseudo: null, since: '2026-11-25', games: mine.length, laps_total: mine.reduce((x, s) => x + s.p_laps, 0),
         best: max('p_laps'), best_date: '2026-11-26', best_gems: max('p_gems'), best_chain: max('p_best_chain'),
-        rank: 1 + Object.values(bests).filter(v => v > max('p_laps')).length, skin: (db.skins[id] || {}).skin || null, skins: (db.skins[id] || {}).skins || null});
+        rank: 1 + Object.values(bests).filter(v => v > max('p_laps')).length, skin: (db.skins[id] || {}).skin || null, skins: (db.skins[id] || {}).skins || null, grade: db.grades[id] ?? null});
     }
     if (fn === 'submit_score'){ if (!db.players[a.p_id]) return ko('joueur_inconnu'); db.scores.push({...a}); return ok(true); }
     if (fn === 'get_leaderboard'){
@@ -605,7 +606,7 @@ const TESTS = {
   async 'profil d’un joueur depuis le classement'(){
     const t = await open('app', {store: {'v2.pseudo': 'Moi_42', 'v2.owned': ['sonde', 'comete', 'aurore'], 'v2.skin': 'aurore', 'v2.gems': 2000, 'v2.wallet': 0}, seal: true});
     const me = await t.page.evaluate(pre => JSON.parse(localStorage.getItem(pre + 'v2.pid')), t.pre);
-    t.db.players[me] = 'Moi_42'; t.db.players.x = 'Rival<b>'; t.db.skins.x = {skin: 'glacier', skins: ['sonde', 'glacier', 'mezen']};
+    t.db.players[me] = 'Moi_42'; t.db.players.x = 'Rival<b>'; t.db.skins.x = {skin: 'glacier', skins: ['sonde', 'glacier', 'mezen']}; t.db.grades.x = 3;
     t.db.scores.push({p_id: 'x', p_laps: 80, p_duration: 160, p_gems: 30, p_best_chain: 12}, {p_id: 'x', p_laps: 40, p_duration: 90, p_gems: 9, p_best_chain: 4},
                      {p_id: me, p_laps: 20, p_duration: 50, p_gems: 3, p_best_chain: 1});
     t.db.players.y = 'Ancien'; t.db.scores.push({p_id: 'y', p_laps: 10, p_duration: 30, p_gems: 1, p_best_chain: 0});
@@ -615,6 +616,8 @@ const TESTS = {
     await t.page.tap('#boardList li:first-child'); await wait(600);
     check(await t.page.isVisible('#player'), 'le profil du joueur ne s’ouvre pas');
     check((await t.page.textContent('#plName')) === 'Rival<b>', 'pseudo mal affiché');
+    check((await t.page.textContent('#plGrade')) === '🛰️ Commandant de bord', 'grade du joueur absent : ' + await t.page.textContent('#plGrade'));
+    check(t.db.grades[me] === 4, 'mon grade n’est pas envoyé : ' + t.db.grades[me]);
     check(await t.page.evaluate(() => !document.querySelector('#player .pname b')), 'pseudo interprété comme du code');
     check((await t.page.textContent('#plBest')).startsWith('80') && (await t.page.textContent('#plRank')) === '1er', 'record ou rang faux');
     check((await t.page.textContent('#plChain')) === 'x12' && (await t.page.textContent('#plGames')) === '2', 'série ou parties fausses');

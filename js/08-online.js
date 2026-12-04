@@ -103,7 +103,7 @@ async function submitPseudo(){
   }
   $('pseudoOk').disabled = true; $('pseudoErr').textContent = '';
   try {
-    pseudo = await rpc('set_pseudo', {p_id: playerId, p_pseudo: v}); store.set('v2.pseudo', pseudo); await loadPlayerInfo(); syncSkins();
+    pseudo = await rpc('set_pseudo', {p_id: playerId, p_pseudo: v}); store.set('v2.pseudo', pseudo); await loadPlayerInfo(); syncSkins(); if (typeof syncGrade === 'function') syncGrade();
     sfx.go(); flushScores();
     if (pseudoBack === 'board') openBoard(); else if (pseudoBack === 'over'){ ui.show('over'); showOverRank(); } else if (pseudoBack === 'settings') openSettings(); else ui.show('menu');
   } catch(e){
@@ -208,6 +208,9 @@ async function openPlayer(name){
   $('plMsg').textContent = '';
   $('plName').textContent = p.pseudo;                                    // text only: no HTML from players
   $('plWas').textContent = p.old_pseudo ? 'anciennement ' + p.old_pseudo : '';
+  const g = Number.isInteger(p.grade) ? p.grade : null;                  // grade (2.9.1), null until the player updates
+  $('plGrade').hidden = g === null;
+  if (g !== null) $('plGrade').textContent = g === 0 ? '🪐 Recrue' : RANKS[g - 1].icon + ' ' + RANKS[g - 1].name;
   $('plBest').textContent = fmtInt(p.best) + ' tours';
   $('plBestDate').textContent = p.best_date ? 'le ' + fmtDate(p.best_date) : '';
   $('plRank').textContent = p.best ? p.rank + (p.rank == 1 ? 'er' : 'e') : '—';

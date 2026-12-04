@@ -282,6 +282,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .rglist li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(21,26,68,.55);text-align:left;color:var(--ion);font-size:.9rem;}
 .rglist li b{color:var(--shard);white-space:nowrap;}
 .srow small.swarn{display:block;margin-top:4px;color:#FFB13B;}
+.plgrade{font-family:var(--display);font-weight:800;color:#6FB2FF;font-size:1rem;margin-top:-6px;}
 </style>
 
 </head>
@@ -369,6 +370,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
     <div class="eyebrow">Profil du joueur</div>
     <canvas class="avatar" id="plAvatar" aria-hidden="true"></canvas>
     <div class="pname" id="plName"></div>
+    <div class="plgrade" id="plGrade" hidden></div>
     <div class="ranks" id="plWas"></div>
     <div class="lbmsg" id="plMsg"></div>
     <section class="psec" id="plPerf" hidden><h3>Performances</h3>
@@ -1603,6 +1605,7 @@ const CHANGELOG = [
   {v:'2.9.1', date:'04/12/2026', notes:[
     "Le skin Glacier change d'apparence : cœur doré, halo bleu profond et étincelles.",
     "La Galaxie tourne maintenant bien sur elle-même pendant la partie.",
+    "Dans le classement, le profil d'un joueur affiche maintenant son grade.",
   ]},
   {v:'2.9', date:'04/12/2026', notes:[
     "Nouveau : les grades ! Montez de Recrue à Cadet de l'espace, Pilote, Commandant de bord, puis Légende de l'espace.",
@@ -1907,7 +1910,7 @@ async function submitPseudo(){
   }
   $('pseudoOk').disabled = true; $('pseudoErr').textContent = '';
   try {
-    pseudo = await rpc('set_pseudo', {p_id: playerId, p_pseudo: v}); store.set('v2.pseudo', pseudo); await loadPlayerInfo(); syncSkins();
+    pseudo = await rpc('set_pseudo', {p_id: playerId, p_pseudo: v}); store.set('v2.pseudo', pseudo); await loadPlayerInfo(); syncSkins(); if (typeof syncGrade === 'function') syncGrade();
     sfx.go(); flushScores();
     if (pseudoBack === 'board') openBoard(); else if (pseudoBack === 'over'){ ui.show('over'); showOverRank(); } else if (pseudoBack === 'settings') openSettings(); else ui.show('menu');
   } catch(e){
@@ -2012,6 +2015,9 @@ async function openPlayer(name){
   $('plMsg').textContent = '';
   $('plName').textContent = p.pseudo;                                    // text only: no HTML from players
   $('plWas').textContent = p.old_pseudo ? 'anciennement ' + p.old_pseudo : '';
+  const g = Number.isInteger(p.grade) ? p.grade : null;                  // grade (2.9.1), null until the player updates
+  $('plGrade').hidden = g === null;
+  if (g !== null) $('plGrade').textContent = g === 0 ? '🪐 Recrue' : RANKS[g - 1].icon + ' ' + RANKS[g - 1].name;
   $('plBest').textContent = fmtInt(p.best) + ' tours';
   $('plBestDate').textContent = p.best_date ? 'le ' + fmtDate(p.best_date) : '';
   $('plRank').textContent = p.best ? p.rank + (p.rank == 1 ? 'er' : 'e') : '—';
@@ -3238,7 +3244,7 @@ function ranksCheck(ctx = {}){
     const R = RANKS[ranks.rank]; ranks.rank++; changed = true;
     giveGems(R.promo);
     if (R.skin && !owned.includes(R.skin)){ owned.push(R.skin); store.set('v2.owned', owned); syncSkins(); }
-    rankNews.push({promo: ranks.rank - 1, gems: R.promo, skin: R.skin});
+    rankNews.push({promo: ranks.rank - 1, gems: R.promo, skin: R.skin}); setTimeout(syncGrade, 500);
     track('view', {s: 'grade', r: ranks.rank});
     if (ranks.rank < RANKS.length) ranksCheck({});  // the next list may already be met (cumulative objectives)
   }
@@ -3321,6 +3327,13 @@ async function checkWeekTop(){
   try { if (await rpc('weekly_wins', {p_id: playerId}) > 0) ranksEvent('weekTop'); } catch(e){}
 }
 setTimeout(() => { ranksCheck({}); checkWeekTop(); if (mode === 'menu' && !$('menu').hidden) showRankNews(); }, 1200);
+
+// The grade, shown on the public profile (2.9.1). Sent when it changes, once there is a pseudo (display only).
+async function syncGrade(){
+  if (!pseudo || store.get('v2.gradeSent', -1) === ranks.rank) return;
+  try { await rpc('set_grade', {p_id: playerId, p_grade: ranks.rank}); store.set('v2.gradeSent', ranks.rank); } catch(e){}
+}
+setTimeout(syncGrade, 2600);
 </script>
 
 <!-- pas de mode hors ligne ni d'installation dans cette variante -->

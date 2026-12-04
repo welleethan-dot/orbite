@@ -7,7 +7,7 @@
 const SKINS = [
   {id:'sonde',     name:'Sonde',     rarity:'Défaut',     price:0,     core:'#FFFFFF', glow:'#BFF3FF', trail:[191,243,255], width:5},
   {id:'comete',    name:'Comète',    rarity:'Commun',     price:140,   core:'#FFE1C2', glow:'#FF9F43', trail:[255,159,67],  width:5},
-  {id:'glacier',   name:'Glacier',   rarity:'Commun',     price:280,   core:'#F0FCFF', glow:'#6FD3FF', trail:[111,211,255], width:6, ring:true},
+  {id:'glacier',   name:'Glacier',   rarity:'Commun',     price:280,   core:'#FFF4D6', glow:'#4D8CFF', trail:[77,140,255], width:6, ring:true, sparks:2},   // 2.9.1: the first Commandant design
   {id:'nebuleuse', name:'Nébuleuse', rarity:'Rare',       price:700,   core:'#F6DDFF', glow:'#C86BFF', trail:'nebula',      width:7},
   {id:'aurore',    name:'Aurore',    rarity:'Épique',     price:1400,  core:'#E4FFF4', glow:'#4DFFB5', trail:'aurora',      width:7, sparks:2},
   {id:'trounoir',  name:'Trou noir', rarity:'Légendaire', price:14000, core:'#05060F', glow:'#FFFFFF', trail:'rainbow',     width:8, disk:true, sparks:3},
@@ -129,7 +129,7 @@ function drawLegendSun(c, x, y, now, u){ drawSun(c, x, y, 26*u, 365, true, now);
 // Légende (2.9), proposal A: a small spiral galaxy turning on itself.
 const GALAXY = Array.from({length: 110}, (_, i) => { const arm = i % 2, t = (i >> 1)/55; return {arm, t, j: Math.abs(Math.sin(i*12.9898)*43758.5453 % 1)}; });
 function drawGalaxy(c, x, y, now, u){
-  const spin = now/1400, R = 22*u;
+  const spin = now/450, R = 22*u;                                   // one turn every ~3 s (2.9.1)
   c.save(); c.translate(x, y);
   const halo = c.createRadialGradient(0, 0, 0, 0, 0, R*1.25);
   halo.addColorStop(0, 'rgba(200,160,255,.55)'); halo.addColorStop(.5, 'rgba(120,90,255,.18)'); halo.addColorStop(1, 'rgba(80,60,200,0)');
