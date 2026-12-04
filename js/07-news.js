@@ -4,6 +4,10 @@
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'2.9.1', date:'04/12/2026', notes:[
+    "Le skin Glacier change d'apparence : cœur doré, halo bleu profond et étincelles.",
+    "La Galaxie tourne maintenant bien sur elle-même pendant la partie.",
+  ]},
   {v:'2.9', date:'04/12/2026', notes:[
     "Nouveau : les grades ! Montez de Recrue à Cadet de l'espace, Pilote, Commandant de bord, puis Légende de l'espace.",
     "Chaque grade a ses objectifs, à retrouver dans votre Profil. Chaque objectif réussi rapporte des éclats, chaque promotion encore plus.",

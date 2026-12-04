@@ -134,7 +134,8 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - 1 cristal tous les 5 tours. Rares (valent 3) : 2 sur 4 en partie normale, 3 sur 4 en partie difficile.
 - ≈ 14 éclats par partie de 50 tours (20 au maximum).
 - Prix fixés à « N parties de 50 tours » : Comète 140, Glacier 280, Nébuleuse 700, Aurore 1 400,
-  Trou noir 14 000, **Supernova 22 000** (légendaire, 2.9 : cœur éclatant et ondes de choc, `drawSupernova`).
+  Trou noir 14 000 (Glacier 280 : apparence du premier dessin de Commandant depuis 2.9.1, cœur doré, halo bleu, étincelles),
+  **Supernova 22 000** (légendaire, 2.9 : cœur éclatant et ondes de choc, `drawSupernova`).
   **Mezen** : skin bonus (portrait pixel), débloqué à **92 390 tours cumulés**.
 - Le joueur ne voit **jamais** l'équivalence en parties dans la boutique.
 
@@ -229,7 +230,7 @@ chance, prêt (mentionne l'Entraînement).
   folles dans une partie difficile — texte volontairement mystérieux).
 - Récompenses : par objectif 5 / 15 / 40 / 100 ◆ ; promotion 45 / 95 / 300 / 1 000 ◆ ; skins **Commandant** (rareté
   « Grade » : petit vaisseau bleu à bande dorée, réacteur, traînée bleu → or, `drawShip`) et **Galaxie** (id `legende`,
-  légendaire : petite galaxie spirale qui tourne, traînée « poussière d'étoiles », `drawGalaxy` ; choisie par le
+  légendaire : petite galaxie spirale qui tourne sur elle-même (un tour ≈ 3 s depuis 2.9.1), traînée « poussière d'étoiles », `drawGalaxy` ; choisie par le
   propriétaire contre la Supernova, qui est devenue un skin de boutique à 22 000 ◆) donnés à la promotion,
   jamais vendus (retirés si ajoutés à la main). Premiers dessins refusés par le propriétaire (trop proches de Glacier /
   pas assez uniques).
@@ -319,6 +320,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.8 | 01/12/2026 | Défis entre amis : un record partagé devient un défi en une partie, 100 ◆ à partager |
 | 2.8.1 | 01/12/2026 | Défis : record de 50 tours minimum pour en lancer un, pas de seconde chance pendant un défi |
 | 2.9 | 04/12/2026 | Grades Recrue → Légende de l'espace, objectifs permanents, skins Commandant et Galaxie (grades), Régulus (série d'un an), Supernova (boutique) |
+| 2.9.1 | (en test) | Nouveau look du Glacier (premier dessin du Commandant), la Galaxie tourne plus vite |
 
 ## 8. Décisions prises (et pourquoi)
 
