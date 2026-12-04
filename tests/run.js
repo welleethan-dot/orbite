@@ -575,6 +575,10 @@ const TESTS = {
       for (let i = 0; i < 5; i++) await t.page.tap('#title');
       await wait(200);
       check((await t.page.isVisible('#test')) === expected, `${v} : mode caché ${expected ? 'absent' : 'accessible'}`);
+      if (expected){                               // /beta/: every skin, kept after a reload (grade skins included)
+        await t.page.tap('#allSkins'); await t.page.reload(); await wait(400);
+        check(await t.page.evaluate(() => SKINS.every(k => owned.includes(k.id))), '/beta/ : « Tous les skins » ne débloque pas tout');
+      }
       await t.close();
     }
   },

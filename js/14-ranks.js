@@ -144,6 +144,7 @@ function renderRanks(){
 
 // Rank skins can only come from a promotion (hand-edited saves lose them).
 (function guardRankSkins(){
+  if (TEST_TOOLS) return;                         // test address: « Tous les skins » keeps them
   let fixed = false;
   RANKS.forEach((R, i) => { if (R.skin && owned.includes(R.skin) && ranks.rank <= i){ owned = owned.filter(id => id !== R.skin); fixed = true; } });
   if (owned.includes('regulus') && streak.best < 365){ owned = owned.filter(id => id !== 'regulus'); fixed = true; }   // Régulus: one-year streak only

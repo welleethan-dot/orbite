@@ -29,7 +29,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - La **clé secrète / service_role** et le **mot de passe de la base** ne doivent **jamais** être demandés,
   écrits dans le code ou collés dans une conversation.
 - Les changements de base se font en donnant un script SQL au propriétaire, qui le colle dans une **nouvelle feuille**
-  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor).
+  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026, 2.9 (grades, `weekly_wins`, skins Régulus et Supernova) le 04/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor).
 
 ## 3. Architecture technique
 
@@ -255,7 +255,9 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
   protection est côté serveur.
 - Côté jeu : sauvegarde scellée (modification à la main → remise à zéro du groupe concerné), copie privée de
   `Math.hypot` pour les collisions, pseudos toujours affichés en texte (`textContent`, jamais `innerHTML`).
-- **Mode de test caché** (5 touchers sur le titre) : **uniquement sur `/beta/`** depuis la 2.1.1.
+- **Mode de test caché** (5 touchers sur le titre) : **uniquement sur `/beta/`** depuis la 2.1.1. Boutons : départ au tour
+  choisi, type de partie, +1 000 ◆, Débloquer Mezen, **Tous les skins** (2.9 : tous, skins de grade et Régulus compris ;
+  sur /beta/ les contrôles anti-triche et de grade ne les retirent pas), remise à zéro de la boutique.
 - **Correction 2.1.1** : un joueur dont « porte-monnaie + skins achetés > éclats gagnés en jeu », ou qui a
   Mezen sans 92 390 tours, perd ses skins (Sonde conservée) et garde la moitié de ses éclats gagnés ;
   message « Pris la main dans le sac », bouton « COMPRIS CHEF ».
@@ -316,7 +318,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.7.1 | 01/12/2026 | Correction : traînées et planète disparue après un retour dans le jeu (Android) ; répit et fanfare au nouveau record |
 | 2.8 | 01/12/2026 | Défis entre amis : un record partagé devient un défi en une partie, 100 ◆ à partager |
 | 2.8.1 | 01/12/2026 | Défis : record de 50 tours minimum pour en lancer un, pas de seconde chance pendant un défi |
-| 2.9 | (en test) | Grades Recrue → Légende de l'espace, objectifs permanents, skins Commandant et Galaxie (grades), Régulus (série d'un an), Supernova (boutique) |
+| 2.9 | 04/12/2026 | Grades Recrue → Légende de l'espace, objectifs permanents, skins Commandant et Galaxie (grades), Régulus (série d'un an), Supernova (boutique) |
 
 ## 8. Décisions prises (et pourquoi)
 

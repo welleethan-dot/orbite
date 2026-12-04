@@ -71,6 +71,10 @@ $('unlockMezen').addEventListener('click', () => {
   if (!owned.includes('mezen')){ owned.push('mezen'); store.set('v2.owned', owned); setTimeout(() => celebrateSkin('mezen'), 200); }
   $('unlockMezen').textContent = 'Mezen débloqué';
 });
+$('allSkins').addEventListener('click', () => {   // test address only: every skin, to try them in game (2.9)
+  owned = SKINS.map(k => k.id); store.set('v2.owned', owned);
+  $('allSkins').textContent = 'Tous les skins débloqués';
+});
 $('resetSkins').addEventListener('click', () => {
   wallet = 0; owned = ['sonde']; equipped = 'sonde';
   store.set('v2.wallet', 0); store.set('v2.owned', owned); store.set('v2.skin', equipped);
