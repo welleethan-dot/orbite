@@ -615,7 +615,8 @@ const TESTS = {
     check((await t.page.textContent('#plBest')).startsWith('80') && (await t.page.textContent('#plRank')) === '1er', 'record ou rang faux');
     check((await t.page.textContent('#plChain')) === 'x12' && (await t.page.textContent('#plGames')) === '2', 'série ou parties fausses');
     const off = await t.page.$$eval('#plSkins canvas', l => l.map(c => c.className === 'off' ? 0 : 1).join(''));
-    check(off === '1010001000', 'skins débloqués faux : ' + off);
+    const SKINS_ORDER = await t.page.evaluate(() => SKINS.map(k => ['sonde', 'glacier', 'mezen'].includes(k.id) ? 1 : 0).join(''));
+    check(off === SKINS_ORDER, 'skins débloqués faux : ' + off);
     check((await t.page.textContent('#plSkinCount')).includes('Glacier'), 'skin équipé absent');
     await t.page.tap('#backBtn'); await wait(300);
     check(await t.page.isVisible('#board'), 'la flèche ne ramène pas au classement');
