@@ -47,6 +47,8 @@ create index if not exists pseudo_changes_oldkey_idx on public.pseudo_changes (o
 alter table public.players add column if not exists skin     text;
 alter table public.players add column if not exists skins    text[];
 alter table public.players add column if not exists skins_at timestamptz;
+alter table public.players add column if not exists grade smallint;      -- 2.9.1 (voir section 8)
+alter table public.players add column if not exists grade_at timestamptz;
 
 -- Aucun accès direct aux tables depuis le jeu : sécurité au niveau des lignes activée, sans règle d'accès.
 alter table public.players enable row level security;
@@ -243,7 +245,8 @@ language sql stable security definer set search_path = public as $$
     'rank', (select 1 + count(*) from (select player_id, max(laps) m from scores group by player_id) b
               where b.m > (select coalesce(max(laps), 0) from scores s where s.player_id = p.id)),
     'skin', p.skin,
-    'skins', p.skins)
+    'skins', p.skins,
+    'grade', p.grade)
   from players p where p.pseudo_key = orbite_norm(btrim(coalesce(p_pseudo, '')))
 $$;
 
@@ -518,6 +521,25 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.weekly_wins(uuid) from public;
 grant execute on function public.weekly_wins(uuid) to anon, authenticated;
+
+-- =====================================================================
+-- 8. Grade visible dans le profil public (2.9.1) : 0 = Recrue … 4 = Légende de l'espace, envoyé par le jeu (affichage).
+-- =====================================================================
+alter table public.players add column if not exists grade smallint;
+alter table public.players add column if not exists grade_at timestamptz;
+create or replace function public.set_grade(p_id uuid, p_grade integer) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare v_last timestamptz;
+begin
+  select grade_at into v_last from players where id = p_id;
+  if not found then raise exception 'joueur_inconnu'; end if;
+  if p_grade is null or p_grade < 0 or p_grade > 4 then raise exception 'invalide'; end if;
+  if v_last is not null and now() - v_last < interval '2 seconds' then raise exception 'trop_rapide'; end if;
+  update players set grade = p_grade, grade_at = now() where id = p_id;
+  return true;
+end $$;
+revoke all on function public.set_grade(uuid, integer) from public;
+grant execute on function public.set_grade(uuid, integer) to anon, authenticated;
 
 -- ---------- Vues qui dépendent des défis : en fin de script ----------
 -- Défis dans le tableau de bord (2.8) : select * from stats.defis;

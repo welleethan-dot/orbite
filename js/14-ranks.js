@@ -74,7 +74,7 @@ function ranksCheck(ctx = {}){
     const R = RANKS[ranks.rank]; ranks.rank++; changed = true;
     giveGems(R.promo);
     if (R.skin && !owned.includes(R.skin)){ owned.push(R.skin); store.set('v2.owned', owned); syncSkins(); }
-    rankNews.push({promo: ranks.rank - 1, gems: R.promo, skin: R.skin});
+    rankNews.push({promo: ranks.rank - 1, gems: R.promo, skin: R.skin}); setTimeout(syncGrade, 500);
     track('view', {s: 'grade', r: ranks.rank});
     if (ranks.rank < RANKS.length) ranksCheck({});  // the next list may already be met (cumulative objectives)
   }
@@ -157,3 +157,10 @@ async function checkWeekTop(){
   try { if (await rpc('weekly_wins', {p_id: playerId}) > 0) ranksEvent('weekTop'); } catch(e){}
 }
 setTimeout(() => { ranksCheck({}); checkWeekTop(); if (mode === 'menu' && !$('menu').hidden) showRankNews(); }, 1200);
+
+// The grade, shown on the public profile (2.9.1). Sent when it changes, once there is a pseudo (display only).
+async function syncGrade(){
+  if (!pseudo || store.get('v2.gradeSent', -1) === ranks.rank) return;
+  try { await rpc('set_grade', {p_id: playerId, p_grade: ranks.rank}); store.set('v2.gradeSent', ranks.rank); } catch(e){}
+}
+setTimeout(syncGrade, 2600);

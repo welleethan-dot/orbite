@@ -264,3 +264,4 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .rglist li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(21,26,68,.55);text-align:left;color:var(--ion);font-size:.9rem;}
 .rglist li b{color:var(--shard);white-space:nowrap;}
 .srow small.swarn{display:block;margin-top:4px;color:#FFB13B;}
+.plgrade{font-family:var(--display);font-weight:800;color:#6FB2FF;font-size:1rem;margin-top:-6px;}
