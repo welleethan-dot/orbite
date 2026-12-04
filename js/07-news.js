@@ -8,6 +8,7 @@ const CHANGELOG = [
     "Nouveau : les grades ! Montez de Recrue à Cadet de l'espace, Pilote, Commandant de bord, puis Légende de l'espace.",
     "Chaque grade a ses objectifs, à retrouver dans votre Profil. Chaque objectif réussi rapporte des éclats, chaque promotion encore plus.",
     "Deux skins inédits ne s'obtiennent qu'en montant en grade : Commandant et Légende.",
+    "Et un soleil couronné, Régulus, attend ceux qui tiendront une série d'un an.",
   ]},
   {v:'2.8.1', date:'01/12/2026', notes:[
     "Défis entre amis : il faut maintenant un record d'au moins 50 tours pour lancer un défi.",

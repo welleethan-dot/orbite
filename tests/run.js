@@ -478,7 +478,14 @@ const TESTS = {
     const stars = await P.evaluate(() => [true, false].map(c => { start(); S.clean = c; S.laps = 7; S.meteors = []; shootingStars(); const n = S.meteors.length; mode = 'menu'; return n; }));
     check(stars.join() === '4,3', 'étoiles filantes du tour 7 : ' + stars);
     // the grade skins draw without error (ship, crowned sun)
-    await P.evaluate(() => { for (const id of ['commandant', 'legende']){ const c = document.createElement('canvas').getContext('2d'); drawProbe(c, 50, 50, [{x: 40, y: 50}, {x: 45, y: 50}, {x: 50, y: 50}], SKINS.find(k => k.id === id), 1000, 1.2); } });
+    await P.evaluate(() => { const c = document.createElement('canvas').getContext('2d'), tr = [{x: 40, y: 50}, {x: 45, y: 50}, {x: 50, y: 50}];
+      for (const id of ['commandant', 'legende', 'regulus']) drawProbe(c, 50, 50, tr, SKINS.find(k => k.id === id), 1000, 1.2);
+      drawProbe(c, 50, 50, tr, {...SKINS.find(k => k.id === 'legende'), draw: 'supernova'}, 1000, 1.2); });
+    // Régulus: unlocked by a one-year streak (best), kept; removed if added by hand without it
+    const reg = await P.evaluate(() => { streak.best = 364; saveStreak(); unlockBonus(); const a = owned.includes('regulus'); streak.best = 365; saveStreak(); unlockBonus(); return [a, owned.includes('regulus')]; });
+    check(reg.join() === 'false,true', 'Régulus mal débloqué ' + reg);
+    await P.evaluate(() => { streak.best = 12; saveStreak(); }); await P.reload(); await wait(400);
+    check(!(await ls(P, t.pre, 'v2.owned')).includes('regulus'), 'Régulus gardé sans série d’un an');
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },
   async 'boutique : achat, célébration, équipement'(){
@@ -608,7 +615,7 @@ const TESTS = {
     check((await t.page.textContent('#plBest')).startsWith('80') && (await t.page.textContent('#plRank')) === '1er', 'record ou rang faux');
     check((await t.page.textContent('#plChain')) === 'x12' && (await t.page.textContent('#plGames')) === '2', 'série ou parties fausses');
     const off = await t.page.$$eval('#plSkins canvas', l => l.map(c => c.className === 'off' ? 0 : 1).join(''));
-    check(off === '101000100', 'skins débloqués faux : ' + off);
+    check(off === '1010001000', 'skins débloqués faux : ' + off);
     check((await t.page.textContent('#plSkinCount')).includes('Glacier'), 'skin équipé absent');
     await t.page.tap('#backBtn'); await wait(300);
     check(await t.page.isVisible('#board'), 'la flèche ne ramène pas au classement');

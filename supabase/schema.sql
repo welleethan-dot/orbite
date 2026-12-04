@@ -211,7 +211,7 @@ $$;
 create or replace function public.set_skins(p_id uuid, p_skin text, p_skins text[]) returns boolean
 language plpgsql security definer set search_path = public as $$
 declare
-  v_known text[] := array['sonde','comete','glacier','nebuleuse','aurore','trounoir','mezen','commandant','legende'];   -- grades (2.9)
+  v_known text[] := array['sonde','comete','glacier','nebuleuse','aurore','trounoir','mezen','commandant','legende','regulus'];   -- grades et Régulus (2.9)
   v_skins text[];
   v_last  timestamptz;
 begin

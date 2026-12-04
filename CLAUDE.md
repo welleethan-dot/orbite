@@ -228,8 +228,13 @@ chance, prêt (mentionne l'Entraînement).
   folles dans une partie difficile — texte volontairement mystérieux).
 - Récompenses : par objectif 5 / 15 / 40 / 100 ◆ ; promotion 45 / 95 / 300 / 1 000 ◆ ; skins **Commandant** (rareté
   « Grade » : petit vaisseau bleu à bande dorée, réacteur, traînée bleu → or, `drawShip`) et **Légende** (légendaire :
-  soleil couronné de la série de 365 jours, traînée de vent solaire, `drawLegendSun`) donnés à la promotion, jamais vendus
-  (retirés si ajoutés à la main). Premiers dessins refusés par le propriétaire (trop proches de Glacier / pas assez uniques).
+  **deux propositions** dessinées, au choix du propriétaire : `drawGalaxy` = petite galaxie spirale qui tourne (par défaut,
+  traînée « poussière d'étoiles ») ou `drawSupernova` = cœur éclatant et ondes de choc colorées) donnés à la promotion,
+  jamais vendus (retirés si ajoutés à la main). Premiers dessins refusés par le propriétaire (trop proches de Glacier /
+  pas assez uniques).
+- **Régulus** (rareté Bonus, `unlockStreak: 365`) : le **soleil couronné** de la série d'un an (`drawLegendSun`), débloqué
+  quand la **meilleure** série atteint 365 jours, gardé ensuite ; progression affichée dans la boutique ; retiré s'il est
+  ajouté à la main sans cette série. Idée du propriétaire (04/12/2026) : le soleil couronné récompense la fidélité, pas un grade.
 - Écrans : section « Grade » du Profil (grade, puis en petit « Prochain grade : … · n / N », liste des objectifs en cours) ; écran `rankGoal` (objectifs réussis / promotion) après la partie ou à l'accueil.
 - **Futur** : les grades débloqueront des niveaux du mode « Niveaux » (idée du propriétaire, 03/12/2026).
 - **Parties propres** (`S.clean`, 1 partie sur 3, `CLEAN_RATE`, **jamais annoncé**) : aucun éclat n'est placé en face d'un
