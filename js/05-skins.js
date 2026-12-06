@@ -209,11 +209,29 @@ function drawProbe(c, x, y, trail, sk, now, u){
 // ---------- shop ----------
 let pendingBuy = null, previewRaf = 0;
 const fmtN = n => n.toLocaleString('fr-FR');
+// Sorting the shop (3.0): price, rarity or newest first; the equipped skin always comes first. Remembered (shopSort).
+const RARITY_ORDER = ['Défaut', 'Commun', 'Rare', 'Épique', 'Légendaire', 'Grade', 'Bonus'];
+const SKIN_ADDED = {sonde: 1.0, comete: 1.2, glacier: 1.2, nebuleuse: 1.2, aurore: 1.2, trounoir: 1.2, mezen: 1.4, commandant: 2.9, legende: 2.9, regulus: 2.9, supernova: 2.9};   // version that added it
+let shopSort = store.get('shopSort', 'price');
+function shopOrder(){
+  const idx = sk => SKINS.indexOf(sk), earned = sk => sk.id !== 'sonde' && !sk.price;   // earned, never sold
+  const by = {
+    price:  (a, b) => earned(a) - earned(b) || a.price - b.price || idx(a) - idx(b),
+    rarity: (a, b) => RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity) || a.price - b.price || idx(a) - idx(b),
+    new:    (a, b) => (SKIN_ADDED[b.id] || 0) - (SKIN_ADDED[a.id] || 0) || idx(b) - idx(a),
+  }[shopSort] || ((a, b) => idx(a) - idx(b));
+  return SKINS.slice().sort((a, b) => (b.id === equipped) - (a.id === equipped) || by(a, b));
+}
+$('shopSort').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  shopSort = b.dataset.s; store.set('shopSort', shopSort); renderShop();
+});
 function renderShop(){
   unlockBonus();
   $('wallet').textContent = fmtN(wallet);
   const box = $('skins'); box.innerHTML = '';
-  for (const sk of SKINS){
+  for (const b of document.querySelectorAll('#shopSort .chip')) b.setAttribute('aria-pressed', String(b.dataset.s === shopSort));
+  for (const sk of shopOrder()){
     const has = owned.includes(sk.id), on = equipped === sk.id;
     const t = document.createElement('div'); t.className = 'skin' + (on ? ' on' : ''); t.style.setProperty('--rar', RARITY_COL[sk.rarity]);
     let action, sub = '';

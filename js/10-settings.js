@@ -12,7 +12,7 @@ function openSettings(){
   $('vibNote').textContent = canVibrate ? 'Petites vibrations pendant la partie' : 'Non disponible sur cet appareil';
   $('setPseudo').textContent = pseudo || 'Aucun pseudo';
   $('setPseudoBtn').textContent = pseudo ? 'Changer' : 'Choisir';
-  if (pseudo) loadPlayerInfo().then(() => { if (pinfo && !$('settings').hidden) $('setPseudo').textContent = `${pseudo} · ${changesText(pinfo.changes_left).toLowerCase()}`; });
+  if (pseudo) loadPlayerInfo().then(() => { if (pinfo && !$('settings').hidden) $('setPseudo').textContent = `${pseudo} · ${pseudoShort(pinfo).toLowerCase()}`; });
   ui.show('settings');
 }
 $('setBtn').addEventListener('click', openSettings);

@@ -92,7 +92,11 @@ $$;
 -- ---------- 1. Choisir ou changer son pseudo ----------
 -- Le premier pseudo est libre ; ensuite 3 changements par mois au plus.
 -- Un ancien pseudo reste réservé à son propriétaire pendant 30 jours.
-create or replace function public.set_pseudo(p_id uuid, p_pseudo text) returns text
+-- 3.0 : un seul changement gratuit (pour toujours) ; ensuite 1 changement par mois (remise à zéro le 1er, heure de Paris)
+-- après 3 publicités regardées (p_ad). Les changements payés en pubs sont marqués (pseudo_changes.ad).
+alter table public.pseudo_changes add column if not exists ad boolean not null default false;
+drop function if exists public.set_pseudo(uuid, text);
+create or replace function public.set_pseudo(p_id uuid, p_pseudo text, p_ad boolean default false) returns text
 language plpgsql security definer set search_path = public as $$
 declare
   v_pseudo text := btrim(regexp_replace(coalesce(p_pseudo, ''), '\s+', ' ', 'g'));
@@ -100,6 +104,7 @@ declare
   v_flat   text;
   v_old    text;
   v_old_key text;
+  v_ad     boolean;
 begin
   if p_id is null then raise exception 'joueur_inconnu'; end if;
   if char_length(v_pseudo) < 3 or char_length(v_pseudo) > 16
@@ -124,22 +129,32 @@ begin
     return v_pseudo;
   end if;
   if v_old = v_pseudo then return v_pseudo; end if;            -- rien ne change
-  if (select count(*) from pseudo_changes where player_id = p_id and changed_at >= orbite_month_start()) >= 3 then
-    raise exception 'pseudo_limite';
+  if not exists (select 1 from pseudo_changes where player_id = p_id and not ad) then
+    v_ad := false;                                              -- le changement gratuit
+  elsif not coalesce(p_ad, false) then
+    raise exception 'pseudo_pub';                               -- gratuit déjà utilisé : il faut les publicités
+  elsif exists (select 1 from pseudo_changes where player_id = p_id and ad and changed_at >= orbite_month_start()) then
+    raise exception 'pseudo_limite';                            -- déjà un changement par pub ce mois-ci
+  else
+    v_ad := true;
   end if;
-  insert into pseudo_changes (player_id, old_pseudo, old_key, new_pseudo) values (p_id, v_old, v_old_key, v_pseudo);
+  insert into pseudo_changes (player_id, old_pseudo, old_key, new_pseudo, ad) values (p_id, v_old, v_old_key, v_pseudo, v_ad);
   update players set pseudo = v_pseudo, pseudo_key = v_key where id = p_id;
   return v_pseudo;
 end $$;
 
--- Infos du joueur pour le jeu : pseudo, changements restants ce mois-ci, date de remise à zéro.
+-- Infos du joueur pour le jeu (3.0) : pseudo, changement gratuit encore disponible (free), changement par publicités
+-- possible ce mois-ci (ad_ok), date de remise à zéro. changes_left reste pour les anciennes versions du jeu.
 create or replace function public.player_info(p_id uuid) returns json
 language sql stable security definer set search_path = public as $$
   select json_build_object(
-    'pseudo', p.pseudo,
-    'changes_left', greatest(0, 3 - (select count(*) from pseudo_changes c where c.player_id = p.id and c.changed_at >= orbite_month_start())),
+    'pseudo', x.pseudo, 'free', x.free, 'ad_ok', x.ad_ok,
+    'changes_left', case when x.free then 1 else 0 end,
     'next_reset', to_char(orbite_month_start() at time zone 'Europe/Paris' + interval '1 month', 'YYYY-MM-DD'))
-  from players p where p.id = p_id
+  from (select p.pseudo,
+          not exists (select 1 from pseudo_changes c where c.player_id = p.id and not c.ad) as free,
+          not exists (select 1 from pseudo_changes c where c.player_id = p.id and c.ad and c.changed_at >= orbite_month_start()) as ad_ok
+        from players p where p.id = p_id) x
 $$;
 
 -- ---------- 2. Envoyer le score d'une partie ----------
@@ -251,13 +266,13 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Le jeu (clé publique) ne peut appeler QUE ces fonctions.
-revoke all on function public.set_pseudo(uuid, text) from public;
+revoke all on function public.set_pseudo(uuid, text, boolean) from public;
 revoke all on function public.submit_score(uuid, integer, real, integer, integer, text) from public;
 revoke all on function public.get_leaderboard(text, text, uuid, integer) from public;
 revoke all on function public.player_info(uuid) from public;
 revoke all on function public.orbite_norm(text), public.orbite_max_laps(real), public.orbite_min_laps(real), public.orbite_month_start() from public;
 grant execute on function public.player_info(uuid) to anon, authenticated;
-grant execute on function public.set_pseudo(uuid, text) to anon, authenticated;
+grant execute on function public.set_pseudo(uuid, text, boolean) to anon, authenticated;
 grant execute on function public.submit_score(uuid, integer, real, integer, integer, text) to anon, authenticated;
 grant execute on function public.get_leaderboard(text, text, uuid, integer) to anon, authenticated;
 revoke all on function public.set_skins(uuid, text, text[]) from public;

@@ -29,7 +29,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - La **clé secrète / service_role** et le **mot de passe de la base** ne doivent **jamais** être demandés,
   écrits dans le code ou collés dans une conversation.
 - Les changements de base se font en donnant un script SQL au propriétaire, qui le colle dans une **nouvelle feuille**
-  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026, 2.9 (grades, `weekly_wins`, skins Régulus et Supernova) le 04/12/2026, 2.9.1 (grade public, `set_grade`) le 04/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor).
+  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026, 2.9 (grades, `weekly_wins`, skins Régulus et Supernova) le 04/12/2026, 2.9.1 (grade public, `set_grade`) le 04/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor). **3.0 (pseudo : 1 changement gratuit puis pubs) : à appliquer** (`set_pseudo` à 3 paramètres, `player_info` avec `free`/`ad_ok`) — nécessaire avant de tester le pseudo sur /beta/.
 
 ## 3. Architecture technique
 
@@ -37,7 +37,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 |---|---|
 | `index.html` | Les écrans (HTML) et le chargement des fichiers ci-dessous. Aucune dépendance externe. |
 | `css/style.css` | Tout le style. |
-| `js/01-core.js` … `js/11-game.js` | Le code, découpé par thème : bases et sauvegarde, sons, monde (astéroïdes, éclats, paliers), interface, skins et boutique, didacticiel, nouveautés et correction 2.1.1, classement en ligne, profil et partage, réglages et mode de test, boucle du jeu. **Chargés dans l'ordre du numéro et partageant les mêmes variables** (pas de modules) : un fichier peut utiliser ce qu'un fichier précédent déclare au chargement, et n'importe quoi au moment de jouer. |
+| `js/01-core.js` … `js/15-ads.js` | Le code, découpé par thème : bases et sauvegarde, sons, monde (astéroïdes, éclats, paliers), interface, skins et boutique, didacticiel, nouveautés et correction 2.1.1, classement en ligne, profil et partage, réglages et mode de test, boucle du jeu, série de jours, défis, grades, publicités (simulées). **Chargés dans l'ordre du numéro et partageant les mêmes variables** (pas de modules) : un fichier peut utiliser ce qu'un fichier précédent déclare au chargement, et n'importe quoi au moment de jouer. |
 | `tools/build.py` | Fabrique les variantes (voir ci-dessous). |
 | `tests/run.js` | Tests automatiques (voir § 6). |
 | `sw.js` | Mode hors ligne. `CACHE` est réglé automatiquement par `tools/build.py` (`orbite-VERSION`). Ne met en cache que la page de l'application (jamais `/beta/`). Ne met jamais `version.json` en cache. Les fichiers css/js portent `?v=VERSION` : une nouvelle version ne mélange jamais anciens et nouveaux fichiers. |
@@ -57,11 +57,11 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 **Sauvegarde sur l'appareil (localStorage, préfixe ci-dessus)**
 - Scellées, groupe 1 (`v2.seal`) : `v2.best`, `v2.games`, `v2.laps`, `v2.gems`, `v2.wallet`, `v2.owned`, `v2.near`.
 - Scellées, groupe 2 (`v2.seal2`) : `v2.stats` (bestChain, bestNearRun, bestGemsRun, bestTime, timeTotal, hops, bestDate, since).
-- Scellées, groupe 3 (`v2.seal3`, 2.7) : `v2.streak` (cur, best, last, played, frozen, used, buys, risk, rewarded).
+- Scellées, groupe 3 (`v2.seal3`, 2.7) : `v2.streak` (cur, best, last, played, frozen, used, buys, risk, rewarded ; depuis 3.0 `since` = jours joués depuis le dernier rattrapage, null = jamais, et `lost` = série perdue à annoncer).
 - Scellées, groupe 4 (`v2.seal4`, 2.9) : `v2.ranks` (grade, objectifs réussis, compteur « 3 parties d'affilée à 50 tours »).
 - Non scellées : `v2.skin`, `v2.pid` (identifiant secret du joueur), `v2.pseudo`, `v2.pending` (parties à envoyer),
   `settings`, `muted`, `seenVersion`, `tutoDone`, `boardSort`, `boardPeriod`, `test`, `v2.skinsSent` (skins déjà envoyés, 2.3), `trainLap` (2.5), `v2.aid` (numéro anonyme des statistiques, distinct de
-  `v2.pid`) et `v2.events` (statistiques en attente d'envoi, 200 au plus) (2.6), `v2.challenge` et `v2.challengeClaim` (défi reçu, gain à envoyer, 2.8), `v2.gradeSent` (2.9.1). `settings.stats` = partage des statistiques.
+  `v2.pid`) et `v2.events` (statistiques en attente d'envoi, 200 au plus) (2.6), `v2.challenge` et `v2.challengeClaim` (défi reçu, gain à envoyer, 2.8), `v2.gradeSent` (2.9.1), `shopSort` (tri de la boutique, 3.0). `settings.stats` = partage des statistiques.
 - **Ne jamais ajouter une clé à un groupe de sceau existant** : ça invaliderait le sceau et effacerait la
   progression de tout le monde. Créer un nouveau groupe (`v2.seal3`…).
 
@@ -77,8 +77,11 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - `submit_score` vérifie : 1 envoi / 3 s, 400 / jour / joueur, tours cohérents avec la durée (bornes calculées
   sur les vitesses normale et difficile), éclats ≤ 3 × (tours / 5) + 3, série ≤ 3 × tours + 3.
 - Pseudo : 3 à 16 caractères, filtre de grossièretés, unique (sans tenir compte des majuscules et accents),
-  3 changements par mois (remise à zéro le 1er, heure de Paris), ancien pseudo réservé 30 jours et affiché
-  « anciennement … » pendant 30 jours.
+  ancien pseudo réservé 30 jours et affiché « anciennement … » pendant 30 jours. **Depuis 3.0** (décision du propriétaire) :
+  le premier choix ne compte pas ; **un seul changement gratuit, pour toujours** ; ensuite **1 changement par mois** (remise
+  à zéro le 1er, heure de Paris) après **3 publicités** (`set_pseudo(p_id, p_pseudo, p_ad)`, `pseudo_changes.ad` ; erreurs
+  `pseudo_pub` et `pseudo_limite` ; `player_info` renvoie `free`, `ad_ok`, `next_reset`). Le serveur ne peut pas vérifier
+  que les pubs ont été vues (simulées). Les anciennes versions (2 paramètres) n'ont droit qu'au changement gratuit.
 
 **Statistiques anonymes (2.6)**
 - Le jeu appelle `track(kind, data)` (`js/08-online.js`) ; envoi par paquets de 50 via `log_events` en fin de partie, à la
@@ -182,8 +185,14 @@ chance, prêt (mentionne l'Entraînement).
   calendrier du téléphone. **Un seul jour manqué** → série « en danger » (`streak.risk`) : une **protection** est proposée
   (écran `streakRisk` à l'accueil, une fois par visite, et dans l'écran Série) ; elle remplace le jour manqué (❄).
   Sans protection, la partie suivante fait repartir la série à 1. Deux jours manqués ou plus → série à 0 (la meilleure reste).
-- **Protections** (décisions du propriétaire) : proposées **uniquement** après un jour manqué, pas de réserve ; prix 50 ◆
-  **doublé à chaque protection achetée** (`FREEZE_BASE * 2^used`) ; **2 par semaine au plus**, du lundi au dimanche (`FREEZE_WEEK`).
+- **Rattrapage** (décisions du propriétaire) : proposé **uniquement** après un jour manqué, pas de réserve, par **2 publicités**
+  (`RESCUE_ADS`, 3.0) **ou** une protection en éclats : prix 50 ◆ **doublé à chaque protection achetée** (`FREEZE_BASE * 2^used`).
+  **Depuis 3.0** : un rattrapage (pubs ou éclats) n'est de nouveau possible qu'après **7 jours joués** depuis le précédent
+  (`RESCUE_GAP`, `streak.since`) ; la limite « 2 par semaine » est supprimée. Ex. : série de 15 j rattrapée, reperdue moins de
+  7 jours de jeu plus tard → perdue pour de bon.
+- **Série perdue (3.0)** : écran `streakRisk` (« Série perdue hier », soleil qui vacille puis s'éteint ; après un rattrapage il
+  se rallume) ; si la série est perdue pour de bon (2 jours manqués ou plus, ou rattrapage pas encore disponible) : écran
+  `streakLost` une seule fois à l'accueil (soleil qui s'éteint, raison, meilleure série). Animation : `sunOut`, `drawSunOut`.
 - **Soleil** (`sunLook`) : 1-2 j petit orange pâle · 3 j jaune · 7 j doré avec rayons · de 14 à 30 j grandit très
   légèrement chaque jour jusqu'à sa taille maximale, blanc-or, le plus lumineux · **60 j bleu** · **150 j blanc-violet**
   éclatant · **365 j couronne** (paliers décidés par le propriétaire). Éteint et gris tant que la partie du jour n'est pas faite.
@@ -248,6 +257,16 @@ chance, prêt (mentionne l'Entraînement).
   **Seul indice** (demande du propriétaire, comme pour la partie difficile) : au tour 7, **4 étoiles filantes** au lieu de 3
   (invisible avec « Réduire les effets lumineux », comme les autres étoiles filantes ; les Réglages préviennent sous l'option :
   « ⚠ Certains indices visuels disparaissent : quelques objectifs peuvent devenir plus difficiles à comprendre. »).
+
+**Publicités (3.0, `js/15-ads.js`)** : **simulées** (décision du propriétaire en attendant le modèle économique et
+l'application native) : écran `ad` « Publicité · 1 / 3 », compte à rebours de 5 s (`AD_TIME`, ne compte que si l'écran est
+visible), « Abandonner » = rien n'est gagné. `watchAds(n, why, done)` : seul `showOne()` sera remplacé par une vraie régie
+(AdMob dans l'application native ; prévoir l'accord RGPD). Statistique : `view` `{s: 'pub', why, n, seen, ok}`.
+Utilisées pour : changement de pseudo (3 pubs), rattrapage de série (2 pubs).
+
+**Tri de la boutique (3.0)** : 3 boutons Prix · Rareté · Nouveaux (`shopSort`, mémorisé), le skin équipé toujours en premier.
+Prix : croissant, skins gagnés (grade, Bonus) à la fin ; Rareté : Défaut → Commun → Rare → Épique → Légendaire → Grade →
+Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouveau skin).
 
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
