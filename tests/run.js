@@ -50,7 +50,7 @@ function fakeSupabase(){
     if (fn === 'set_pseudo'){
       if (/connard/i.test(a.p_pseudo)) return ko('pseudo_interdit');
       if (Object.entries(db.players).some(([k, v]) => k !== a.p_id && v.toLowerCase() === a.p_pseudo.toLowerCase())) return ko('pseudo_pris');
-      const ch = db.changes[a.p_id] = db.changes[a.p_id] || {free: false, ad: false};   // 3.0: 1 free change, then 1 a month for ads
+      const ch = db.changes[a.p_id] = db.changes[a.p_id] || {free: false, ad: false};   // 2.9.6: 1 free change, then 1 a month for ads
       if (db.players[a.p_id] && db.players[a.p_id] !== a.p_pseudo){
         if (!ch.free) ch.free = true;
         else if (!a.p_ad) return ko('pseudo_pub');
@@ -362,7 +362,7 @@ const TESTS = {
     await t.page.tap('#srBuy'); await wait(1300);           // the sun lights up again, then home
     s = await st(); check(await t.page.isVisible('#menu') && s.cur === 3 && !s.risk && s.frozen.length === 1 && s.used === 1 && s.w === 455, 'protection non appliquée ' + JSON.stringify(s));
     await run(10, true); s = await st(); check(s.cur === 4, 'série non continuée après la protection');
-    // 3.0: another rescue needs 7 days played since the last one: lost at once, with the message and the sun going out
+    // 2.9.6: another rescue needs 7 days played since the last one: lost at once, with the message and the sun going out
     await t.page.tap('#homeFromOver'); await risk(6);
     check(await t.page.isVisible('#streakLost') && (await t.page.textContent('#slTitle')).includes('4 jours') && (await t.page.textContent('#slNote')).includes('moins de 7'), 'série perdue (rattrapage trop récent) : pas de message');
     s = await st(); check(s.cur === 0 && !s.risk && !s.lost, 'série perdue mal enregistrée ' + JSON.stringify(s));
@@ -492,7 +492,7 @@ const TESTS = {
     const c10 = await P.evaluate(() => { start(); const o = {a: 0, lane: 0}; const near = n => { for (let i = 0; i < n; i++){ S.ct += 1; nearMiss(o); } S.ct += 5; };
       near(11); const a = !!S.chain10; near(10); near(1); return [a, !!S.chain10]; });
     check(!c10[0] && c10[1], 'série « exactement x10 » mal comptée ' + c10);
-    // 3.0: an event (respite, inversion alert) pauses the chain clock; normal play does not
+    // 2.9.6: an event (respite, inversion alert) pauses the chain clock; normal play does not
     const pause = await P.evaluate(() => { start(); const o = {a: 0, lane: 0}; const run = secs => { for (let i = 0; i < secs*120; i++){ S.rocks = []; update(1/120); } };
       nearMiss(o); calmSky(2); run(2.6); nearMiss(o); const a = S.nearChain;
       flipWarn(1.6); run(1.6 + .4); nearMiss(o); const b = S.nearChain;
@@ -529,7 +529,7 @@ const TESTS = {
     check((await ls(t.page, t.pre, 'v2.owned')).includes('comete'), 'skin perdu après relance (sceau ?)');
     await t.page.tap('#shopBtn'); await t.page.tap('[data-equip=sonde]');
     check((await ls(t.page, t.pre, 'v2.skin')) === 'sonde', 'équipement non pris en compte');
-    // 3.0: sorting (the equipped skin first), remembered
+    // 2.9.6: sorting (the equipped skin first), remembered
     const order = () => t.page.$$eval('#skins canvas', l => l.map(c => c.dataset.skin).join());
     check((await order()) === 'sonde,comete,glacier,nebuleuse,aurore,trounoir,supernova,mezen,commandant,legende,regulus', 'tri par prix faux : ' + await order());
     await t.page.tap('#shopSort [data-s=rarity]');
@@ -629,7 +629,7 @@ const TESTS = {
     check((await t.page.textContent('#pseudoErr')).includes('pas autorisé'), 'pseudo grossier accepté');
     await t.page.fill('#pseudoInput', 'Testeur_1'); await t.page.tap('#pseudoOk'); await wait(1200);
     check((await t.page.textContent('#overRank')).includes('1er'), 'rang absent en fin de partie');
-    // 3.0: one free change, then 3 ads, once a month
+    // 2.9.6: one free change, then 3 ads, once a month
     const P = t.page;
     await P.evaluate(() => { AD_TIME = .2; openPseudo('over'); }); await wait(100);
     check((await P.textContent('#pseudoInfo')).includes('1 changement de pseudo gratuit'), 'changement gratuit non annoncé : ' + await P.textContent('#pseudoInfo'));

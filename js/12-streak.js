@@ -4,7 +4,7 @@
 // ---------- rules ----------
 // A day counts once the player has finished one real run (not training, not the tutorial) of STREAK_MIN laps or more,
 // by the phone's own calendar. Exactly one missed day puts the streak at risk: until the next run, the player can bring
-// it back by watching 2 ads or buying a protection (each one bought doubles the price of the next). 3.0: one rescue (ads
+// it back by watching 2 ads or buying a protection (each one bought doubles the price of the next). 2.9.6: one rescue (ads
 // or crystals) needs RESCUE_GAP days played since the previous one (streak.since; null = never rescued). Two missed days
 // or more, one missed day without a rescue available, or a run played without rescuing: the streak is lost
 // (streak.lost: shown once on the home screen, the sun goes out).
@@ -68,7 +68,7 @@ function buyFreeze(){
   saveStreak(); streakBadge(); sfx.piggy(); buzz(15); track('buy', {item: 'protection', price});
   return true;
 }
-// 2 ads instead of crystals (3.0). then(true) once the streak is back.
+// 2 ads instead of crystals (2.9.6). then(true) once the streak is back.
 function adsRescue(then){
   streakCheck(); if (!streak.risk) return then(false);
   watchAds(RESCUE_ADS, 'serie', ok => {
@@ -83,7 +83,7 @@ function streakPlay(){
   streakCheck();
   if (playedToday()) return null;
   if (streak.risk){ streak.cur = 0; streak.risk = false; }          // not rescued: it starts again
-  if (streak.since != null) streak.since++;                          // days played since the last rescue (3.0)
+  if (streak.since != null) streak.since++;                          // days played since the last rescue (2.9.6)
   const before = streak.cur, bestBefore = streak.best;
   streak.cur++; streak.last = dayKey(); streak.played.push(streak.last);
   streak.best = Math.max(streak.best, streak.cur);

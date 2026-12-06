@@ -75,7 +75,7 @@ async function showOverRank(){
 let pseudoBack = 'menu', pinfo = null, pseudoConfirm = false;   // pinfo: {pseudo, free, ad_ok, next_reset}
 const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const fmtReset = iso => { const [y, m, d] = iso.split('-').map(Number); return (d === 1 ? '1er' : d) + ' ' + MONTHS[m - 1]; };
-// 3.0: one free change, for good; after that, one change a month for 3 ads (checked on the server).
+// 2.9.6: one free change, for good; after that, one change a month for 3 ads (checked on the server).
 const pFree = i => !!i && (i.free ?? i.changes_left > 0), pAd = i => !!i && !pFree(i) && !!i.ad_ok;
 const pseudoShort = i => !i ? '' : pFree(i) ? '1 changement gratuit' : pAd(i) ? 'Changement suivant : 3 pubs' : `Prochain changement le ${fmtReset(i.next_reset)}`;
 const pseudoLong = i => !i ? '' : pFree(i) ? 'Il vous reste 1 changement de pseudo gratuit.'

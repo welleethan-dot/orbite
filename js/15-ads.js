@@ -1,4 +1,4 @@
-// Orbite · Publicités (3.0) — SIMULÉES pour l'instant
+// Orbite · Publicités (2.9.6) — SIMULÉES pour l'instant
 // Fichiers chargés dans l'ordre de leur numéro ; ils partagent les mêmes variables.
 
 // ---------- rules ----------

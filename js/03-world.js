@@ -176,7 +176,7 @@ function shootingStars(){
 const NEAR_GAP = 5, NEAR_TIME = .12;   // edge-to-edge gap (x unit) / last-moment dodge (seconds before impact)
 function nearMiss(o){
   S.near = (S.near || 0) + 1;
-  const ct = S.ct;                                 // chain clock: paused during events (3.0)
+  const ct = S.ct;                                 // chain clock: paused during events (2.9.6)
   if (ct - (S.lastNear ?? -9) >= 2.5 && S.nearChain === 10) S.chain10 = true;   // a chain that stopped at exactly x10 (2.9)
   S.nearChain = ct - (S.lastNear ?? -9) < 2.5 ? (S.nearChain || 0) + 1 : 1; S.lastNear = ct;
   S.bestChain = Math.max(S.bestChain || 0, S.nearChain);

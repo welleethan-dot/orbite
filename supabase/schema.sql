@@ -92,7 +92,7 @@ $$;
 -- ---------- 1. Choisir ou changer son pseudo ----------
 -- Le premier pseudo est libre ; ensuite 3 changements par mois au plus.
 -- Un ancien pseudo reste réservé à son propriétaire pendant 30 jours.
--- 3.0 : un seul changement gratuit (pour toujours) ; ensuite 1 changement par mois (remise à zéro le 1er, heure de Paris)
+-- 2.9.6 : un seul changement gratuit (pour toujours) ; ensuite 1 changement par mois (remise à zéro le 1er, heure de Paris)
 -- après 3 publicités regardées (p_ad). Les changements payés en pubs sont marqués (pseudo_changes.ad).
 alter table public.pseudo_changes add column if not exists ad boolean not null default false;
 drop function if exists public.set_pseudo(uuid, text);
@@ -143,7 +143,7 @@ begin
   return v_pseudo;
 end $$;
 
--- Infos du joueur pour le jeu (3.0) : pseudo, changement gratuit encore disponible (free), changement par publicités
+-- Infos du joueur pour le jeu (2.9.6) : pseudo, changement gratuit encore disponible (free), changement par publicités
 -- possible ce mois-ci (ad_ok), date de remise à zéro. changes_left reste pour les anciennes versions du jeu.
 create or replace function public.player_info(p_id uuid) returns json
 language sql stable security definer set search_path = public as $$

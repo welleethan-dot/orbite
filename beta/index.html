@@ -319,7 +319,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
   <div class="card">
     <button class="icon gear" id="setBtn" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button class="streakbtn off" id="streakBtn" aria-label="Série"><canvas id="streakSun" aria-hidden="true"></canvas><b id="streakNum">0</b></button>
-    <div class="eyebrow">Version de test · 2.9.1</div>
+    <div class="eyebrow">Version de test · 2.9.6</div>
     <h1 id="title">ORBITE</h1>
     <p>Touchez l'écran pour changer d'orbite.</p>
     <button class="cta" id="play">JOUER</button>
@@ -1089,7 +1089,7 @@ function shootingStars(){
 const NEAR_GAP = 5, NEAR_TIME = .12;   // edge-to-edge gap (x unit) / last-moment dodge (seconds before impact)
 function nearMiss(o){
   S.near = (S.near || 0) + 1;
-  const ct = S.ct;                                 // chain clock: paused during events (3.0)
+  const ct = S.ct;                                 // chain clock: paused during events (2.9.6)
   if (ct - (S.lastNear ?? -9) >= 2.5 && S.nearChain === 10) S.chain10 = true;   // a chain that stopped at exactly x10 (2.9)
   S.nearChain = ct - (S.lastNear ?? -9) < 2.5 ? (S.nearChain || 0) + 1 : 1; S.lastNear = ct;
   S.bestChain = Math.max(S.bestChain || 0, S.nearChain);
@@ -1424,7 +1424,7 @@ function drawProbe(c, x, y, trail, sk, now, u){
 // ---------- shop ----------
 let pendingBuy = null, previewRaf = 0;
 const fmtN = n => n.toLocaleString('fr-FR');
-// Sorting the shop (3.0): price, rarity or newest first; the equipped skin always comes first. Remembered (shopSort).
+// Sorting the shop (2.9.6): price, rarity or newest first; the equipped skin always comes first. Remembered (shopSort).
 const RARITY_ORDER = ['Défaut', 'Commun', 'Rare', 'Épique', 'Légendaire', 'Grade', 'Bonus'];
 const SKIN_ADDED = {sonde: 1.0, comete: 1.2, glacier: 1.2, nebuleuse: 1.2, aurore: 1.2, trounoir: 1.2, mezen: 1.4, commandant: 2.9, legende: 2.9, regulus: 2.9, supernova: 2.9};   // version that added it
 let shopSort = store.get('shopSort', 'price');
@@ -1653,6 +1653,14 @@ $('tutoAgain').addEventListener('click', () => startTutorial('howto'));
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'2.9.6', date:'06/12/2026', notes:[
+    "Les annonces de palier, d'inversion et de nouveau record n'interrompent plus votre série de frôlements.",
+    "Boutique : triez les skins par prix, par rareté ou par nouveauté.",
+    "Série de jours : si vous avez manqué hier, rallumez votre soleil en regardant 2 publicités ou avec des éclats, une fois tous les 7 jours de série.",
+    "Quand une série s'éteint, le jeu vous le dit à votre retour.",
+    "Pseudo : un changement gratuit, puis un changement par mois en regardant 3 publicités.",
+    "Grade Pilote : la série de frôlements passe à x25 et les éclats en une partie à 30.",
+  ]},
   {v:'2.9.1', date:'04/12/2026', notes:[
     "Le skin Glacier change d'apparence : cœur doré, halo bleu profond et étincelles.",
     "La Galaxie tourne maintenant bien sur elle-même pendant la partie.",
@@ -1933,7 +1941,7 @@ async function showOverRank(){
 let pseudoBack = 'menu', pinfo = null, pseudoConfirm = false;   // pinfo: {pseudo, free, ad_ok, next_reset}
 const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const fmtReset = iso => { const [y, m, d] = iso.split('-').map(Number); return (d === 1 ? '1er' : d) + ' ' + MONTHS[m - 1]; };
-// 3.0: one free change, for good; after that, one change a month for 3 ads (checked on the server).
+// 2.9.6: one free change, for good; after that, one change a month for 3 ads (checked on the server).
 const pFree = i => !!i && (i.free ?? i.changes_left > 0), pAd = i => !!i && !pFree(i) && !!i.ad_ok;
 const pseudoShort = i => !i ? '' : pFree(i) ? '1 changement gratuit' : pAd(i) ? 'Changement suivant : 3 pubs' : `Prochain changement le ${fmtReset(i.next_reset)}`;
 const pseudoLong = i => !i ? '' : pFree(i) ? 'Il vous reste 1 changement de pseudo gratuit.'
@@ -2555,7 +2563,7 @@ function pos(a = S.a, r = S.r){ return {x: cx + Math.cos(a)*r, y: cy + Math.sin(
 function update(dt){
   if (mode === 'play'){
     S.t += dt; S.campT += dt; if (S.shield > 0) S.shield -= dt;   // second chance: a moment without collisions
-    if (!(S.calm > 0) && !(S.revWarn > 0)) S.ct += dt;   // 3.0: the near-miss chain clock stops during events (respite, inversion alert)
+    if (!(S.calm > 0) && !(S.revWarn > 0)) S.ct += dt;   // 2.9.6: the near-miss chain clock stops during events (respite, inversion alert)
     S.omega = S.tuto ? 1.3 : omegaAt(S.t);           // the tutorial runs slowly
     if (!S.tuto){ const ct = fmtTime(S.t); if (ct !== S.clockShown){ S.clockShown = ct; $('clock').textContent = ct; } }
     const da = S.omega*dt; S.a += S.dir*da; S.lapAcc += da;
@@ -2846,7 +2854,7 @@ try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(()=>{}); 
 // ---------- rules ----------
 // A day counts once the player has finished one real run (not training, not the tutorial) of STREAK_MIN laps or more,
 // by the phone's own calendar. Exactly one missed day puts the streak at risk: until the next run, the player can bring
-// it back by watching 2 ads or buying a protection (each one bought doubles the price of the next). 3.0: one rescue (ads
+// it back by watching 2 ads or buying a protection (each one bought doubles the price of the next). 2.9.6: one rescue (ads
 // or crystals) needs RESCUE_GAP days played since the previous one (streak.since; null = never rescued). Two missed days
 // or more, one missed day without a rescue available, or a run played without rescuing: the streak is lost
 // (streak.lost: shown once on the home screen, the sun goes out).
@@ -2910,7 +2918,7 @@ function buyFreeze(){
   saveStreak(); streakBadge(); sfx.piggy(); buzz(15); track('buy', {item: 'protection', price});
   return true;
 }
-// 2 ads instead of crystals (3.0). then(true) once the streak is back.
+// 2 ads instead of crystals (2.9.6). then(true) once the streak is back.
 function adsRescue(then){
   streakCheck(); if (!streak.risk) return then(false);
   watchAds(RESCUE_ADS, 'serie', ok => {
@@ -2925,7 +2933,7 @@ function streakPlay(){
   streakCheck();
   if (playedToday()) return null;
   if (streak.risk){ streak.cur = 0; streak.risk = false; }          // not rescued: it starts again
-  if (streak.since != null) streak.since++;                          // days played since the last rescue (3.0)
+  if (streak.since != null) streak.since++;                          // days played since the last rescue (2.9.6)
   const before = streak.cur, bestBefore = streak.best;
   streak.cur++; streak.last = dayKey(); streak.played.push(streak.last);
   streak.best = Math.max(streak.best, streak.cur);
@@ -3454,7 +3462,7 @@ async function syncGrade(){
 setTimeout(syncGrade, 2600);
 </script>
 <script>
-// Orbite · Publicités (3.0) — SIMULÉES pour l'instant
+// Orbite · Publicités (2.9.6) — SIMULÉES pour l'instant
 // Fichiers chargés dans l'ordre de leur numéro ; ils partagent les mêmes variables.
 
 // ---------- rules ----------

@@ -209,7 +209,7 @@ function drawProbe(c, x, y, trail, sk, now, u){
 // ---------- shop ----------
 let pendingBuy = null, previewRaf = 0;
 const fmtN = n => n.toLocaleString('fr-FR');
-// Sorting the shop (3.0): price, rarity or newest first; the equipped skin always comes first. Remembered (shopSort).
+// Sorting the shop (2.9.6): price, rarity or newest first; the equipped skin always comes first. Remembered (shopSort).
 const RARITY_ORDER = ['Défaut', 'Commun', 'Rare', 'Épique', 'Légendaire', 'Grade', 'Bonus'];
 const SKIN_ADDED = {sonde: 1.0, comete: 1.2, glacier: 1.2, nebuleuse: 1.2, aurore: 1.2, trounoir: 1.2, mezen: 1.4, commandant: 2.9, legende: 2.9, regulus: 2.9, supernova: 2.9};   // version that added it
 let shopSort = store.get('shopSort', 'price');
