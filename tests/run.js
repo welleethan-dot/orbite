@@ -40,7 +40,7 @@ function serve(){
 
 // ---------- serveur Supabase simulé ----------
 function fakeSupabase(){
-  const db = {players: {}, scores: [], skins: {}, grades: {}, events: [], challenges: {}, runs: {}, offline: false, calls: []};
+  const db = {players: {}, changes: {}, scores: [], skins: {}, grades: {}, events: [], challenges: {}, runs: {}, offline: false, calls: []};
   db.handler = async route => {
     if (db.offline) return route.abort('internetdisconnected');
     const fn = route.request().url().split('/rpc/')[1], a = JSON.parse(route.request().postData() || '{}');
@@ -50,9 +50,16 @@ function fakeSupabase(){
     if (fn === 'set_pseudo'){
       if (/connard/i.test(a.p_pseudo)) return ko('pseudo_interdit');
       if (Object.entries(db.players).some(([k, v]) => k !== a.p_id && v.toLowerCase() === a.p_pseudo.toLowerCase())) return ko('pseudo_pris');
+      const ch = db.changes[a.p_id] = db.changes[a.p_id] || {free: false, ad: false};   // 2.9.6: 1 free change, then 1 a month for ads
+      if (db.players[a.p_id] && db.players[a.p_id] !== a.p_pseudo){
+        if (!ch.free) ch.free = true;
+        else if (!a.p_ad) return ko('pseudo_pub');
+        else if (ch.ad) return ko('pseudo_limite');
+        else ch.ad = true;
+      }
       db.players[a.p_id] = a.p_pseudo; return ok(a.p_pseudo);
     }
-    if (fn === 'player_info') return ok(db.players[a.p_id] ? {pseudo: db.players[a.p_id], changes_left: 3, next_reset: '2026-12-01'} : null);
+    if (fn === 'player_info'){ const ch = db.changes[a.p_id] || {}; return ok(db.players[a.p_id] ? {pseudo: db.players[a.p_id], free: !ch.free, ad_ok: !ch.ad, changes_left: ch.free ? 0 : 1, next_reset: '2027-01-01'} : null); }
     if (fn === 'log_events'){ for (const e of a.p_events) db.events.push({...e, aid: a.p_aid, platform: a.p_platform, version: a.p_version}); return ok(a.p_events.length); }
     if (fn === 'create_challenge'){
       const mine = db.scores.filter(s => s.p_id === a.p_id).map(s => s.p_laps);
@@ -352,28 +359,43 @@ const TESTS = {
     await risk(4);
     check(await t.page.isVisible('#streakRisk') && (await t.page.textContent('#srTitle')).includes('3 jours'), 'série en danger non proposée');
     check((await t.page.textContent('#srBuy')).includes('50'), 'prix de la 1re protection faux');
-    await t.page.tap('#srBuy'); await wait(150);
+    await t.page.tap('#srBuy'); await wait(1300);           // the sun lights up again, then home
     s = await st(); check(await t.page.isVisible('#menu') && s.cur === 3 && !s.risk && s.frozen.length === 1 && s.used === 1 && s.w === 455, 'protection non appliquée ' + JSON.stringify(s));
     await run(10, true); s = await st(); check(s.cur === 4, 'série non continuée après la protection');
-    // the next one costs double; the screen Série offers it too
-    await t.page.tap('#homeFromOver'); await risk(6); await t.page.tap('#srNo'); await wait(100);
-    await t.page.tap('#streakBtn'); await wait(150);
-    check(await t.page.isVisible('#stFreeze') && (await t.page.textContent('#stBuy')).includes('100'), 'prix doublé absent de l’écran Série');
-    // limit: 2 per week
-    await t.page.evaluate(() => { streak.buys = [dayKey(), dayKey()]; saveStreak(); }); await t.page.tap('#backBtn'); await t.page.tap('#streakBtn'); await wait(100);
-    check(await t.page.isDisabled('#stBuy') && (await t.page.textContent('#stBuy')).includes('2 protections'), 'limite de 2 par semaine absente');
-    // not protected: the next run starts the streak again
-    await t.page.tap('#backBtn'); await run(10, true); s = await st();
-    check(s.cur === 1 && s.best === 4 && !s.risk, 'série non repartie de zéro sans protection ' + JSON.stringify(s));
-    // two missed days: no offer, the streak is gone
-    await t.page.tap('#homeFromOver'); await risk(9);
-    s = await st(); check(s.cur === 0 && await t.page.isHidden('#streakRisk'), 'deux jours manqués : série pas perdue ' + JSON.stringify(s));
-    await t.page.evaluate(() => { dayShift = 10; });
+    // 2.9.6: another rescue needs 7 days played since the last one: lost at once, with the message and the sun going out
+    await t.page.tap('#homeFromOver'); await risk(6);
+    check(await t.page.isVisible('#streakLost') && (await t.page.textContent('#slTitle')).includes('4 jours') && (await t.page.textContent('#slNote')).includes('moins de 7'), 'série perdue (rattrapage trop récent) : pas de message');
+    s = await st(); check(s.cur === 0 && !s.risk && !s.lost, 'série perdue mal enregistrée ' + JSON.stringify(s));
+    await t.page.tap('#slOk'); await wait(100); check(await t.page.isVisible('#menu'), 'COMPRIS ne ramène pas à l’accueil');
+    await risk(6); check(await t.page.isHidden('#streakLost'), 'message de série perdue affiché deux fois');
+    for (const d of [6, 7, 8, 9, 10, 11]){ await t.page.evaluate(x => { dayShift = x; }, d); await run(10, true); }
+    await t.page.tap('#homeFromOver'); await risk(13);
+    check(await t.page.isVisible('#streakRisk') && (await t.page.textContent('#srTitle')).includes('6 jours') && await t.page.isVisible('#srAds'), 'rattrapage non proposé après 7 jours de série');
+    check((await t.page.textContent('#srBuy')).includes('100'), 'prix doublé absent');
+    // ads: giving up changes nothing; watching both brings the streak back (from the Série screen too)
+    await t.page.evaluate(() => { AD_TIME = .3; });
+    await t.page.tap('#srAds'); await wait(100);
+    check(await t.page.isVisible('#ad') && (await t.page.textContent('#adNum')) === '1 / 2', 'pas d’écran de publicité');
+    await t.page.tap('#adQuit'); await wait(100);
+    s = await st(); check(await t.page.isVisible('#streakRisk') && s.risk, 'publicité abandonnée : série rallumée quand même');
+    await t.page.tap('#srNo'); await t.page.tap('#streakBtn'); await wait(150);
+    check(await t.page.isVisible('#stFreeze') && await t.page.isVisible('#stAds') && (await t.page.textContent('#stBuy')).includes('100'), 'écran Série : rattrapage absent');
+    await t.page.tap('#stAds'); await t.page.waitForSelector('#streak:not([hidden])', {timeout: 5000}); await wait(100);
+    s = await st(); check(s.cur === 6 && !s.risk && s.since === 0 && s.used === 1 && s.frozen.length === 2 && s.w === 455 && await t.page.isHidden('#stFreeze'), 'rattrapage par publicités raté ' + JSON.stringify(s));
+    // not rescued: the next run starts the streak again
+    await t.page.tap('#backBtn'); await t.page.evaluate(() => { streak.since = 7; saveStreak(); }); await risk(14); await t.page.tap('#srNo');
+    await run(10, true); s = await st();
+    check(s.cur === 1 && s.best === 6 && !s.risk, 'série non repartie de zéro sans rattrapage ' + JSON.stringify(s));
+    // two missed days: no offer, the streak is gone (message once)
+    await t.page.tap('#homeFromOver'); await risk(17);
+    s = await st(); check(s.cur === 0 && await t.page.isHidden('#streakRisk') && await t.page.isVisible('#streakLost') && (await t.page.textContent('#slNote')).includes('plusieurs jours'), 'deux jours manqués : série pas perdue ' + JSON.stringify(s));
+    await t.page.tap('#slOk');
+    await t.page.evaluate(() => { dayShift = 18; });
     await t.page.tap('#trainBtn'); await t.page.tap('#trainList button:nth-child(1)'); await wait(300);
     await t.page.evaluate(() => { const S = __t.S, o = makeRock(S.lane, S.a + .05); o.born = -9; S.rocks.push(o); });
     await t.page.waitForSelector('#over:not([hidden]), #streakWin:not([hidden])'); check(await t.page.isHidden('#streakWin'), 'l’entraînement allume le soleil');
     await t.page.tap('#homeFromOver');
-    for (const d of [10, 11, 12]){ await t.page.evaluate(x => { dayShift = x; }, d); await run(10, true); }
+    for (const d of [18, 19, 20]){ await t.page.evaluate(x => { dayShift = x; }, d); await run(10, true); }
     s = await st(); check(s.cur === 3 && s.w === 455, 'récompense des 3 jours payée deux fois ' + JSON.stringify(s));
     await t.page.evaluate(pre => { const v = JSON.parse(localStorage.getItem(pre + 'v2.streak')); v.cur = 400; localStorage.setItem(pre + 'v2.streak', JSON.stringify(v)); }, t.pre);
     await t.page.reload(); await wait(300);
@@ -467,9 +489,15 @@ const TESTS = {
     await P.reload(); await wait(400);
     check(!(await ls(P, t.pre, 'v2.owned')).includes('commandant'), 'skin de grade obtenu sans promotion');
     // exactly x10: a chain that stops at 10 counts, one that goes on to 11 does not
-    const c10 = await P.evaluate(() => { start(); const o = {a: 0, lane: 0}; const near = n => { for (let i = 0; i < n; i++){ S.t += 1; nearMiss(o); } S.t += 5; };
+    const c10 = await P.evaluate(() => { start(); const o = {a: 0, lane: 0}; const near = n => { for (let i = 0; i < n; i++){ S.ct += 1; nearMiss(o); } S.ct += 5; };
       near(11); const a = !!S.chain10; near(10); near(1); return [a, !!S.chain10]; });
     check(!c10[0] && c10[1], 'série « exactement x10 » mal comptée ' + c10);
+    // 2.9.6: an event (respite, inversion alert) pauses the chain clock; normal play does not
+    const pause = await P.evaluate(() => { start(); const o = {a: 0, lane: 0}; const run = secs => { for (let i = 0; i < secs*120; i++){ S.rocks = []; update(1/120); } };
+      nearMiss(o); calmSky(2); run(2.6); nearMiss(o); const a = S.nearChain;
+      flipWarn(1.6); run(1.6 + .4); nearMiss(o); const b = S.nearChain;
+      run(2.7); nearMiss(o); const c = S.nearChain; mode = 'menu'; return [a, b, c]; });
+    check(pause.join() === '2,3,1', 'pause de la série de frôlements pendant les événements fausse ' + pause);
     // clean runs: a rock can never face a crystal on the other orbit (and the other way round)
     const clean = await P.evaluate(() => { start(); S.clean = true; S.gems = []; S.rocks = []; addGem(0, S.a + 2, false, .3);
       const g = S.gems[0], a = facesGem(1, g.a), b = facesGem(0, g.a), far = facesGem(1, g.a + 2);
@@ -501,6 +529,15 @@ const TESTS = {
     check((await ls(t.page, t.pre, 'v2.owned')).includes('comete'), 'skin perdu après relance (sceau ?)');
     await t.page.tap('#shopBtn'); await t.page.tap('[data-equip=sonde]');
     check((await ls(t.page, t.pre, 'v2.skin')) === 'sonde', 'équipement non pris en compte');
+    // 2.9.6: sorting (the equipped skin first), remembered
+    const order = () => t.page.$$eval('#skins canvas', l => l.map(c => c.dataset.skin).join());
+    check((await order()) === 'sonde,comete,glacier,nebuleuse,aurore,trounoir,supernova,mezen,commandant,legende,regulus', 'tri par prix faux : ' + await order());
+    await t.page.tap('#shopSort [data-s=rarity]');
+    check((await order()) === 'sonde,comete,glacier,nebuleuse,aurore,legende,trounoir,supernova,commandant,mezen,regulus', 'tri par rareté faux : ' + await order());
+    await t.page.tap('#shopSort [data-s=new]'); await t.page.tap('[data-equip=comete]');
+    check((await order()).startsWith('comete,regulus,legende,commandant,supernova,mezen'), 'tri « Nouveaux » faux : ' + await order());
+    await t.page.reload(); await wait(300); await t.page.tap('#shopBtn');
+    check((await t.page.getAttribute('#shopSort [data-s=new]', 'aria-pressed')) === 'true', 'tri non mémorisé');
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },
   async 'flèche retour sur chaque écran (fixe au défilement)'(){
@@ -592,6 +629,29 @@ const TESTS = {
     check((await t.page.textContent('#pseudoErr')).includes('pas autorisé'), 'pseudo grossier accepté');
     await t.page.fill('#pseudoInput', 'Testeur_1'); await t.page.tap('#pseudoOk'); await wait(1200);
     check((await t.page.textContent('#overRank')).includes('1er'), 'rang absent en fin de partie');
+    // 2.9.6: one free change, then 3 ads, once a month
+    const P = t.page;
+    await P.evaluate(() => { AD_TIME = .2; openPseudo('over'); }); await wait(100);
+    check((await P.textContent('#pseudoInfo')).includes('1 changement de pseudo gratuit'), 'changement gratuit non annoncé : ' + await P.textContent('#pseudoInfo'));
+    await P.fill('#pseudoInput', 'Testeur_2'); await P.tap('#pseudoOk'); await wait(100);
+    check((await P.textContent('#pseudoOk')) === 'CONFIRMER' && (await P.textContent('#pseudoInfo')).includes('seul changement gratuit'), 'pas de confirmation du changement gratuit');
+    await P.tap('#pseudoOk'); await wait(600);
+    check(t.db.players[Object.keys(t.db.players)[0]] === 'Testeur_2', 'changement gratuit refusé');
+    await P.evaluate(() => openPseudo('over')); await wait(100);
+    check((await P.textContent('#pseudoInfo')).includes('3 publicités'), 'publicités non annoncées : ' + await P.textContent('#pseudoInfo'));
+    await P.fill('#pseudoInput', 'Testeur_3'); await P.tap('#pseudoOk'); await wait(100);
+    check((await P.textContent('#pseudoOk')) === 'REGARDER 3 PUBS', 'bouton des publicités absent');
+    await P.tap('#pseudoOk'); await wait(100); check(await P.isVisible('#ad') && (await P.textContent('#adNum')) === '1 / 3', 'pas de publicité');
+    await P.tap('#adQuit'); await wait(200);
+    check(await P.isVisible('#pseudoBox') && t.db.players[Object.keys(t.db.players)[0]] === 'Testeur_2', 'publicité abandonnée : pseudo changé quand même');
+    await P.tap('#pseudoOk'); await wait(100); await P.tap('#pseudoOk');
+    await P.waitForSelector('#over:not([hidden])', {timeout: 5000}); await wait(300);
+    check(t.db.players[Object.keys(t.db.players)[0]] === 'Testeur_3', 'changement après 3 publicités refusé');
+    await P.evaluate(() => openPseudo('over')); await wait(100);
+    check((await P.textContent('#pseudoInfo')).includes('Prochain changement possible le 1er janvier'), 'date du prochain changement absente : ' + await P.textContent('#pseudoInfo'));
+    await P.fill('#pseudoInput', 'Testeur_4'); await P.tap('#pseudoOk'); await wait(100);
+    check((await P.textContent('#pseudoErr')).includes('déjà changé de pseudo ce mois-ci'), 'deuxième changement du mois accepté');
+    await P.tap('#pseudoLater'); await wait(100);
     t.db.offline = true;
     await playUntilOver(t.page, () => { __t.S.laps = 3; }); await wait(800);
     check((await ls(t.page, t.pre, 'v2.pending')).length === 1, 'partie hors connexion non gardée');

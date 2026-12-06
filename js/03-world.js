@@ -45,7 +45,7 @@ function rockShape(){ const n = 7 + (Math.random()*4|0); return Array.from({leng
 let mode = 'menu';
 let S;
 function fresh(){
-  return { t:0, a:-Math.PI/2, lane:1, r:lanes[1], omega:1.5, score:0, shards:0, laps:0, lapAcc:0, campT:0, dir:1, revWarn:0, meteors:[], hard:false, storm:false, omegaMax:3.25, clockShown:'',
+  return { t:0, ct:0, a:-Math.PI/2, lane:1, r:lanes[1], omega:1.5, score:0, shards:0, laps:0, lapAcc:0, campT:0, dir:1, revWarn:0, meteors:[], hard:false, storm:false, omegaMax:3.25, clockShown:'',
     rocks:[], gems:[], parts:[], trail:[], spawnT:1.2, gemDue:0, gemTry:0, gemWait:0, gemCount:0, shake:0, pulse:0, popups:[], dead:false, deadT:0 };
 }
 S = fresh();
@@ -176,8 +176,9 @@ function shootingStars(){
 const NEAR_GAP = 5, NEAR_TIME = .12;   // edge-to-edge gap (x unit) / last-moment dodge (seconds before impact)
 function nearMiss(o){
   S.near = (S.near || 0) + 1;
-  if (S.t - (S.lastNear ?? -9) >= 2.5 && S.nearChain === 10) S.chain10 = true;   // a chain that stopped at exactly x10 (2.9)
-  S.nearChain = S.t - (S.lastNear ?? -9) < 2.5 ? (S.nearChain || 0) + 1 : 1; S.lastNear = S.t;
+  const ct = S.ct;                                 // chain clock: paused during events (2.9.6)
+  if (ct - (S.lastNear ?? -9) >= 2.5 && S.nearChain === 10) S.chain10 = true;   // a chain that stopped at exactly x10 (2.9)
+  S.nearChain = ct - (S.lastNear ?? -9) < 2.5 ? (S.nearChain || 0) + 1 : 1; S.lastNear = ct;
   S.bestChain = Math.max(S.bestChain || 0, S.nearChain);
   const p = pos(), op = pos(o.a, lanes[o.lane]);
   burst((p.x + op.x)/2, (p.y + op.y)/2, '#FFFFFF', 10 + 3*Math.min(S.nearChain, 4), 170);

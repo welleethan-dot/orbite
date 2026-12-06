@@ -72,50 +72,68 @@ async function showOverRank(){
 }
 
 // ----- pseudo -----
-let pseudoBack = 'menu', pinfo = null, pseudoConfirm = false;   // pinfo: {pseudo, changes_left, next_reset}
+let pseudoBack = 'menu', pinfo = null, pseudoConfirm = false;   // pinfo: {pseudo, free, ad_ok, next_reset}
 const MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const fmtReset = iso => { const [y, m, d] = iso.split('-').map(Number); return (d === 1 ? '1er' : d) + ' ' + MONTHS[m - 1]; };
-const changesText = n => n === 0 ? 'Plus de changement possible ce mois-ci' : `${n} changement${n > 1 ? 's' : ''} restant${n > 1 ? 's' : ''} ce mois-ci`;
+// 2.9.6: one free change, for good; after that, one change a month for 3 ads (checked on the server).
+const pFree = i => !!i && (i.free ?? i.changes_left > 0), pAd = i => !!i && !pFree(i) && !!i.ad_ok;
+const pseudoShort = i => !i ? '' : pFree(i) ? '1 changement gratuit' : pAd(i) ? 'Changement suivant : 3 pubs' : `Prochain changement le ${fmtReset(i.next_reset)}`;
+const pseudoLong = i => !i ? '' : pFree(i) ? 'Il vous reste 1 changement de pseudo gratuit.'
+  : pAd(i) ? 'Changement suivant : 3 publicités, une fois par mois.' : `Prochain changement possible le ${fmtReset(i.next_reset)}.`;
 async function loadPlayerInfo(){ if (!pseudo) return null; try { pinfo = await rpc('player_info', {p_id: playerId}); } catch(e){} return pinfo; }
 const PSEUDO_ERR = {
   pseudo_invalide: "De 3 à 16 caractères : lettres, chiffres, espace, point, tiret ou _.",
   pseudo_interdit: "Ce pseudo n'est pas autorisé. Choisissez-en un autre.",
   pseudo_pris: "Ce pseudo est déjà pris. Choisissez-en un autre.",
-  pseudo_limite: "Vous avez déjà changé 3 fois de pseudo ce mois-ci.",
+  pseudo_limite: "Vous avez déjà changé de pseudo ce mois-ci.",
+  pseudo_pub: "Votre changement gratuit est déjà utilisé.",
   reseau: "Pas de connexion. Réessayez quand vous serez en ligne.",
 };
+function pseudoReset(){ pseudoConfirm = false; $('pseudoOk').textContent = 'VALIDER'; }
 function openPseudo(back){
   pseudoBack = back; $('pseudoInput').value = pseudo || ''; $('pseudoErr').textContent = '';
-  pseudoConfirm = false; $('pseudoOk').textContent = 'VALIDER';
-  $('pseudoInfo').textContent = pseudo && pinfo ? changesText(pinfo.changes_left) + ' (le premier pseudo ne compte pas).' : '';
+  pseudoReset(); $('pseudoInfo').textContent = pseudo ? pseudoLong(pinfo) : '';
   ui.show('pseudoBox'); setTimeout(() => { try { $('pseudoInput').focus(); } catch(e){} }, 50);
 }
 async function submitPseudo(){
   const v = $('pseudoInput').value.replace(/\s+/g, ' ').trim();
   if (!/^[A-Za-z0-9À-ÖØ-öø-ÿ _.\-]{3,16}$/.test(v)){ $('pseudoErr').textContent = PSEUDO_ERR.pseudo_invalide; return; }
-  // Changing an existing pseudo: ask for confirmation first (3 changes a month).
-  if (pseudo && v !== pseudo && !pseudoConfirm){
-    const left = pinfo ? pinfo.changes_left : null;
-    if (left === 0){ $('pseudoErr').textContent = PSEUDO_ERR.pseudo_limite + (pinfo ? ` Prochain changement possible le ${fmtReset(pinfo.next_reset)}.` : ''); return; }
-    pseudoConfirm = true; $('pseudoOk').textContent = 'CONFIRMER';
-    $('pseudoInfo').textContent = `Changer de pseudo ? « ${pseudo} » s'affichera comme ancien pseudo pendant 30 jours.` + (left != null ? ` Il vous restera ${left - 1} changement${left - 1 > 1 ? 's' : ''} ce mois-ci.` : '');
+  if (!pseudo || v === pseudo) return sendPseudo(v, false);
+  // Changing an existing pseudo: say what it costs first, then confirm.
+  if (!pseudoConfirm){
+    const old = `« ${pseudo} » s'affichera comme ancien pseudo pendant 30 jours.`;
+    if (pFree(pinfo) || !pinfo){ pseudoConfirm = 'free'; $('pseudoOk').textContent = 'CONFIRMER';
+      $('pseudoInfo').textContent = `Changer de pseudo ? C'est votre seul changement gratuit. ${old}`; return; }
+    if (pAd(pinfo)){ pseudoConfirm = 'ad'; $('pseudoOk').textContent = 'REGARDER 3 PUBS';
+      $('pseudoInfo').textContent = `Votre changement gratuit est déjà utilisé. Regardez 3 publicités pour changer de pseudo (une fois par mois). ${old}`; return; }
+    $('pseudoErr').textContent = PSEUDO_ERR.pseudo_limite + ' ' + pseudoLong(pinfo); return;
+  }
+  if (pseudoConfirm === 'ad'){
+    watchAds(3, 'pseudo', ok => {
+      ui.show('pseudoBox');
+      if (ok) sendPseudo(v, true);
+      else { pseudoReset(); $('pseudoInfo').textContent = 'Publicités interrompues : votre pseudo n’a pas changé.'; }
+    });
     return;
   }
+  return sendPseudo(v, false);
+}
+async function sendPseudo(v, ad){
   $('pseudoOk').disabled = true; $('pseudoErr').textContent = '';
   try {
-    pseudo = await rpc('set_pseudo', {p_id: playerId, p_pseudo: v}); store.set('v2.pseudo', pseudo); await loadPlayerInfo(); syncSkins(); if (typeof syncGrade === 'function') syncGrade();
+    pseudo = await rpc('set_pseudo', ad ? {p_id: playerId, p_pseudo: v, p_ad: true} : {p_id: playerId, p_pseudo: v}); store.set('v2.pseudo', pseudo); await loadPlayerInfo(); syncSkins(); if (typeof syncGrade === 'function') syncGrade();
     sfx.go(); flushScores();
     if (pseudoBack === 'board') openBoard(); else if (pseudoBack === 'over'){ ui.show('over'); showOverRank(); } else if (pseudoBack === 'settings') openSettings(); else ui.show('menu');
   } catch(e){
     let m = PSEUDO_ERR[e.code] || "Une erreur est survenue. Réessayez.";
-    if (e.code === 'pseudo_limite'){ await loadPlayerInfo(); if (pinfo) m += ` Prochain changement possible le ${fmtReset(pinfo.next_reset)}.`; }
-    $('pseudoErr').textContent = m; pseudoConfirm = false; $('pseudoOk').textContent = 'VALIDER';
+    if (e.code === 'pseudo_limite' || e.code === 'pseudo_pub'){ await loadPlayerInfo(); m += ' ' + pseudoLong(pinfo); }
+    $('pseudoErr').textContent = m; pseudoReset();
   }
   $('pseudoOk').disabled = false;
 }
 $('pseudoOk').addEventListener('click', submitPseudo);
 $('pseudoInput').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') submitPseudo(); });
-$('pseudoInput').addEventListener('input', () => { pseudoConfirm = false; $('pseudoOk').textContent = 'VALIDER'; $('pseudoErr').textContent = ''; });
+$('pseudoInput').addEventListener('input', () => { pseudoReset(); $('pseudoErr').textContent = ''; $('pseudoInfo').textContent = pseudo ? pseudoLong(pinfo) : ''; });
 $('pseudoLater').addEventListener('click', () => { if (pseudoBack === 'board') openBoard(); else if (pseudoBack === 'settings') openSettings(); else ui.show(pseudoBack === 'over' ? 'over' : 'menu'); });
 $('overPseudo').addEventListener('click', () => openPseudo('over'));
 
@@ -132,7 +150,7 @@ function boardMe(){
     const t = document.createElement('span'); t.append('Vous jouez en tant que '); const b = document.createElement('b'); b.textContent = pseudo; t.append(b);
     const c = document.createElement('button'); c.className = 'link'; c.textContent = 'Changer'; c.addEventListener('click', () => openPseudo('board'));
     const n = document.createElement('small'); n.className = 'lbn';
-    if (pinfo){ n.textContent = pinfo.changes_left === 0 ? `Prochain changement le ${fmtReset(pinfo.next_reset)}` : changesText(pinfo.changes_left); }
+    if (pinfo) n.textContent = pseudoShort(pinfo);
     box.append(t, c, n);
   } else {
     const c = document.createElement('button'); c.className = 'pill buy'; c.textContent = 'Choisir un pseudo pour apparaître';

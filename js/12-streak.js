@@ -3,11 +3,13 @@
 
 // ---------- rules ----------
 // A day counts once the player has finished one real run (not training, not the tutorial) of STREAK_MIN laps or more,
-// by the phone's own calendar. Exactly one missed day puts the streak at risk: until the next run, the player can buy a
-// protection that covers that day. Each protection bought doubles the price of the next one; 2 per week at most
-// (Monday to Sunday). Two missed days or more, or a run played without protecting: the streak starts again.
+// by the phone's own calendar. Exactly one missed day puts the streak at risk: until the next run, the player can bring
+// it back by watching 2 ads or buying a protection (each one bought doubles the price of the next). 2.9.6: one rescue (ads
+// or crystals) needs RESCUE_GAP days played since the previous one (streak.since; null = never rescued). Two missed days
+// or more, one missed day without a rescue available, or a run played without rescuing: the streak is lost
+// (streak.lost: shown once on the home screen, the sun goes out).
 // Saved in v2.streak, under its own seal (v2.seal3).
-const STREAK_MIN = 10, FREEZE_BASE = 50, FREEZE_WEEK = 2;
+const STREAK_MIN = 10, FREEZE_BASE = 50, RESCUE_GAP = 7, RESCUE_ADS = 2;
 // The sun takes the name of a real star matching its look (d: first day of each stage).
 const STARS = [
   {d: 0,   name: 'Naine noire',         kind: 'une étoile éteinte'},
@@ -23,7 +25,7 @@ const STARS = [
 const starOf = d => STARS.filter(x => x.d <= d).pop();
 // Rewards: once ever per cap (a broken streak that climbs again earns nothing new until it beats the best).
 const STREAK_CAPS = [3, 7, 14, 30, 60, 150, 365].map((d, i) => ({d, name: starOf(d).name, gems: [5, 15, 30, 75, 150, 300, 1000][i]}));
-let streak = Object.assign({cur: 0, best: 0, last: null, played: [], frozen: [], used: 0, buys: [], risk: false, rewarded: 0}, store.get('v2.streak', {}));
+let streak = Object.assign({cur: 0, best: 0, last: null, played: [], frozen: [], used: 0, buys: [], risk: false, rewarded: 0, since: null, lost: null}, store.get('v2.streak', {}));
 let dayShift = 0;                                // days added to the clock (tests only)
 function dayKey(offset = 0){
   const d = new Date(Date.now() + (dayShift + offset)*864e5);
@@ -40,34 +42,48 @@ function streakCheck(){
   if (!streak.last || !streak.cur) return;
   const gap = dayNum(dayKey()) - dayNum(streak.last) - 1;         // full days missed (0: played yesterday or today)
   if (gap <= 0){ if (streak.risk){ streak.risk = false; saveStreak(); } return; }
-  if (gap === 1){ if (!streak.risk){ streak.risk = true; saveStreak(); } return; }
+  if (gap === 1 && rescueOk()){ if (!streak.risk){ streak.risk = true; saveStreak(); } return; }
+  streakLose(gap === 1 ? 'gap7' : 'days');
+}
+const rescueOk = () => streak.since == null || streak.since >= RESCUE_GAP;
+function streakLose(why){                        // the sun goes out; the home screen says so once
+  if (streak.cur > 0) streak.lost = {n: streak.cur, why};
   streak.cur = 0; streak.last = null; streak.risk = false; saveStreak();
 }
-const mondayNum = () => dayNum(dayKey()) - ((new Date(Date.now() + dayShift*864e5).getDay() + 6) % 7);
-const buysThisWeek = () => streak.buys.filter(k => dayNum(k) >= mondayNum()).length;
 // Why a protection cannot be bought now ('' when it can).
 function freezeBlock(){
   if (!streak.risk) return 'Aucun jour à protéger';
-  if (buysThisWeek() >= FREEZE_WEEK) return 'Déjà 2 protections cette semaine';
   if (wallet < freezePrice()) return `Il vous faut ${fmtN(freezePrice())} ◆`;
   return '';
+}
+function rescue(){                               // yesterday is covered (❄): the streak goes on
+  streak.frozen.push(dayKey(-1)); streak.last = dayKey(-1); streak.risk = false; streak.since = 0;
 }
 function buyFreeze(){
   streakCheck();
   if (freezeBlock()) return false;
   const price = freezePrice();
   wallet -= price; store.set('v2.wallet', wallet);
-  streak.frozen.push(dayKey(-1)); streak.last = dayKey(-1); streak.risk = false;
-  streak.used++; streak.buys.push(dayKey()); streak.buys = streak.buys.slice(-10);
+  rescue(); streak.used++; streak.buys.push(dayKey()); streak.buys = streak.buys.slice(-10);
   saveStreak(); streakBadge(); sfx.piggy(); buzz(15); track('buy', {item: 'protection', price});
   return true;
+}
+// 2 ads instead of crystals (2.9.6). then(true) once the streak is back.
+function adsRescue(then){
+  streakCheck(); if (!streak.risk) return then(false);
+  watchAds(RESCUE_ADS, 'serie', ok => {
+    streakCheck();
+    if (ok && streak.risk){ rescue(); saveStreak(); streakBadge(); sfx.equip(); buzz(15); track('buy', {item: 'protection', price: 0, ads: RESCUE_ADS}); }
+    then(ok && !streak.risk);
+  });
 }
 const playedToday = () => streak.last === dayKey();
 // End of a real run of STREAK_MIN laps or more: lights today's sun. Returns what to celebrate, or null.
 function streakPlay(){
   streakCheck();
   if (playedToday()) return null;
-  if (streak.risk){ streak.cur = 0; streak.risk = false; }          // not protected: it starts again
+  if (streak.risk){ streak.cur = 0; streak.risk = false; }          // not rescued: it starts again
+  if (streak.since != null) streak.since++;                          // days played since the last rescue (2.9.6)
   const before = streak.cur, bestBefore = streak.best;
   streak.cur++; streak.last = dayKey(); streak.played.push(streak.last);
   streak.best = Math.max(streak.best, streak.cur);
@@ -102,9 +118,9 @@ function mixHex(a, b, k){
   return '#' + x.map((v, i) => Math.round(v + (y[i] - v)*k).toString(16).padStart(2, '0')).join('');
 }
 // R: the largest radius (a 30-day sun). lit = false: grey and faint (today not played yet).
-function drawSun(c, x, y, R, d, lit, t = 0){
+function drawSun(c, x, y, R, d, lit, t = 0, alpha = 1){
   const L = sunLook(d), r = R*.42*L.size, edge = lit ? L.edge : '#59608F', core = lit ? L.core : '#9AA3D9';
-  c.save();
+  c.save(); c.globalAlpha = alpha;
   const g = c.createRadialGradient(x, y, r*.6, x, y, r*(1.6 + 1.1*L.glow));
   g.addColorStop(0, hexA(edge, (lit ? .55 : .18)*Math.min(1, L.glow))); g.addColorStop(1, hexA(edge, 0));
   c.fillStyle = g; c.beginPath(); c.arc(x, y, r*(1.6 + 1.1*L.glow), 0, TAU); c.fill();
@@ -118,7 +134,7 @@ function drawSun(c, x, y, R, d, lit, t = 0){
   }
   const body = c.createRadialGradient(x - r*.3, y - r*.35, r*.1, x, y, r);
   body.addColorStop(0, core); body.addColorStop(.55, mixHex(core, edge, .5)); body.addColorStop(1, edge);
-  c.globalAlpha = lit ? 1 : .55; c.fillStyle = body; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
+  c.globalAlpha = (lit ? 1 : .55)*alpha; c.fillStyle = body; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
   if (L.crown && lit){                                                // a crown of five gold points above the sun
     c.fillStyle = '#FFD66B'; c.strokeStyle = '#FFF4C8'; c.lineWidth = Math.max(1, r*.04);
     const w = r*1.1, b = y - r*.95, h = r*.55;
@@ -149,12 +165,22 @@ function streakBadge(){
 // ---------- streak screen ----------
 const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 let sunRaf = 0, sunAnim = null;                  // sunAnim: {from, to, t0} while today's sun is lighting up
+let sunOut = null;                               // {t0, d, back}: the sun going out (lost streak), or lighting again (rescued)
+function drawSunOut(s, d, now){                  // flickers, then fades to a grey ember (back: the other way round)
+  const W = Math.min(s.w, s.h)*.5, k = Math.min(1, (now - sunOut.t0)/(sunOut.back ? 900 : 2200));
+  const p = sunOut.back ? 1 - k : k;
+  if (p < .45){ const on = p < .05 || Math.sin(now/45) + Math.sin(now/71) > -2 + 2.6*p/.45; drawSun(s.c, s.w/2, s.h/2, W, d, on, now); return; }
+  const e = (p - .45)/.55, f = e*e*(3 - 2*e);
+  drawSun(s.c, s.w/2, s.h/2, W*(1 - .12*f), d, false, now, f);
+  drawSun(s.c, s.w/2, s.h/2, W*(1 - .12*f), d, true, now, 1 - f);
+}
 function sunLoop(now){
   sunRaf = 0; let busy = false;
-  for (const [ov, id] of [['streak', 'stSun'], ['streakWin', 'swSun'], ['streakRisk', 'srSun']]){
+  for (const [ov, id] of [['streak', 'stSun'], ['streakWin', 'swSun'], ['streakRisk', 'srSun'], ['streakLost', 'slSun']]){
     if ($(ov).hidden) continue; busy = true;
     const s = sunCanvas($(id)); if (!s) continue;
-    let d = Math.max(1, streak.cur), lit = playedToday() || ov === 'streakRisk' && Math.sin(now/260) > .2;   // at risk: it flickers
+    if ((ov === 'streakRisk' || ov === 'streakLost') && sunOut){ drawSunOut(s, sunOut.d, now); continue; }
+    let d = Math.max(1, streak.cur), lit = playedToday();
     if (ov === 'streakWin' && sunAnim){
       const k = Math.min(1, (now - sunAnim.t0)/1400), e = 1 - (1 - k)**3;
       d = sunAnim.from + (sunAnim.to - sunAnim.from)*e; lit = k > .15;
@@ -192,9 +218,9 @@ function openStreak(){
   // protection: only while yesterday is missed
   $('stFreeze').hidden = !streak.risk;
   if (streak.risk){
-    const why = freezeBlock(), left = FREEZE_WEEK - buysThisWeek();
+    const why = freezeBlock();
     $('stBuy').textContent = why || `Protéger · ${fmtN(freezePrice())} ◆`; $('stBuy').disabled = !!why;
-    $('stFreezeNote').textContent = `Vous avez manqué hier. Protégez votre série avant votre prochaine partie, sinon elle repart de zéro. Encore ${left} protection${left > 1 ? 's' : ''} possible${left > 1 ? 's' : ''} cette semaine.`;
+    $('stFreezeNote').textContent = `Vous avez manqué hier. Rallumez votre série avant votre prochaine partie, sinon elle repart de zéro. Possible une fois tous les ${RESCUE_GAP} jours de série.`;
   }
   $('stWallet').textContent = fmtN(wallet);
   ui.show('streak'); startSun();
@@ -202,21 +228,43 @@ function openStreak(){
 $('streakBtn').addEventListener('click', () => { openStreak(); track('view', {s: 'streak'}); });
 $('stClose').addEventListener('click', () => { ui.show('menu'); ui.stats(); streakBadge(); startSun(); });
 $('stBuy').addEventListener('click', () => { if (buyFreeze()) openStreak(); });
+$('stAds').addEventListener('click', () => adsRescue(() => openStreak()));
 
-// ---------- streak at risk: offered on the home screen, once per visit ----------
+// ---------- streak lost yesterday (rescue offered) or lost for good: on the home screen, once per visit ----------
 let riskShown = false;
+const daysTxt = n => `${n} jour${n > 1 ? 's' : ''}`;
 function offerRisk(){
   streakCheck();
-  if (!streak.risk || riskShown || $('menu').hidden) return;
+  if ($('menu').hidden) return;
+  if (streak.lost) return showLost();
+  if (!streak.risk || riskShown) return;
   riskShown = true;
   const why = freezeBlock();
-  $('srTitle').textContent = `Votre série de ${streak.cur} jour${streak.cur > 1 ? 's' : ''} va s'éteindre`;
+  $('srTitle').textContent = `Votre série de ${daysTxt(streak.cur)} s'est éteinte`;
   $('srBuy').textContent = why || `PROTÉGER · ${fmtN(freezePrice())} ◆`; $('srBuy').disabled = !!why;
   $('srWallet').textContent = fmtN(wallet);
+  sunOut = {t0: performance.now() + 300, d: Math.max(1, streak.cur)};
   ui.show('streakRisk'); startSun();
 }
-$('srBuy').addEventListener('click', () => { if (buyFreeze()){ ui.show('menu'); ui.stats(); } });
-$('srNo').addEventListener('click', () => { ui.show('menu'); ui.stats(); });
+function rescued(){                              // the sun lights up again, then home
+  sunOut = {t0: performance.now(), d: Math.max(1, streak.cur), back: true};
+  ui.show('streakRisk'); startSun();
+  setTimeout(() => { sunOut = null; if (!$('streakRisk').hidden){ ui.show('menu'); ui.stats(); } }, 1100);
+}
+$('srBuy').addEventListener('click', () => { if (buyFreeze()) rescued(); });
+$('srAds').addEventListener('click', () => adsRescue(ok => { if (ok) rescued(); else { ui.show('streakRisk'); } }));
+$('srNo').addEventListener('click', () => { sunOut = null; ui.show('menu'); ui.stats(); });
+function showLost(){
+  const l = streak.lost; streak.lost = null; saveStreak();
+  $('slTitle').textContent = `Votre série de ${daysTxt(l.n)} s'est éteinte`;
+  $('slNote').textContent = (l.why === 'gap7'
+    ? `Vous n'avez pas joué hier, et votre série a déjà été rallumée il y a moins de ${RESCUE_GAP} jours de jeu.`
+    : 'Vous n’avez pas joué depuis plusieurs jours.')
+    + ` Meilleure série : ${daysTxt(streak.best)}. Une partie de ${STREAK_MIN} tours allume un nouveau soleil.`;
+  sunOut = {t0: performance.now() + 300, d: Math.max(1, l.n)};
+  ui.show('streakLost'); startSun(); buzz([40, 80, 25]);
+}
+$('slOk').addEventListener('click', () => { sunOut = null; ui.show('menu'); ui.stats(); });
 
 // ---------- end of the day's first run ----------
 function showStreakWin(w){

@@ -4,6 +4,14 @@
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'2.9.6', date:'06/12/2026', notes:[
+    "Les annonces de palier, d'inversion et de nouveau record n'interrompent plus votre série de frôlements.",
+    "Boutique : triez les skins par prix, par rareté ou par nouveauté.",
+    "Série de jours : si vous avez manqué hier, rallumez votre soleil en regardant 2 publicités ou avec des éclats, une fois tous les 7 jours de série.",
+    "Quand une série s'éteint, le jeu vous le dit à votre retour.",
+    "Pseudo : un changement gratuit, puis un changement par mois en regardant 3 publicités.",
+    "Grade Pilote : la série de frôlements passe à x25 et les éclats en une partie à 30.",
+  ]},
   {v:'2.9.1', date:'04/12/2026', notes:[
     "Le skin Glacier change d'apparence : cœur doré, halo bleu profond et étincelles.",
     "La Galaxie tourne maintenant bien sur elle-même pendant la partie.",

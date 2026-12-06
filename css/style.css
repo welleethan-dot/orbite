@@ -265,3 +265,12 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .rglist li b{color:var(--shard);white-space:nowrap;}
 .srow small.swarn{display:block;margin-top:4px;color:#FFB13B;}
 .plgrade{font-family:var(--display);font-weight:800;color:#6FB2FF;font-size:1rem;margin-top:-6px;}
+
+.shopsort{margin:4px 0 10px;}
+.shopsort .chip{padding:6px 12px;font-size:.85rem;}
+.adbox{margin:14px 0 12px;padding:44px 16px;border:1px dashed rgba(191,243,255,.35);border-radius:14px;display:flex;flex-direction:column;gap:6px;align-items:center;background:rgba(21,26,68,.45);}
+.adbox b{font-family:var(--mono);letter-spacing:.08em;}
+.adbox small{color:var(--mist);}
+.adbar{display:block;width:100%;margin:0 auto;max-width:260px;height:6px;border-radius:3px;background:rgba(191,243,255,.15);overflow:hidden;}
+.adbar i{display:block;height:100%;width:0;background:var(--ion);}
+.adleft{font-family:var(--mono);margin:8px 0 4px;}
