@@ -926,7 +926,7 @@ function rockShape(){ const n = 7 + (Math.random()*4|0); return Array.from({leng
 let mode = 'menu';
 let S;
 function fresh(){
-  return { t:0, a:-Math.PI/2, lane:1, r:lanes[1], omega:1.5, score:0, shards:0, laps:0, lapAcc:0, campT:0, dir:1, revWarn:0, meteors:[], hard:false, storm:false, omegaMax:3.25, clockShown:'',
+  return { t:0, ct:0, a:-Math.PI/2, lane:1, r:lanes[1], omega:1.5, score:0, shards:0, laps:0, lapAcc:0, campT:0, dir:1, revWarn:0, meteors:[], hard:false, storm:false, omegaMax:3.25, clockShown:'',
     rocks:[], gems:[], parts:[], trail:[], spawnT:1.2, gemDue:0, gemTry:0, gemWait:0, gemCount:0, shake:0, pulse:0, popups:[], dead:false, deadT:0 };
 }
 S = fresh();
@@ -1057,8 +1057,9 @@ function shootingStars(){
 const NEAR_GAP = 5, NEAR_TIME = .12;   // edge-to-edge gap (x unit) / last-moment dodge (seconds before impact)
 function nearMiss(o){
   S.near = (S.near || 0) + 1;
-  if (S.t - (S.lastNear ?? -9) >= 2.5 && S.nearChain === 10) S.chain10 = true;   // a chain that stopped at exactly x10 (2.9)
-  S.nearChain = S.t - (S.lastNear ?? -9) < 2.5 ? (S.nearChain || 0) + 1 : 1; S.lastNear = S.t;
+  const ct = S.ct;                                 // chain clock: paused during events (3.0)
+  if (ct - (S.lastNear ?? -9) >= 2.5 && S.nearChain === 10) S.chain10 = true;   // a chain that stopped at exactly x10 (2.9)
+  S.nearChain = ct - (S.lastNear ?? -9) < 2.5 ? (S.nearChain || 0) + 1 : 1; S.lastNear = ct;
   S.bestChain = Math.max(S.bestChain || 0, S.nearChain);
   const p = pos(), op = pos(o.a, lanes[o.lane]);
   burst((p.x + op.x)/2, (p.y + op.y)/2, '#FFFFFF', 10 + 3*Math.min(S.nearChain, 4), 170);
@@ -2486,6 +2487,7 @@ function pos(a = S.a, r = S.r){ return {x: cx + Math.cos(a)*r, y: cy + Math.sin(
 function update(dt){
   if (mode === 'play'){
     S.t += dt; S.campT += dt; if (S.shield > 0) S.shield -= dt;   // second chance: a moment without collisions
+    if (!(S.calm > 0) && !(S.revWarn > 0)) S.ct += dt;   // 3.0: the near-miss chain clock stops during events (respite, inversion alert)
     S.omega = S.tuto ? 1.3 : omegaAt(S.t);           // the tutorial runs slowly
     if (!S.tuto){ const ct = fmtTime(S.t); if (ct !== S.clockShown){ S.clockShown = ct; $('clock').textContent = ct; } }
     const da = S.omega*dt; S.a += S.dir*da; S.lapAcc += da;
@@ -3199,9 +3201,9 @@ const OBJECTIVES = [
   // Pilote
   {id: 'p1', r: 1, text: 'Atteindre 50 tours', test: c => c.run && c.run.laps >= 50},
   {id: 'p2', r: 1, text: 'Tenir une série de 7 jours', prog: () => [streak.cur, 7]},
-  {id: 'p3', r: 1, text: 'Réussir une série de frôlements x18', test: c => c.run && c.run.chain >= 18},
+  {id: 'p3', r: 1, text: 'Réussir une série de frôlements x25', test: c => c.run && c.run.chain >= 25},
   {id: 'p4', r: 1, text: 'Acheter son premier skin', prog: () => [ownedBought(), 1]},
-  {id: 'p5', r: 1, text: 'Ramasser 25 éclats en une partie', test: c => c.run && c.run.shards >= 25},
+  {id: 'p5', r: 1, text: 'Ramasser 30 éclats en une partie', test: c => c.run && c.run.shards >= 30},
   {id: 'p6', r: 1, text: 'Jouer 200 parties', prog: () => [games, 200]},
   {id: 'p7', r: 1, text: 'Relever ou lancer un défi d’ami', test: c => c.event === 'duel'},
   {id: 'p8', r: 1, text: 'Atteindre l’inversion (50 tours) 3 parties d’affilée', prog: () => [ranks.inv3, 3]},
