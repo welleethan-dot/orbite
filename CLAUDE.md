@@ -222,7 +222,7 @@ chance, prêt (mentionne l'Entraînement).
 - **Tout le monde repart de zéro** (didacticiel compris), sauf le cumulé : parties, tours cumulés, série de jours en cours,
   skins possédés. Sauvegarde `v2.ranks` (rank, done, inv3), sceau `v2.seal4`.
 - Objectifs : Cadet (didacticiel, 10 tours, 1er entraînement, série de frôlements x5, 3 jours d'affilée, 30 parties) ·
-  Pilote (50 tours, 7 jours, série x18, 1er skin acheté, 25 éclats/partie, 200 parties, relever ou lancer un défi,
+  Pilote (50 tours, 7 jours, série x25, 1er skin acheté, 30 éclats/partie (x18 → x25 et 25 → 30 en 3.0), 200 parties, relever ou lancer un défi,
   50 tours 3 parties d'affilée) · Commandant (130 tours, 30 jours, ≥ 55 tours avec une série d'exactement x10, 10 000
   tours cumulés, 4 skins ou 1 légendaire, 60 éclats/partie, gagner un défi, survivre aux inversions folles) · Légende
   (skin Bonus, missions du jour 3 semaines et de la semaine 1 mois — **« bientôt », avec les missions**, 123 tours sans
@@ -251,6 +251,8 @@ chance, prêt (mentionne l'Entraînement).
 
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
+**Depuis 3.0** (demande du propriétaire) : l'écart se mesure sur une horloge de série (`S.ct`) **arrêtée pendant les
+événements** (répit des paliers et du nouveau record, alerte d'inversion) : un événement n'interrompt plus une série en cours.
 
 ## 5. Sécurité et anti-triche
 

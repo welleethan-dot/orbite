@@ -467,9 +467,15 @@ const TESTS = {
     await P.reload(); await wait(400);
     check(!(await ls(P, t.pre, 'v2.owned')).includes('commandant'), 'skin de grade obtenu sans promotion');
     // exactly x10: a chain that stops at 10 counts, one that goes on to 11 does not
-    const c10 = await P.evaluate(() => { start(); const o = {a: 0, lane: 0}; const near = n => { for (let i = 0; i < n; i++){ S.t += 1; nearMiss(o); } S.t += 5; };
+    const c10 = await P.evaluate(() => { start(); const o = {a: 0, lane: 0}; const near = n => { for (let i = 0; i < n; i++){ S.ct += 1; nearMiss(o); } S.ct += 5; };
       near(11); const a = !!S.chain10; near(10); near(1); return [a, !!S.chain10]; });
     check(!c10[0] && c10[1], 'série « exactement x10 » mal comptée ' + c10);
+    // 3.0: an event (respite, inversion alert) pauses the chain clock; normal play does not
+    const pause = await P.evaluate(() => { start(); const o = {a: 0, lane: 0}; const run = secs => { for (let i = 0; i < secs*120; i++){ S.rocks = []; update(1/120); } };
+      nearMiss(o); calmSky(2); run(2.6); nearMiss(o); const a = S.nearChain;
+      flipWarn(1.6); run(1.6 + .4); nearMiss(o); const b = S.nearChain;
+      run(2.7); nearMiss(o); const c = S.nearChain; mode = 'menu'; return [a, b, c]; });
+    check(pause.join() === '2,3,1', 'pause de la série de frôlements pendant les événements fausse ' + pause);
     // clean runs: a rock can never face a crystal on the other orbit (and the other way round)
     const clean = await P.evaluate(() => { start(); S.clean = true; S.gems = []; S.rocks = []; addGem(0, S.a + 2, false, .3);
       const g = S.gems[0], a = facesGem(1, g.a), b = facesGem(0, g.a), far = facesGem(1, g.a + 2);

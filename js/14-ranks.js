@@ -29,9 +29,9 @@ const OBJECTIVES = [
   // Pilote
   {id: 'p1', r: 1, text: 'Atteindre 50 tours', test: c => c.run && c.run.laps >= 50},
   {id: 'p2', r: 1, text: 'Tenir une série de 7 jours', prog: () => [streak.cur, 7]},
-  {id: 'p3', r: 1, text: 'Réussir une série de frôlements x18', test: c => c.run && c.run.chain >= 18},
+  {id: 'p3', r: 1, text: 'Réussir une série de frôlements x25', test: c => c.run && c.run.chain >= 25},
   {id: 'p4', r: 1, text: 'Acheter son premier skin', prog: () => [ownedBought(), 1]},
-  {id: 'p5', r: 1, text: 'Ramasser 25 éclats en une partie', test: c => c.run && c.run.shards >= 25},
+  {id: 'p5', r: 1, text: 'Ramasser 30 éclats en une partie', test: c => c.run && c.run.shards >= 30},
   {id: 'p6', r: 1, text: 'Jouer 200 parties', prog: () => [games, 200]},
   {id: 'p7', r: 1, text: 'Relever ou lancer un défi d’ami', test: c => c.event === 'duel'},
   {id: 'p8', r: 1, text: 'Atteindre l’inversion (50 tours) 3 parties d’affilée', prog: () => [ranks.inv3, 3]},

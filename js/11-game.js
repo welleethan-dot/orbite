@@ -23,6 +23,7 @@ function pos(a = S.a, r = S.r){ return {x: cx + Math.cos(a)*r, y: cy + Math.sin(
 function update(dt){
   if (mode === 'play'){
     S.t += dt; S.campT += dt; if (S.shield > 0) S.shield -= dt;   // second chance: a moment without collisions
+    if (!(S.calm > 0) && !(S.revWarn > 0)) S.ct += dt;   // 3.0: the near-miss chain clock stops during events (respite, inversion alert)
     S.omega = S.tuto ? 1.3 : omegaAt(S.t);           // the tutorial runs slowly
     if (!S.tuto){ const ct = fmtTime(S.t); if (ct !== S.clockShown){ S.clockShown = ct; $('clock').textContent = ct; } }
     const da = S.omega*dt; S.a += S.dir*da; S.lapAcc += da;
