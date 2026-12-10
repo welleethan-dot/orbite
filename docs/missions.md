@@ -75,3 +75,38 @@ minimums de temps, pas des taux de réussite humains.
 
 ## Grille (familles × niveaux) — voir la réponse du 10/12 ; récompenses F 10 · M 20 · D 35 · TD 60 · L 100 ◆,
 ## +10 ◆ si les 2 missions du jour ; semaine M 60 · D 100 · TD 150 · L 250 ◆.
+
+### Missions du jour — familles et variantes (F facile · M moyen · D difficile · TD très difficile · L légendaire)
+| Famille | F | M | D | TD | L |
+|---|---|---|---|---|---|
+| Atteindre | 40 tours | 60 tours | 100 tours | 130 tours | 200 tours (inversions folles) |
+| Tours dans la journée | 120 | 250 | 300 | 500 | 800 |
+| Plusieurs parties | 3 parties | 3 parties de 30 tours+ · 13 parties de 13 tours+ | 3 parties de 50 tours+ | 100 tours, 2 parties d'affilée | 100 tours, 3 parties d'affilée |
+| D'affilée | 2 parties de 20 tours d'affilée | 40 tours, 3 parties d'affilée | 60 tours, 3 parties d'affilée | 80 tours, 3 parties d'affilée | 120 tours, 2 parties d'affilée |
+| Paliers | Passer la pluie | Pluie 5 fois · 3 parties d'affilée | 3 parties avec une inversion · 2 inversions en une partie | 4 inversions en une partie | Inversions folles |
+| Temps | Tenir 1 min | Tenir 2 min | Finir entre 2 min et 2 min 30 | Tenir 4 min | Tenir 7 min |
+| Éclats (partie) | 5 | 15 | 23 | 40 | 60 |
+| Éclats (journée) | 10 | 30 | 50 | 100 | 200 |
+| Éclats rares | 1 avant le tour 15 | 3 en une partie | 5 en une partie · 17 dans la journée | 5 rares et aucun normal | 10 rares et aucun normal |
+| Peu ou pas d'éclats | 20 tours sans éclat | 40 tours, moins de 5 éclats | 40 tours sans éclat | 10 éclats sans aucun rare · 80 tours sans éclat | 150 tours sans éclat |
+| Score exact | Finir à 25 tours pile | 7 éclats pile · 2 parties au même score | Finir à 77 tours pile | 3 parties d'affilée au même score | — |
+| Frôlements (partie) | 5 | 20 | 30 | 60 | 100 |
+| Frôlements (journée) | 15 | 50 | 100 | 200 | 400 |
+| Séries | x5 · 2 séries x5 en une partie | x15 · x20 · x15 pile | x35 · x15 dans 3 parties · 5 séries x15 dans la journée | x60 · 3 parties avec x30 | x80 · x100 |
+| Séries + contrainte | Un frôlement avant le tour 5 | Un frôlement pendant la pluie | x20 avec au moins 13 éclats · garder sa série pendant une annonce | x25 pendant la pluie (tours 30-60) | x45 pendant les inversions |
+| Sans frôlement | 15 tours | 30 tours | 60 tours · 10 frôlements sans aucune série | 100 tours | 150 tours |
+| Astéroïdes rapides | — | Frôler 1 rapide | Frôler 3 rapides · frôlement 3 s après une inversion | Frôler 10 rapides | — |
+| Sauts | 200 dans la journée · 60 tours en 150 sauts max | 300 dans la journée · 60 tours en 110 max | 500 dans la journée · 60 tours en 90 max | 60 tours en 75 max | 60 tours en 68 max |
+| Progression | Battre son score précédent | 3 parties d'affilée, chacune plus longue | 80 % de son record | Battre son record · 100 tours sans seconde chance ni rare | Battre son record 2 fois dans la journée · Top 3 de la semaine (en test) |
+
+### Missions de la semaine
+| Famille | M (60 ◆) | D (100 ◆) | TD (150 ◆) | L (250 ◆) |
+|---|---|---|---|---|
+| Tours | 1 000 | 1 500 | 2 000 | 3 000 |
+| Jours joués | 5 jours sur 7 | 6 jours sur 7 | 7 jours sur 7 | — |
+| Missions du jour | Les 2 missions 3 jours | 4 jours sur 7 | 7 jours sur 7 | — |
+| Frôlements | 150 | 300 | 600 | 1 000 |
+| Éclats | 100 | 200 | 400 | 700 |
+| Séries | x30 · x15 pile 3 jours différents | x45 | x60 | x100 |
+| Distance | 100 tours | 100 tours 3 fois | 150 tours | 200 tours |
+| Record | — | — | Battre son record | 150 tours sans éclat |
