@@ -67,3 +67,11 @@ minimums de temps, pas des taux de réussite humains.
 - Frôlements : sans les chercher 100 à 120 en 150 tours (pilote) ; en les évitant, 0. En les cherchant : 213 à 237.
 - Séries de frôlements (pilote parfait qui les cherche) : x30 à x62 en 150 tours ; en 400 tours : x34, 46, 52, 55, 60, 69, 75, 81, 101, 133.
 - Durée : 60 tours ≈ 2 min 10, 120 tours ≈ 4 min, 150 tours ≈ 5 min (partie normale).
+
+## Décisions du 10/12/2026
+- Échelle des séries du propriétaire gardée : facile x5-x10 · moyen x15-x30 · difficile x35-x45 · très difficile x60-x80 · légendaire x80-x100+.
+- « Série x15 exacte » : dans une partie, une série qui s'arrête pile à x15 (ni x14 ni x16), à n'importe quel moment.
+- S4 mercredi : « 5 éclats rares et aucun éclat normal ». Top 3 de la semaine gardé (en test, S3 vendredi).
+
+## Grille (familles × niveaux) — voir la réponse du 10/12 ; récompenses F 10 · M 20 · D 35 · TD 60 · L 100 ◆,
+## +10 ◆ si les 2 missions du jour ; semaine M 60 · D 100 · TD 150 · L 250 ◆.
