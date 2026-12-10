@@ -83,7 +83,7 @@ minimums de temps, pas des taux de réussite humains.
 | Tours dans la journée | 120 | 250 | 300 | 500 | 800 |
 | Plusieurs parties | 3 parties | 3 parties de 30 tours+ · 13 parties de 13 tours+ | 3 parties de 50 tours+ | 100 tours, 2 parties d'affilée | 100 tours, 3 parties d'affilée |
 | D'affilée | 2 parties de 20 tours d'affilée | 40 tours, 3 parties d'affilée | 60 tours, 3 parties d'affilée | 80 tours, 3 parties d'affilée | 120 tours, 2 parties d'affilée |
-| Paliers | Passer la pluie | Pluie 5 fois · 3 parties d'affilée | 3 parties avec une inversion · 2 inversions en une partie | 4 inversions en une partie | Inversions folles |
+| Paliers | Passer la pluie | Pluie 5 fois · 3 parties d'affilée | 3 parties avec une inversion · 2 à 4 inversions en une partie | 10 inversions en une partie (≈ 122 tours) | Inversions folles |
 | Temps | Tenir 1 min | Tenir 2 min | Finir entre 2 min et 2 min 30 | Tenir 4 min | Tenir 7 min |
 | Éclats (partie) | 5 | 15 | 23 | 40 | 60 |
 | Éclats (journée) | 10 | 30 | 50 | 100 | 200 |
@@ -93,7 +93,7 @@ minimums de temps, pas des taux de réussite humains.
 | Frôlements (partie) | 5 | 20 | 30 | 60 | 100 |
 | Frôlements (journée) | 15 | 50 | 100 | 200 | 400 |
 | Séries | x5 · 2 séries x5 en une partie | x15 · x20 · x15 pile | x35 · x15 dans 3 parties · 5 séries x15 dans la journée | x60 · 3 parties avec x30 | x80 · x100 |
-| Séries + contrainte | Un frôlement avant le tour 5 | Un frôlement pendant la pluie | x20 avec au moins 13 éclats · garder sa série pendant une annonce | x25 pendant la pluie (tours 30-60) | x45 pendant les inversions |
+| Séries + contrainte | Un frôlement avant le tour 5 | Un frôlement pendant la pluie | x20 avec au moins 13 éclats · garder sa série pendant une annonce | x25 pendant la pluie (tours 30-60) | x45 pendant les inversions folles |
 | Sans frôlement | 15 tours | 30 tours | 60 tours · 10 frôlements sans aucune série | 100 tours | 150 tours |
 | Astéroïdes rapides | — | Frôler 1 rapide | Frôler 3 rapides · frôlement 3 s après une inversion | Frôler 10 rapides | — |
 | Sauts | 200 dans la journée · 60 tours en 150 sauts max | 300 dans la journée · 60 tours en 110 max | 500 dans la journée · 60 tours en 90 max | 60 tours en 75 max | 60 tours en 68 max |
