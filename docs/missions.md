@@ -51,3 +51,19 @@ débutants / confirmés, puis fixer les récompenses.
 | Dim | Série x20 dans une partie avec au moins 13 éclats | 60 tours en changeant d'orbite 150 fois au plus (?) |
 
 Missions de la semaine (pas encore corrigées) : 25 parties de 10 tours+ · 150 frôlements · 200 éclats · 5 jours sur 7.
+
+## Vérification par simulation (10/12/2026)
+Pilote automatique sur le vrai jeu accéléré (planification 2,5 s), 12 parties de 150 tours par comportement, puis
+10 parties de 400 tours en cherchant les frôlements. Le pilote ne meurt jamais : les chiffres de tours sont des
+minimums de temps, pas des taux de réussite humains.
+- Sauts : 35 à 46 pour 30 tours, 63 à 87 pour 60 tours. Même en sautant le moins possible : 63 à 76 pour 60 tours.
+  → « 60 tours avec 150 sauts au plus » est facile ; la vraie limite est ≈ 65. Jamais plus de 2,9 tours sans changer d'orbite
+  → « 5 tours sans changer d'orbite » impossible.
+- Éclats (tout ramasser) : 57 éclats (15 normaux + 14 rares) en 150 tours, 1 rare tous les 10 tours, 1 normal tous les 10 tours.
+  Jeu normal sans chercher : 15 à 24 en 150 tours.
+- Éclats rares : toujours esquivables (0 rare dans 12 parties sur 12).
+- Éclats normaux : esquivables seulement dans les parties propres (1 sur 3) ; sinon un éclat est imposé entre les tours 15 et 55.
+  → « 40 tours sans éclat » ≈ 45 % des parties pour un joueur parfait ; « 5 rares sans aucun normal » sûr seulement en partie propre.
+- Frôlements : sans les chercher 100 à 120 en 150 tours (pilote) ; en les évitant, 0. En les cherchant : 213 à 237.
+- Séries de frôlements (pilote parfait qui les cherche) : x30 à x62 en 150 tours ; en 400 tours : x34, 46, 52, 55, 60, 69, 75, 81, 101, 133.
+- Durée : 60 tours ≈ 2 min 10, 120 tours ≈ 4 min, 150 tours ≈ 5 min (partie normale).
