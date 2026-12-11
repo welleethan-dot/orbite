@@ -7,7 +7,7 @@ function setSwitch(id, on){ $(id).setAttribute('aria-checked', String(!!on)); }
 function saveSettings(){ store.set('settings', settings); }
 function openSettings(){
   if ($('privacy').hidden && $('howto').hidden && $('news').hidden) track('view', {s: 'settings'});
-  setSwitch('swSound', !muted); setSwitch('swVib', settings.vib && canVibrate); setSwitch('swFx', settings.lowfx); setSwitch('swClock', settings.clock);
+  setSwitch('swSound', !muted); setSwitch('swVib', settings.vib && canVibrate); setSwitch('swFx', settings.lowfx); setSwitch('swClock', settings.clock); setSwitch('swMhud', settings.mhud);
   $('swVib').disabled = !canVibrate;
   $('vibNote').textContent = canVibrate ? 'Petites vibrations pendant la partie' : 'Non disponible sur cet appareil';
   $('setPseudo').textContent = pseudo || 'Aucun pseudo';
@@ -21,6 +21,7 @@ $('swSound').addEventListener('click', () => { muted = !muted; store.set('muted'
 $('swVib').addEventListener('click', () => { settings.vib = !settings.vib; saveSettings(); setSwitch('swVib', settings.vib); buzz(20); });
 $('swFx').addEventListener('click', () => { settings.lowfx = !settings.lowfx; saveSettings(); setSwitch('swFx', settings.lowfx); });
 $('swClock').addEventListener('click', () => { settings.clock = !settings.clock; saveSettings(); setSwitch('swClock', settings.clock); $('clock').hidden = !settings.clock; });
+$('swMhud').addEventListener('click', () => { settings.mhud = !settings.mhud; saveSettings(); setSwitch('swMhud', settings.mhud); });   // missions under the score (3.0)
 $('setPseudoBtn').addEventListener('click', () => openPseudo('settings'));
 $('setTuto').addEventListener('click', () => startTutorial('howto'));
 // Privacy (2.6)

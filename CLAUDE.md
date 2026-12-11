@@ -299,6 +299,7 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   (4 semaines), qui ne sont plus « bientôt ».
 - **Indicateur en jeu** (accord du propriétaire, 11/12/2026) : sous le score, en petit, les missions du jour pas encore faites avec
   leur progression et la couleur du niveau (`mHud`, `missionHud`, mis à jour toutes les 0,3 s ; caché en entraînement et didacticiel).
+  Réglage « Afficher les missions en jeu » (`settings.mhud`, activé par défaut, demande du propriétaire) ; la notification de mission réussie reste.
 - **Outil de test sur /beta/** (mode test, section « Missions du jour ») : choisir la semaine (1-4) et le jour (L-D) du calendrier,
   ou « Calendrier normal » (`missionDay`, non scellé, /beta/ seulement), et remettre les missions du jour à zéro.
 - Tests : `open(…, {missions: true})` ; sinon les missions sont coupées (`window.__noMissions`) pour ne pas gêner les autres tests.

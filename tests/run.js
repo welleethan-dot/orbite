@@ -554,6 +554,9 @@ const TESTS = {
     let s = await st(); check(s.done.join() === 'b' && s.w === 20 && s.g === 20, 'mission en jeu mal payée ' + JSON.stringify(s));
     const hud = await P.textContent('#mHud');
     check(await P.isVisible('#mHud') && hud.includes('3 parties de 30 tours ou plus') && hud.includes('1/3') && !hud.includes('Atteindre 60'), 'indicateur des missions en jeu faux : ' + hud);
+    await P.evaluate(() => { settings.mhud = false; }); await wait(400);
+    check(await P.isHidden('#mHud'), 'indicateur des missions affiché malgré le réglage');
+    await P.evaluate(() => { settings.mhud = true; });
     await P.evaluate(() => { S.rocks = []; gameOver(); });
     for (let i = 0; i < 30 && !(await P.isVisible('#over')); i++){ await wait(150); if (await P.isVisible('#missionWin')){ wins.push(await P.textContent('#mwList')); await P.tap('#mwOk'); } else if (await P.isVisible('#streakWin')) await P.tap('#swOk'); }
     check(wins.pop().includes('Atteindre 60 tours'), 'écran des missions réussies absent après la partie');

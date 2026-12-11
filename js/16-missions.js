@@ -187,6 +187,7 @@ function missionsLive(){ if (!mActive()) return; const live = runSummary(true); 
 // Under the score during a run: today's missions not done yet, with their progress.
 let hudText = '';
 function missionHud(live){
+  if (!settings.mhud){ $('mHud').hidden = true; return; }   // turned off in the Settings
   const cal = calendarDay(), runs = [...missions.runs, live], w = weekTotals(live), rows = [];
   cal.today.forEach((ms, i) => {
     if (missions.done.includes('ab'[i])) return;
