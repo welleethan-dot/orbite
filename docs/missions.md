@@ -114,3 +114,50 @@ minimums de temps, pas des taux de réussite humains.
 ## Corrections du 11/12/2026
 - Éclats en une partie relevés de 5 : 10 · 20 · 28 · 45 · 65 (≈ 26 · 53 · 74 · 118 · 170 tours en ramassant tout).
 - Mission de la semaine difficile « missions du jour » : les 2 missions réussies 5 jours sur 7.
+
+## Les 4 semaines classées dans la grille (proposition du 11/12/2026)
+Règle : chaque jour au moins une mission Facile ou Moyenne (sauf le dimanche ⭐). ✎ = changement proposé.
+
+**S1 · Découverte** — semaine (M, 60 ◆) : 1 000 tours
+| Jour | Mission 1 | Mission 2 |
+|---|---|---|
+| Lun | M · 3 parties de 30 tours+ | M · Atteindre 60 tours |
+| Mar | M · 50 frôlements dans la journée | D · 17 éclats rares dans la journée |
+| Mer | M · Passer la pluie 5 fois | D · 5 séries x15 dans la journée |
+| Jeu | ✎ M · 30 éclats dans la journée (était 50) | D · 300 tours dans la journée |
+| Ven | M · 300 sauts dans la journée | D · 3 parties avec une inversion |
+| Sam | ✎ M · 3 parties d'affilée, chacune plus longue (était 10 parties à 15 éclats) | TD · Atteindre 100 tours 2 fois |
+| Dim ⭐ | M · Série x15 pile | TD · 3 parties avec une série x30 |
+
+**S2 · Frôlements** — semaine (D, 100 ◆) : 300 frôlements
+| Jour | Mission 1 | Mission 2 |
+|---|---|---|
+| Lun | F · Atteindre 40 tours | M · Série x15 |
+| Mar | F · 120 tours dans la journée | M · 20 frôlements en une partie |
+| Mer | M · 13 parties de 13 tours+ | M · Atteindre 60 tours |
+| Jeu | M · Tenir 2 minutes | TD · 10 éclats sans aucun rare |
+| Ven | M · 3 éclats rares en une partie | D · 30 frôlements en une partie |
+| Sam | M · 250 tours dans la journée | TD · 500 tours dans la journée |
+| Dim ⭐ | D · Série x15 dans 3 parties différentes | D · 60 tours sans frôlement |
+
+**S3 · Éclats** — semaine (D, 100 ◆) : 200 éclats
+| Jour | Mission 1 | Mission 2 |
+|---|---|---|
+| Lun | F · 10 éclats dans la journée | M · 20 éclats en une partie (était 15) |
+| Mar | F · Jouer 3 parties | M · Atteindre 40 tours 3 fois dans la journée |
+| Mer | M · 30 tours sans frôlement | M · Passer une inversion |
+| Jeu | M · 40 tours avec moins de 5 éclats | D · 5 éclats rares en une partie |
+| Ven | F · Battre son score de la partie précédente | L · Top 3 de la semaine (en test) |
+| Sam | ✎ M · 2 parties au même score (était 40 tours sans éclat) | D · 28 éclats en une partie (était 23) |
+| Dim ⭐ | TD · Atteindre 100 tours 2 parties d'affilée | TD · Tenir 4 minutes |
+
+**S4 · Endurance** — semaine (D, 100 ◆) : les 2 missions du jour 5 jours sur 7
+| Jour | Mission 1 | Mission 2 |
+|---|---|---|
+| Lun | F · 200 sauts dans la journée | M · Atteindre 60 tours |
+| Mar | M · Passer la pluie 3 parties d'affilée | D · Finir une partie entre 2 min et 2 min 30 |
+| Mer | F · 2 séries x5 en une partie | TD · 5 éclats rares et aucun normal |
+| Jeu | F · 100 tours dans la journée | D · 2 inversions en une partie |
+| Ven | ✎ M · Frôler 1 astéroïde rapide (était 500 tours dans la journée) | D · 10 frôlements en une partie sans aucune série |
+| Sam | M · Atteindre 40 tours 3 parties d'affilée | TD · Atteindre 100 tours 2 fois dans la journée |
+| Dim ⭐ | D · Série x20 avec au moins 13 éclats | ✎ D · 60 tours en 90 sauts au plus (était 150) |
