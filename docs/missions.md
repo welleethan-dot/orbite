@@ -85,7 +85,7 @@ minimums de temps, pas des taux de réussite humains.
 | D'affilée | 2 parties de 20 tours d'affilée | 40 tours, 3 parties d'affilée | 60 tours, 3 parties d'affilée | 80 tours, 3 parties d'affilée | 120 tours, 2 parties d'affilée |
 | Paliers | Passer la pluie | Pluie 5 fois · 3 parties d'affilée | 3 parties avec une inversion · 2 à 4 inversions en une partie | 10 inversions en une partie (≈ 122 tours) | Inversions folles |
 | Temps | Tenir 1 min | Tenir 2 min | Finir entre 2 min et 2 min 30 | Tenir 4 min | Tenir 7 min |
-| Éclats (partie) | 5 | 15 | 23 | 40 | 60 |
+| Éclats (partie) | 10 | 20 | 28 | 45 | 65 |
 | Éclats (journée) | 10 | 30 | 50 | 100 | 200 |
 | Éclats rares | 1 avant le tour 15 | 3 en une partie | 5 en une partie · 17 dans la journée | 5 rares et aucun normal | 10 rares et aucun normal |
 | Peu ou pas d'éclats | 20 tours sans éclat | 40 tours, moins de 5 éclats | 40 tours sans éclat | 10 éclats sans aucun rare · 80 tours sans éclat | 150 tours sans éclat |
@@ -104,9 +104,13 @@ minimums de temps, pas des taux de réussite humains.
 |---|---|---|---|---|
 | Tours | 1 000 | 1 500 | 2 000 | 3 000 |
 | Jours joués | 5 jours sur 7 | 6 jours sur 7 | 7 jours sur 7 | — |
-| Missions du jour | Les 2 missions 3 jours | 4 jours sur 7 | 7 jours sur 7 | — |
+| Missions du jour | Les 2 missions 3 jours | 5 jours sur 7 | 7 jours sur 7 | — |
 | Frôlements | 150 | 300 | 600 | 1 000 |
 | Éclats | 100 | 200 | 400 | 700 |
 | Séries | x30 · x15 pile 3 jours différents | x45 | x60 | x100 |
 | Distance | 100 tours | 100 tours 3 fois | 150 tours | 200 tours |
 | Record | — | — | Battre son record | 150 tours sans éclat |
+
+## Corrections du 11/12/2026
+- Éclats en une partie relevés de 5 : 10 · 20 · 28 · 45 · 65 (≈ 26 · 53 · 74 · 118 · 170 tours en ramassant tout).
+- Mission de la semaine difficile « missions du jour » : les 2 missions réussies 5 jours sur 7.
