@@ -117,6 +117,7 @@ function finishRun(delay){
   const isBest = recordRun();                   // test runs never touch the stats
   const lit = !testRun && !S.tuto && S.laps >= STREAK_MIN ? streakPlay() : null;   // the day's sun (2.7)
   ranksAfterRun();                               // permanent objectives (2.9)
+  const mw = missionsRunEnd();                   // missions of the day and of the week (3.0)
   if (!testRun || testRun.train) track('game', {laps: S.laps, dur: Math.round(S.t), gems: S.shards, bonus: S.bonus || 0, hard: S.hard,
     revived: !!S.revived, near: S.near || 0, chain: S.bestChain || 0, hops: S.hops || 0, record: isBest,
     train: testRun ? testRun.lap : null, streak: streak.cur});
@@ -131,7 +132,8 @@ function finishRun(delay){
     $('newBest').hidden = !isBest; ui.stats();
     $('overChallenge').hidden = true;
     const ch = challengeEnd();                    // a friend's challenge, then the day's sun, then the game-over screen
-    afterRun = [ch, lit && (() => showStreakWin(lit)), () => showRankNews(afterRunNext)].filter(Boolean); afterRunNext();
+    overMissions();
+    afterRun = [ch, mw, lit && (() => showStreakWin(lit)), () => showRankNews(afterRunNext)].filter(Boolean); afterRunNext();
     showOverRank();
   }, delay);
 }

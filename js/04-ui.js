@@ -3,9 +3,10 @@
 
 // ---------- UI ----------
 const ui = {
-  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk','challenge','challengeWin','gift','rankGoal','ad','streakLost']) $(k).hidden = k !== id; 
+  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk','challenge','challengeWin','gift','rankGoal','ad','streakLost','missions','missionWin']) $(k).hidden = k !== id; 
     if (id === 'menu' && typeof streakBadge === 'function'){ streakBadge(); startSun(); }   // the day may have changed (2.7)
-    if (id === 'menu' && typeof challengeChip === 'function') challengeChip();               // a challenge not played yet (2.8)
+    if (id === 'menu' && typeof challengeChip === 'function') challengeChip();
+    if (id === 'menu' && typeof missionsBadge === 'function') missionsBadge();               // missions left today (3.0)               // a challenge not played yet (2.8)
     if (id === 'menu' && typeof rankNews !== 'undefined' && rankNews.length) setTimeout(() => { if (!$('menu').hidden) showRankNews(); }, 350);   // objectives (2.9)
   },
   hud(on){ $('hud').hidden = !on; },
@@ -61,6 +62,7 @@ function fxLevel(){                              // 0..1, current brightness of 
 }
 const fmtTime = t => { const m = Math.floor(t/60), s = t - m*60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function reverse(){
+  S.flips = (S.flips || 0) + 1;                      // inversions passed in this run (missions, 3.0)
   if (S.laps > CHAOS_LAP) S.chaosFlips = (S.chaosFlips || 0) + 1;   // survived a crazy reversal (2.9)
   for (const o of S.rocks){ const p = pos(o.a, lanes[o.lane]); burst(p.x, p.y, COL.rock, 6, 90); }
   S.rocks = [];
@@ -93,7 +95,7 @@ function resume(){ if (mode !== 'paused') return; mode = 'play'; ui.show(null); 
 // Back arrow (2.3) at the top left of each menu screen: does exactly what the screen's own "Retour…" button does.
 // A single button on the page itself (not inside the screens, whose blurred background would make it scroll away).
 const BACK_OF = {settings: 'setClose', board: 'boardClose', profile: 'profClose', shop: 'shopClose', howto: 'howClose',
-  pseudoBox: 'pseudoLater', news: 'newsOk', sharebox: 'shareClose', unlock: 'unlockClose', test: 'testClose', player: 'plClose', train: 'trainClose', privacy: 'privClose', streak: 'stClose', streakRisk: 'srNo', streakLost: 'slOk', challenge: 'chLater'};
+  pseudoBox: 'pseudoLater', news: 'newsOk', sharebox: 'shareClose', unlock: 'unlockClose', test: 'testClose', player: 'plClose', train: 'trainClose', privacy: 'privClose', streak: 'stClose', streakRisk: 'srNo', streakLost: 'slOk', missions: 'msClose', challenge: 'chLater'};
 const backBtn = document.createElement('button');
 backBtn.className = 'icon back'; backBtn.id = 'backBtn'; backBtn.setAttribute('aria-label', 'Retour'); backBtn.hidden = true;
 backBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';

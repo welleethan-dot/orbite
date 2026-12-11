@@ -161,3 +161,11 @@ Règle : chaque jour au moins une mission Facile ou Moyenne (sauf le dimanche �
 | Ven | ✎ M · Frôler 1 astéroïde rapide (était 500 tours dans la journée) | D · 10 frôlements en une partie sans aucune série |
 | Sam | M · Atteindre 40 tours 3 parties d'affilée | TD · Atteindre 100 tours 2 fois dans la journée |
 | Dim ⭐ | D · Série x20 avec au moins 13 éclats | ✎ D · 60 tours en 90 sauts au plus (était 150) |
+
+## Corrections du 11/12/2026 (fin) et construction
+- S1 Mer : « Passer le palier de la pluie d'astéroïdes (tour 30) dans 5 parties » · « 5 séries d'au moins x15 dans la journée ».
+- S1 Sam : 3 parties d'affilée, chacune d'au moins 10 tours de plus que la précédente (1re partie ≥ 10 tours).
+- S1 Dim : « Finir une série de frôlements pile à x15 » · « 3 parties avec une série d'au moins x30 ».
+- S2 Ven : 33 frôlements en une partie. S2 Dim : « Série de frôlements x30 » (au lieu de x15 dans 3 parties).
+- S3 et S4 validées, missions remplacées (✎) validées.
+- **Construit dans le jeu** : `js/16-missions.js` (calendrier `MISSION_WEEKS`, la source de vérité ; ce document est l'historique).

@@ -47,8 +47,8 @@ const OBJECTIVES = [
   {id: 'm8', r: 2, text: 'Survivre aux inversions folles', test: c => c.run && c.run.chaos >= 1},
   // Légende de l'espace
   {id: 'l1', r: 3, text: 'Débloquer un skin Bonus', prog: () => [SKINS.filter(k => k.rarity === 'Bonus' && owned.includes(k.id)).length, 1]},
-  {id: 'l2', r: 3, text: 'Réussir toutes les missions du jour pendant 3 semaines', soon: true},
-  {id: 'l3', r: 3, text: 'Réussir toutes les missions de la semaine pendant 1 mois', soon: true},
+  {id: 'l2', r: 3, text: 'Réussir toutes les missions du jour pendant 3 semaines', prog: () => [typeof fullStreak === 'function' ? fullStreak() : 0, 21]},   // 21 full days in a row (3.0)
+  {id: 'l3', r: 3, text: 'Réussir toutes les missions de la semaine pendant 1 mois', prog: () => [typeof weekStreak === 'function' ? weekStreak() : 0, 4]},   // 4 weeks in a row
   {id: 'l4', r: 3, text: 'Atteindre 123 tours sans ramasser un seul éclat', test: c => c.run && c.run.laps >= 123 && c.run.shards === 0},
   {id: 'l5', r: 3, text: 'Terminer premier de la semaine dans une catégorie du classement', test: c => c.event === 'weekTop'},
   {id: 'l6', r: 3, text: 'Posséder tous les skins de la boutique', prog: () => [ownedBought(), SKINS.filter(k => k.price > 0).length]},

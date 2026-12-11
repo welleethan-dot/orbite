@@ -48,7 +48,7 @@
     <button class="cta" id="play">JOUER</button>
     <button class="pill buy chchip" id="chChip" hidden></button>
     <button class="cta ghost train" id="trainBtn">ENTRAÎNEMENT</button>
-    <div class="duo"><button class="cta ghost" id="boardBtn">CLASSEMENT</button><button class="cta ghost" id="profileBtn">PROFIL</button><button class="cta ghost" id="shopBtn">SKINS</button></div>
+    <div class="duo"><button class="cta ghost" id="boardBtn">CLASSEMENT</button><button class="cta ghost" id="profileBtn">PROFIL</button><button class="cta ghost" id="shopBtn">SKINS</button><button class="cta ghost missbtn" id="missBtn">MISSIONS<span class="mbadge" id="missBadge" hidden>2</span></button></div>
     <div class="stats"><div>Record<b id="menuBest">0</b></div><div>Parties<b id="menuGames">0</b></div><div>Éclats<b id="menuGems">0</b></div></div>
   </div>
 </div>
@@ -465,6 +465,33 @@
   </div>
 </div>
 
+<div class="overlay" id="missions" hidden>
+  <div class="card">
+    <div class="eyebrow" id="msWeekNum">Missions</div>
+    <h2 id="msTheme"></h2>
+    <p class="mstime" id="msTime"></p>
+    <div class="mlist" id="msDay"></div>
+    <div class="msbonus" id="msBonus"></div>
+    <h3 class="mshead">Mission de la semaine <small id="msWeekLeft"></small></h3>
+    <div class="mlist" id="msWeek"></div>
+    <p class="msstreak" id="msStreak"></p>
+    <p class="note">Touchez une mission pour plus de détails.</p>
+    <button class="link" id="msClose">Retour</button>
+  </div>
+</div>
+
+<div class="overlay" id="missionWin" hidden>
+  <div class="card">
+    <div class="eyebrow" style="color:var(--shard)">Missions</div>
+    <h2 id="mwTitle">Mission réussie</h2>
+    <ul class="mwlist" id="mwList"></ul>
+    <div class="mwtotal" id="mwTotal"></div>
+    <button class="cta" id="mwOk">CONTINUER</button>
+  </div>
+</div>
+
+<div class="mtoast" id="mToast" hidden role="status"><span class="mtick">✓</span><span class="mtbody"><small id="mtKind">Mission réussie</small><b id="mtText"></b></span><span class="mtgems" id="mtGems"></span></div>
+
 <div class="overlay" id="over" hidden>
   <div class="card">
     <div class="eyebrow" id="overTitle">Collision</div>
@@ -474,6 +501,7 @@
     <div class="stats"><div>Record<b id="overBest">0</b></div><div>Temps<b id="overTime">0:00.0</b></div><div>Éclats<b id="overShards">0</b></div><div>Frôlés<b id="overNear">0</b></div></div>
     <div class="overrank" id="overRank" hidden></div>
     <div class="overrank" id="overChallenge" hidden></div>
+    <button class="omiss" id="overMissions" hidden aria-label="Missions du jour"></button>
     <button class="pill buy" id="overPseudo" hidden>Choisir un pseudo pour le classement</button>
     <button class="cta" id="again">REJOUER</button>
     <button class="cta ghost" id="shareRun">PARTAGER</button>
@@ -496,6 +524,7 @@
 <script src="js/13-challenge.js?v=2.9.6"></script>
 <script src="js/14-ranks.js?v=2.9.6"></script>
 <script src="js/15-ads.js?v=2.9.6"></script>
+<script src="js/16-missions.js?v=2.9.6"></script>
 
 <script>
 // Offline support: cache the game once it has been opened online.

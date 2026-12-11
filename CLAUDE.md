@@ -37,7 +37,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 |---|---|
 | `index.html` | Les écrans (HTML) et le chargement des fichiers ci-dessous. Aucune dépendance externe. |
 | `css/style.css` | Tout le style. |
-| `js/01-core.js` … `js/15-ads.js` | Le code, découpé par thème : bases et sauvegarde, sons, monde (astéroïdes, éclats, paliers), interface, skins et boutique, didacticiel, nouveautés et correction 2.1.1, classement en ligne, profil et partage, réglages et mode de test, boucle du jeu, série de jours, défis, grades, publicités (simulées). **Chargés dans l'ordre du numéro et partageant les mêmes variables** (pas de modules) : un fichier peut utiliser ce qu'un fichier précédent déclare au chargement, et n'importe quoi au moment de jouer. |
+| `js/01-core.js` … `js/16-missions.js` | Le code, découpé par thème : bases et sauvegarde, sons, monde (astéroïdes, éclats, paliers), interface, skins et boutique, didacticiel, nouveautés et correction 2.1.1, classement en ligne, profil et partage, réglages et mode de test, boucle du jeu, série de jours, défis, grades, publicités (simulées), missions. **Chargés dans l'ordre du numéro et partageant les mêmes variables** (pas de modules) : un fichier peut utiliser ce qu'un fichier précédent déclare au chargement, et n'importe quoi au moment de jouer. |
 | `tools/build.py` | Fabrique les variantes (voir ci-dessous). |
 | `tests/run.js` | Tests automatiques (voir § 6). |
 | `sw.js` | Mode hors ligne. `CACHE` est réglé automatiquement par `tools/build.py` (`orbite-VERSION`). Ne met en cache que la page de l'application (jamais `/beta/`). Ne met jamais `version.json` en cache. Les fichiers css/js portent `?v=VERSION` : une nouvelle version ne mélange jamais anciens et nouveaux fichiers. |
@@ -59,6 +59,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - Scellées, groupe 2 (`v2.seal2`) : `v2.stats` (bestChain, bestNearRun, bestGemsRun, bestTime, timeTotal, hops, bestDate, since).
 - Scellées, groupe 3 (`v2.seal3`, 2.7) : `v2.streak` (cur, best, last, played, frozen, used, buys, risk, rewarded ; depuis 2.9.6 `since` = jours joués depuis le dernier rattrapage, null = jamais, et `lost` = série perdue à annoncer).
 - Scellées, groupe 4 (`v2.seal4`, 2.9) : `v2.ranks` (grade, objectifs réussis, compteur « 3 parties d'affilée à 50 tours »).
+- Scellées, groupe 5 (`v2.seal5`, 3.0) : `v2.missions` (missions du jour et de la semaine).
 - Non scellées : `v2.skin`, `v2.pid` (identifiant secret du joueur), `v2.pseudo`, `v2.pending` (parties à envoyer),
   `settings`, `muted`, `seenVersion`, `tutoDone`, `boardSort`, `boardPeriod`, `test`, `v2.skinsSent` (skins déjà envoyés, 2.3), `trainLap` (2.5), `v2.aid` (numéro anonyme des statistiques, distinct de
   `v2.pid`) et `v2.events` (statistiques en attente d'envoi, 200 au plus) (2.6), `v2.challenge` et `v2.challengeClaim` (défi reçu, gain à envoyer, 2.8), `v2.gradeSent` (2.9.1), `shopSort` (tri de la boutique, 2.9.6). `settings.stats` = partage des statistiques.
@@ -268,6 +269,33 @@ Utilisées pour : changement de pseudo (3 pubs), rattrapage de série (2 pubs).
 Prix : croissant, skins gagnés (grade, Bonus) à la fin ; Rareté : Défaut → Commun → Rare → Épique → Légendaire → Grade →
 Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouveau skin).
 
+**Missions du jour et de la semaine (3.0)** (`js/16-missions.js`, calendrier écrit avec le propriétaire, historique dans `docs/missions.md`)
+- **2 missions par jour + 1 par semaine**, écrites à l'avance dans `MISSION_WEEKS` (4 semaines : Découverte, Frôlements, Éclats,
+  Endurance), puis en boucle ; semaine 1 = semaine du `MISSION_START` (lundi 07/12/2026). Mêmes missions pour tout le monde,
+  calendrier du téléphone (`dayKey`, `dayShift` pour les tests). **À faire ensuite : un calendrier d'un an sans répétition.**
+- Seules les vraies parties comptent (ni entraînement, ni didacticiel ; défis entre amis compris).
+- **Niveaux et récompenses** (`LVL`, couleurs) : Facile vert 10 ◆ · Moyen bleu 20 · Difficile orange 35 · Très difficile rouge 60
+  · Légendaire violet 100 ; les 2 missions du jour : +10 ◆ (`MISSION_BONUS`) ; semaine (`WEEK_GEMS`) : M 60 · D 100 · TD 150 · L 250.
+  Éclats ajoutés au porte-monnaie **et** aux éclats gagnés (correction 2.1.1, `giveGems`).
+- **Grille de difficulté** (familles × niveaux, validée le 10-11/12/2026) dans `docs/missions.md`, avec les mesures des simulations
+  (pilote automatique) : ≈ 65 sauts au minimum pour 60 tours, jamais plus de 3 tours sur la même orbite, éclats rares toujours
+  esquivables, éclats normaux seulement dans les parties propres, séries x30-x62 en 150 tours pour un joueur parfait.
+  Échelle des séries du propriétaire : F x5-10 · M x15-30 · D x35-45 · TD x60-80 · L x80-100+.
+- **Suivi** : chaque partie est résumée (`runSummary` : tours, temps, frôlements, série, éclats, rares, normaux, inversions `S.flips`,
+  sauts, séries ≥ x5 / ≥ x15, x15 pile, frôlés rapides, tours sans frôlement / avec < 5 éclats / en ≤ 90 sauts…) ; pendant la partie,
+  `S.m` est tenu à jour (`missionGem`, `missionNear`, `missionTick`) et les missions sont vérifiées toutes les 0,3 s : une mission
+  réussie en jeu est **payée tout de suite** (notification). Celles qui ne se savent qu'à la fin (`fin` : même score, partie entre
+  2:00 et 2:30) sont vérifiées en fin de partie (`missionsRunEnd`). Top 3 de la semaine : vérifié sur le serveur (`get_leaderboard`,
+  3 catégories), en test.
+- **Écrans** : bouton MISSIONS à l'accueil avec pastille (missions restantes ou ✓) ; écran `missions` (thème, temps restant,
+  cartes colorées par niveau avec barre de progression, toucher = détails, bonus, mission de la semaine, journées complètes
+  d'affilée) ; **notification en jeu** (`mToast`, en bas, couleur du niveau, son `sfx.mission`) ; écran `missionWin` après la partie
+  (dans `afterRun` : défi, missions, soleil, grades) ; progression des 2 missions sur la fin de partie (`overMissions`, toucher = écran Missions).
+- **Sauvegarde** `v2.missions` (scellée, groupe 5 `v2.seal5`) : parties du jour, missions faites, totaux de la semaine,
+  journées complètes d'affilée (`full`, `fullN`) et semaines d'affilée (`wlast`, `weekN`) → objectifs Légende l2 (21 jours) et l3
+  (4 semaines), qui ne sont plus « bientôt ».
+- Tests : `open(…, {missions: true})` ; sinon les missions sont coupées (`window.__noMissions`) pour ne pas gêner les autres tests.
+
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
 **Depuis 2.9.6** (demande du propriétaire) : l'écart se mesure sur une horloge de série (`S.ct`) **arrêtée pendant les
@@ -375,7 +403,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 
 **Idées notées**
 - **3ᵉ anneau** à partir du tour 100 (voir § 4, mis de côté)
-- **Missions du jour** (2 par jour, calendrier écrit à l'avance, 4 semaines proposées) + **mission de la semaine** — prochaine étape
+- ~~Missions du jour et de la semaine~~ (3.0, en test) → ensuite : **calendrier d'un an sans répétition**
 - **Skins à gagner** (dont le skin secret des frôlements) et missions secrètes — après les missions
 - Partage Snapchat d'un défi : image + lien parfois refusés ensemble → deux boutons (lien / image), à faire
 - Titre « Légende de l'espace » à côté du pseudo dans le classement

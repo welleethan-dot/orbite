@@ -39,6 +39,7 @@ function update(dt){
       if (PALIER_BONUS[S.laps] && !S.tuto) palierBonus(PALIER_BONUS[S.laps]);
     }
     S.r += (lanes[S.lane] - S.r) * Math.min(1, dt*40);
+    if (typeof missionTick === 'function') missionTick(dt);   // missions (3.0)
 
     // reversal warning: nothing new spawns, then the field is cleared and the direction flips
     if (S.revWarn > 0){
@@ -85,7 +86,7 @@ function update(dt){
     for (const g of S.gems){
       const gp = pos(g.a, lanes[g.lane]);
       if (!g.got && hypot(gp.x-p.x, gp.y-p.y) < 18*unit){
-        g.got = true; S.shards += g.val; ui.score(); sfx.shard(); buzz(g.hard ? [12,30,12] : 12);
+        g.got = true; S.shards += g.val; ui.score(); if (typeof missionGem === 'function') missionGem(g.hard); sfx.shard(); buzz(g.hard ? [12,30,12] : 12);
         burst(gp.x, gp.y, COL.shard, g.hard ? 28 : 16, g.hard ? 200 : 140); popup('+' + g.val, gp.x, gp.y, COL.shard);
       }
       const ah = ahead(g.a); if (ah > g.prev + Math.PI) g.passed = true; g.prev = ah;
