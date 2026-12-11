@@ -292,6 +292,64 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .adbar{display:block;width:100%;margin:0 auto;max-width:260px;height:6px;border-radius:3px;background:rgba(191,243,255,.15);overflow:hidden;}
 .adbar i{display:block;height:100%;width:0;background:var(--ion);}
 .adleft{font-family:var(--mono);margin:8px 0 4px;}
+
+/* ---------- Missions (3.0) ---------- */
+.duo.two{gap:10px;margin-top:-4px;}
+.duo.two .cta.ghost.train{margin-top:0;}
+.duo .cta.ghost.missbtn{position:relative;}
+.mbadge{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--rock);color:#fff;font-family:var(--mono);font-size:.78rem;font-weight:700;line-height:22px;letter-spacing:0;box-shadow:0 0 0 2px var(--void);}
+.mbadge.ok{background:#5BE38A;color:var(--void);}
+.mstime{font-family:var(--mono);font-size:.85rem;color:var(--mist);margin:-6px 0 0;}
+.mlist{display:flex;flex-direction:column;gap:10px;width:100%;}
+.mcard{--lv:#5AA8FF;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;text-align:left;cursor:pointer;font:inherit;color:var(--ion);
+  background:rgba(21,26,68,.62);border:1px solid rgba(191,243,255,.16);border-left:4px solid var(--lv);border-radius:14px;padding:11px 13px 10px;}
+.mcard:focus-visible{outline:2px solid var(--shard);outline-offset:2px;}
+.mcard .mtop{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+.mlvl{font-family:var(--mono);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--lv);border:1px solid var(--lv);border-radius:999px;padding:2px 8px;}
+.mgems{font-family:var(--mono);font-size:.85rem;color:var(--shard);font-weight:700;}
+.mcard b{font-family:var(--display);font-weight:700;font-size:1rem;line-height:1.25;}
+.mbar{display:block;height:6px;border-radius:3px;background:rgba(191,243,255,.13);overflow:hidden;}
+.mbar i{display:block;height:100%;background:var(--lv);border-radius:3px;min-width:3px;transition:width .4s ease;}
+.mprog{font-family:var(--mono);font-size:.78rem;color:var(--mist);}
+.mmore{display:none;margin:2px 0 0;font-size:.82rem;line-height:1.4;color:var(--mist);}
+.mcard.open .mmore{display:block;}
+.mcard.done{background:rgba(21,26,68,.4);}
+.mcard.done .mprog{color:#5BE38A;}
+.msbonus{font-family:var(--mono);font-size:.85rem;color:var(--mist);}
+.msbonus.done{color:#5BE38A;}
+.mshead{font-family:var(--display);font-size:1.05rem;margin:6px 0 -4px;}
+.mshead small{display:block;font-family:var(--mono);font-weight:400;font-size:.78rem;color:var(--mist);margin-top:2px;}
+.msstreak{font-family:var(--mono);font-size:.82rem;color:var(--sun);margin:0;min-height:0;}
+.msstreak:empty{display:none;}
+.mwlist{list-style:none;margin:0;padding:0;width:100%;display:flex;flex-direction:column;gap:8px;}
+.mwlist li{--lv:var(--shard);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;text-align:left;background:rgba(21,26,68,.6);border-left:4px solid var(--lv);border-radius:12px;padding:10px 12px;animation:mwIn .45s ease both;}
+.mwlist li:nth-child(2){animation-delay:.15s;} .mwlist li:nth-child(3){animation-delay:.3s;} .mwlist li:nth-child(4){animation-delay:.45s;}
+.mwlist li i{font-style:normal;font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;text-transform:uppercase;color:var(--lv);}
+.mwlist li span{font-size:.9rem;line-height:1.3;}
+.mwlist li b{font-family:var(--mono);color:var(--shard);white-space:nowrap;}
+.mwlist li.bonus{grid-template-columns:1fr auto;border-left-color:#5BE38A;}
+.mwtotal{font-family:var(--display);font-weight:800;font-size:1.6rem;color:var(--shard);}
+@keyframes mwIn{from{opacity:0;transform:translateY(8px) scale(.97);}to{opacity:1;transform:none;}}
+.omiss{display:flex;flex-direction:column;gap:6px;width:100%;background:none;border:0;padding:0;cursor:pointer;font:inherit;color:var(--ion);}
+.omiss .orow{--lv:#5AA8FF;position:relative;display:flex;justify-content:space-between;gap:10px;align-items:center;overflow:hidden;
+  background:rgba(21,26,68,.55);border:1px solid rgba(191,243,255,.12);border-left:3px solid var(--lv);border-radius:10px;padding:7px 10px;font-size:.8rem;text-align:left;}
+.omiss .orow > i{position:absolute;left:0;top:0;bottom:0;background:var(--lv);opacity:.16;pointer-events:none;}
+.omiss .orow span,.omiss .orow b{position:relative;}
+.omiss .orow b{font-family:var(--mono);white-space:nowrap;color:var(--lv);}
+.omiss .orow.done b{color:#5BE38A;}
+.mtoast{--lv:#5AA8FF;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 54px);transform:translateX(-50%);z-index:30;pointer-events:none;
+  display:flex;align-items:center;gap:10px;max-width:min(92vw,420px);padding:9px 14px 9px 10px;border-radius:14px;
+  background:rgba(10,12,34,.9);border:1px solid rgba(191,243,255,.2);border-left:4px solid var(--lv);box-shadow:0 0 24px rgba(0,0,0,.35);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:mtIn 2.8s ease both;}
+.mtoast .mtick{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--lv);color:var(--void);font-weight:800;flex:none;}
+.mtoast .mtbody{display:flex;flex-direction:column;min-width:0;}
+.mtoast small{font-family:var(--mono);font-size:.66rem;letter-spacing:.12em;text-transform:uppercase;color:var(--lv);}
+.mtoast b{font-size:.85rem;line-height:1.25;color:var(--ion);}
+.mtoast .mtgems{font-family:var(--mono);font-weight:700;color:var(--shard);white-space:nowrap;}
+@keyframes mtIn{0%{opacity:0;transform:translate(-50%,16px);}10%{opacity:1;transform:translate(-50%,0);}85%{opacity:1;}100%{opacity:0;transform:translate(-50%,6px);}}
+@media (prefers-reduced-motion: reduce){.mtoast,.mwlist li{animation:none;}}
+#menu .duo{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:330px;gap:10px;}
+#menu .duo .cta.ghost{padding:12px 6px;font-size:.8rem;margin-top:0;white-space:nowrap;}
 </style>
 
 </head>
@@ -325,7 +383,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
     <button class="cta" id="play">JOUER</button>
     <button class="pill buy chchip" id="chChip" hidden></button>
     <button class="cta ghost train" id="trainBtn">ENTRAÎNEMENT</button>
-    <div class="duo"><button class="cta ghost" id="boardBtn">CLASSEMENT</button><button class="cta ghost" id="profileBtn">PROFIL</button><button class="cta ghost" id="shopBtn">SKINS</button></div>
+    <div class="duo"><button class="cta ghost" id="boardBtn">CLASSEMENT</button><button class="cta ghost" id="profileBtn">PROFIL</button><button class="cta ghost" id="shopBtn">SKINS</button><button class="cta ghost missbtn" id="missBtn">MISSIONS<span class="mbadge" id="missBadge" hidden>2</span></button></div>
     <div class="stats"><div>Record<b id="menuBest">0</b></div><div>Parties<b id="menuGames">0</b></div><div>Éclats<b id="menuGems">0</b></div></div>
   </div>
 </div>
@@ -742,6 +800,33 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
   </div>
 </div>
 
+<div class="overlay" id="missions" hidden>
+  <div class="card">
+    <div class="eyebrow" id="msWeekNum">Missions</div>
+    <h2 id="msTheme"></h2>
+    <p class="mstime" id="msTime"></p>
+    <div class="mlist" id="msDay"></div>
+    <div class="msbonus" id="msBonus"></div>
+    <h3 class="mshead">Mission de la semaine <small id="msWeekLeft"></small></h3>
+    <div class="mlist" id="msWeek"></div>
+    <p class="msstreak" id="msStreak"></p>
+    <p class="note">Touchez une mission pour plus de détails.</p>
+    <button class="link" id="msClose">Retour</button>
+  </div>
+</div>
+
+<div class="overlay" id="missionWin" hidden>
+  <div class="card">
+    <div class="eyebrow" style="color:var(--shard)">Missions</div>
+    <h2 id="mwTitle">Mission réussie</h2>
+    <ul class="mwlist" id="mwList"></ul>
+    <div class="mwtotal" id="mwTotal"></div>
+    <button class="cta" id="mwOk">CONTINUER</button>
+  </div>
+</div>
+
+<div class="mtoast" id="mToast" hidden role="status"><span class="mtick">✓</span><span class="mtbody"><small id="mtKind">Mission réussie</small><b id="mtText"></b></span><span class="mtgems" id="mtGems"></span></div>
+
 <div class="overlay" id="over" hidden>
   <div class="card">
     <div class="eyebrow" id="overTitle">Collision</div>
@@ -751,6 +836,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
     <div class="stats"><div>Record<b id="overBest">0</b></div><div>Temps<b id="overTime">0:00.0</b></div><div>Éclats<b id="overShards">0</b></div><div>Frôlés<b id="overNear">0</b></div></div>
     <div class="overrank" id="overRank" hidden></div>
     <div class="overrank" id="overChallenge" hidden></div>
+    <button class="omiss" id="overMissions" hidden aria-label="Missions du jour"></button>
     <button class="pill buy" id="overPseudo" hidden>Choisir un pseudo pour le classement</button>
     <button class="cta" id="again">REJOUER</button>
     <button class="cta ghost" id="shareRun">PARTAGER</button>
@@ -784,7 +870,8 @@ const SEAL_GROUPS = [
   {seal: 'v2.seal',  keys: ['v2.best', 'v2.games', 'v2.laps', 'v2.gems', 'v2.wallet', 'v2.owned', 'v2.near'], skin: true},
   {seal: 'v2.seal2', keys: ['v2.stats']},                       // detailed stats for the future Profile screen (2.0)
   {seal: 'v2.seal3', keys: ['v2.streak']},                      // streak of days played (2.7)
-  {seal: 'v2.seal4', keys: ['v2.ranks']},                       // grades and permanent objectives (2.9)
+  {seal: 'v2.seal4', keys: ['v2.ranks']},
+  {seal: 'v2.seal5', keys: ['v2.missions']},                    // missions of the day and of the week (3.0)                       // grades and permanent objectives (2.9)
 ];
 const SEALED = SEAL_GROUPS.flatMap(g => g.keys);
 function sealOf(g){
@@ -1097,6 +1184,7 @@ function nearMiss(o){
   burst((p.x + op.x)/2, (p.y + op.y)/2, '#FFFFFF', 10 + 3*Math.min(S.nearChain, 4), 170);
   if (S.nearChain >= 2) popup('x' + S.nearChain, p.x, p.y - 14*unit, '#FFFFFF');   // only the chain multiplier, from x2
   S.nearFlash = 1; sfx.near(S.nearChain); buzz(8);
+  if (typeof missionNear === 'function') missionNear(o);   // missions (3.0)
 }
 function burst(x, y, color, n, spd){
   for (let i=0;i<n;i++){ const a = Math.random()*TAU, v = (Math.random()*.8+.2)*spd*unit;
@@ -1110,9 +1198,10 @@ function popup(text, x, y, color){ S.popups.push({text, x, y, life:1, color}); }
 
 // ---------- UI ----------
 const ui = {
-  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk','challenge','challengeWin','gift','rankGoal','ad','streakLost']) $(k).hidden = k !== id; 
+  show(id){ for (const k of ['menu','paused','over','test','shop','news','howto','board','pseudoBox','profile','unlock','sharebox','notice','settings','second','player','train','privacy','streak','streakWin','streakRisk','challenge','challengeWin','gift','rankGoal','ad','streakLost','missions','missionWin']) $(k).hidden = k !== id; 
     if (id === 'menu' && typeof streakBadge === 'function'){ streakBadge(); startSun(); }   // the day may have changed (2.7)
-    if (id === 'menu' && typeof challengeChip === 'function') challengeChip();               // a challenge not played yet (2.8)
+    if (id === 'menu' && typeof challengeChip === 'function') challengeChip();
+    if (id === 'menu' && typeof missionsBadge === 'function') missionsBadge();               // missions left today (3.0)               // a challenge not played yet (2.8)
     if (id === 'menu' && typeof rankNews !== 'undefined' && rankNews.length) setTimeout(() => { if (!$('menu').hidden) showRankNews(); }, 350);   // objectives (2.9)
   },
   hud(on){ $('hud').hidden = !on; },
@@ -1168,6 +1257,7 @@ function fxLevel(){                              // 0..1, current brightness of 
 }
 const fmtTime = t => { const m = Math.floor(t/60), s = t - m*60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function reverse(){
+  S.flips = (S.flips || 0) + 1;                      // inversions passed in this run (missions, 3.0)
   if (S.laps > CHAOS_LAP) S.chaosFlips = (S.chaosFlips || 0) + 1;   // survived a crazy reversal (2.9)
   for (const o of S.rocks){ const p = pos(o.a, lanes[o.lane]); burst(p.x, p.y, COL.rock, 6, 90); }
   S.rocks = [];
@@ -1200,7 +1290,7 @@ function resume(){ if (mode !== 'paused') return; mode = 'play'; ui.show(null); 
 // Back arrow (2.3) at the top left of each menu screen: does exactly what the screen's own "Retour…" button does.
 // A single button on the page itself (not inside the screens, whose blurred background would make it scroll away).
 const BACK_OF = {settings: 'setClose', board: 'boardClose', profile: 'profClose', shop: 'shopClose', howto: 'howClose',
-  pseudoBox: 'pseudoLater', news: 'newsOk', sharebox: 'shareClose', unlock: 'unlockClose', test: 'testClose', player: 'plClose', train: 'trainClose', privacy: 'privClose', streak: 'stClose', streakRisk: 'srNo', streakLost: 'slOk', challenge: 'chLater'};
+  pseudoBox: 'pseudoLater', news: 'newsOk', sharebox: 'shareClose', unlock: 'unlockClose', test: 'testClose', player: 'plClose', train: 'trainClose', privacy: 'privClose', streak: 'stClose', streakRisk: 'srNo', streakLost: 'slOk', missions: 'msClose', challenge: 'chLater'};
 const backBtn = document.createElement('button');
 backBtn.className = 'icon back'; backBtn.id = 'backBtn'; backBtn.setAttribute('aria-label', 'Retour'); backBtn.hidden = true;
 backBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
@@ -2455,6 +2545,7 @@ function finishRun(delay){
   const isBest = recordRun();                   // test runs never touch the stats
   const lit = !testRun && !S.tuto && S.laps >= STREAK_MIN ? streakPlay() : null;   // the day's sun (2.7)
   ranksAfterRun();                               // permanent objectives (2.9)
+  const mw = missionsRunEnd();                   // missions of the day and of the week (3.0)
   if (!testRun || testRun.train) track('game', {laps: S.laps, dur: Math.round(S.t), gems: S.shards, bonus: S.bonus || 0, hard: S.hard,
     revived: !!S.revived, near: S.near || 0, chain: S.bestChain || 0, hops: S.hops || 0, record: isBest,
     train: testRun ? testRun.lap : null, streak: streak.cur});
@@ -2469,7 +2560,8 @@ function finishRun(delay){
     $('newBest').hidden = !isBest; ui.stats();
     $('overChallenge').hidden = true;
     const ch = challengeEnd();                    // a friend's challenge, then the day's sun, then the game-over screen
-    afterRun = [ch, lit && (() => showStreakWin(lit)), () => showRankNews(afterRunNext)].filter(Boolean); afterRunNext();
+    overMissions();
+    afterRun = [ch, mw, lit && (() => showStreakWin(lit)), () => showRankNews(afterRunNext)].filter(Boolean); afterRunNext();
     showOverRank();
   }, delay);
 }
@@ -2579,6 +2671,7 @@ function update(dt){
       if (PALIER_BONUS[S.laps] && !S.tuto) palierBonus(PALIER_BONUS[S.laps]);
     }
     S.r += (lanes[S.lane] - S.r) * Math.min(1, dt*40);
+    if (typeof missionTick === 'function') missionTick(dt);   // missions (3.0)
 
     // reversal warning: nothing new spawns, then the field is cleared and the direction flips
     if (S.revWarn > 0){
@@ -2625,7 +2718,7 @@ function update(dt){
     for (const g of S.gems){
       const gp = pos(g.a, lanes[g.lane]);
       if (!g.got && hypot(gp.x-p.x, gp.y-p.y) < 18*unit){
-        g.got = true; S.shards += g.val; ui.score(); sfx.shard(); buzz(g.hard ? [12,30,12] : 12);
+        g.got = true; S.shards += g.val; ui.score(); if (typeof missionGem === 'function') missionGem(g.hard); sfx.shard(); buzz(g.hard ? [12,30,12] : 12);
         burst(gp.x, gp.y, COL.shard, g.hard ? 28 : 16, g.hard ? 200 : 140); popup('+' + g.val, gp.x, gp.y, COL.shard);
       }
       const ah = ahead(g.a); if (ah > g.prev + Math.PI) g.passed = true; g.prev = ah;
@@ -3343,8 +3436,8 @@ const OBJECTIVES = [
   {id: 'm8', r: 2, text: 'Survivre aux inversions folles', test: c => c.run && c.run.chaos >= 1},
   // Légende de l'espace
   {id: 'l1', r: 3, text: 'Débloquer un skin Bonus', prog: () => [SKINS.filter(k => k.rarity === 'Bonus' && owned.includes(k.id)).length, 1]},
-  {id: 'l2', r: 3, text: 'Réussir toutes les missions du jour pendant 3 semaines', soon: true},
-  {id: 'l3', r: 3, text: 'Réussir toutes les missions de la semaine pendant 1 mois', soon: true},
+  {id: 'l2', r: 3, text: 'Réussir toutes les missions du jour pendant 3 semaines', prog: () => [typeof fullStreak === 'function' ? fullStreak() : 0, 21]},   // 21 full days in a row (3.0)
+  {id: 'l3', r: 3, text: 'Réussir toutes les missions de la semaine pendant 1 mois', prog: () => [typeof weekStreak === 'function' ? weekStreak() : 0, 4]},   // 4 weeks in a row
   {id: 'l4', r: 3, text: 'Atteindre 123 tours sans ramasser un seul éclat', test: c => c.run && c.run.laps >= 123 && c.run.shards === 0},
   {id: 'l5', r: 3, text: 'Terminer premier de la semaine dans une catégorie du classement', test: c => c.event === 'weekTop'},
   {id: 'l6', r: 3, text: 'Posséder tous les skins de la boutique', prog: () => [ownedBought(), SKINS.filter(k => k.price > 0).length]},
@@ -3500,6 +3593,342 @@ function adEnd(ok){
   r.done(ok);
 }
 $('adQuit').addEventListener('click', () => adEnd(false));
+</script>
+<script>
+// Orbite · Missions du jour et de la semaine (3.0)
+// Fichiers chargés dans l'ordre de leur numéro ; ils partagent les mêmes variables.
+
+// ---------- rules ----------
+// Two missions a day and one a week, written in advance (calendar of 4 weeks, then it loops), the same for everyone,
+// by the phone's calendar (like the streak). Only real runs count: not training, not the tutorial. A mission is
+// credited the moment it is done (in game when it can be known during the run, otherwise at the end of the run).
+// Both missions of the day: +MISSION_BONUS. Saved in v2.missions, under its own seal (v2.seal5).
+const MISSION_START = '2026-12-07';               // a Monday: week 1 of the calendar
+const MISSION_BONUS = 10;
+const LVL = {
+  F: {name: 'Facile',         col: '#5BE38A', gems: 10},
+  M: {name: 'Moyen',          col: '#5AA8FF', gems: 20},
+  D: {name: 'Difficile',      col: '#FFB13B', gems: 35},
+  T: {name: 'Très difficile', col: '#FF4D6D', gems: 60},
+  L: {name: 'Légendaire',     col: '#E07BFF', gems: 100},
+};
+const WEEK_GEMS = {F: 40, M: 60, D: 100, T: 150, L: 250};
+
+// ---------- progress helpers ----------
+// A mission's p(runs, w) returns [current, goal] (and an optional label). runs: today's runs, the one being played last
+// (r.live). w: this week's totals. fin: only known when the run is over.
+const done_ = r => !r.live;
+const bestOf = (f, n) => runs => [Math.max(0, ...runs.map(f)), n];
+const sumOf = (f, n) => runs => [runs.reduce((a, r) => a + f(r), 0), n];
+const countOf = (pred, n) => runs => [runs.filter(pred).length, n];
+function rowOf(pred, n){                          // n runs in a row (a run being played only counts once it qualifies)
+  return runs => { let k = 0, m = 0; for (const r of runs){ if (r.live && !pred(r)) continue; k = pred(r) ? k + 1 : 0; m = Math.max(m, k); } return [m, n]; };
+}
+function growing(n, step, min){                   // n runs in a row, each one `step` laps longer than the previous one
+  return runs => { let k = 0, m = 0, prev = null;
+    for (const r of runs){
+      const ok = prev === null ? r.l >= min : r.l >= prev + step;
+      if (r.live && !ok) continue;
+      if (ok) k++; else k = r.l >= min ? 1 : 0;
+      prev = r.l; m = Math.max(m, k);
+    }
+    return [m, n]; };
+}
+const clock = s => Math.floor(s/60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+const timeOf = n => runs => { const v = Math.max(0, ...runs.map(r => r.t)); return [v, n, `${clock(Math.min(v, n))} / ${clock(n)}`]; };
+const T_ = 'Seules les vraies parties comptent : ni l’entraînement, ni le didacticiel.';
+
+// ---------- the calendar ----------
+const M_ = (lvl, text, p, info, fin) => ({lvl, text, p, info, fin});
+const MISSION_WEEKS = [
+  {theme: 'Découverte', week: M_('M', '1 000 tours dans la semaine', (runs, w) => [w.l, 1000], 'Tous les tours de vos parties de la semaine s’additionnent.'),
+   days: [
+    [M_('M', '3 parties de 30 tours ou plus', countOf(r => r.l >= 30, 3)), M_('M', 'Atteindre 60 tours', bestOf(r => r.l, 60))],
+    [M_('M', '50 frôlements dans la journée', sumOf(r => r.n, 50), 'Tous les frôlements de la journée s’additionnent.'), M_('D', '17 éclats rares dans la journée', sumOf(r => r.r, 17), 'Les éclats rares sont ceux collés à un astéroïde. On compte le nombre d’éclats rares ramassés.')],
+    [M_('M', 'Passer le palier de la pluie d’astéroïdes (tour 30) dans 5 parties', countOf(r => r.l >= 30, 5)), M_('D', '5 séries de frôlements d’au moins x15 dans la journée', sumOf(r => r.c15, 5), 'Chaque série qui atteint x15 compte une fois, même si elle continue au-delà.')],
+    [M_('M', '30 éclats dans la journée', sumOf(r => r.s, 30), 'Un éclat rare compte pour 3.'), M_('D', '300 tours dans la journée', sumOf(r => r.l, 300))],
+    [M_('M', '300 sauts dans la journée', sumOf(r => r.h, 300), 'Chaque changement d’orbite compte pour un saut.'), M_('D', '3 parties avec au moins une inversion', countOf(r => r.f >= 1, 3), 'La première inversion arrive au tour 50 : il faut la passer.')],
+    [M_('M', '3 parties d’affilée, chacune d’au moins 10 tours de plus que la précédente', growing(3, 10, 10), 'Par exemple 20, puis 30, puis 40 tours. La première partie doit faire au moins 10 tours ; une partie trop courte fait repartir à zéro.'), M_('T', 'Atteindre 100 tours dans 2 parties', countOf(r => r.l >= 100, 2))],
+    [M_('M', 'Finir une série de frôlements pile à x15', bestOf(r => r.x15 ? 1 : 0, 1), 'La série doit s’arrêter exactement à x15 : ni x14, ni x16. Laissez passer plus de 2,5 secondes sans frôlement pour l’arrêter.'), M_('T', '3 parties avec une série d’au moins x30', countOf(r => r.c >= 30, 3))],
+  ]},
+  {theme: 'Frôlements', week: M_('D', '300 frôlements dans la semaine', (runs, w) => [w.n, 300], 'Tous les frôlements de la semaine s’additionnent.'),
+   days: [
+    [M_('F', 'Atteindre 40 tours', bestOf(r => r.l, 40)), M_('M', 'Série de frôlements x15', bestOf(r => r.c, 15))],
+    [M_('F', '120 tours dans la journée', sumOf(r => r.l, 120)), M_('M', '20 frôlements en une partie', bestOf(r => r.n, 20))],
+    [M_('M', '13 parties de 13 tours ou plus', countOf(r => r.l >= 13, 13)), M_('M', 'Atteindre 60 tours', bestOf(r => r.l, 60))],
+    [M_('M', 'Tenir 2 minutes en une partie', timeOf(120)), M_('T', '10 éclats normaux en une partie, sans aucun éclat rare', bestOf(r => r.no, 10), 'Ramassez 10 éclats normaux sans toucher un seul éclat rare (ceux collés à un astéroïde).')],
+    [M_('M', '3 éclats rares en une partie', bestOf(r => r.r, 3)), M_('D', '33 frôlements en une partie', bestOf(r => r.n, 33))],
+    [M_('M', '250 tours dans la journée', sumOf(r => r.l, 250)), M_('T', '500 tours dans la journée', sumOf(r => r.l, 500))],
+    [M_('M', 'Série de frôlements x30', bestOf(r => r.c, 30)), M_('D', 'Atteindre 60 tours sans aucun frôlement', bestOf(r => r.nn, 60), 'Un seul frôlement avant le tour 60 et c’est raté pour cette partie.')],
+  ]},
+  {theme: 'Éclats', week: M_('D', '200 éclats dans la semaine', (runs, w) => [w.s, 200], 'Tous les éclats ramassés dans la semaine s’additionnent. Un éclat rare compte pour 3.'),
+   days: [
+    [M_('F', '10 éclats dans la journée', sumOf(r => r.s, 10), 'Un éclat rare compte pour 3.'), M_('M', '20 éclats en une partie', bestOf(r => r.s, 20), 'Un éclat rare compte pour 3.')],
+    [M_('F', 'Jouer 3 parties', countOf(() => true, 3)), M_('M', 'Atteindre 40 tours dans 3 parties', countOf(r => r.l >= 40, 3))],
+    [M_('M', 'Atteindre 30 tours sans aucun frôlement', bestOf(r => r.nn, 30)), M_('M', 'Passer une inversion', bestOf(r => r.f, 1), 'La première inversion arrive au tour 50.')],
+    [M_('M', 'Atteindre 40 tours avec moins de 5 éclats', bestOf(r => r.l5, 40), 'Au tour 40, vous devez avoir 4 éclats au plus. Un éclat rare compte pour 3.'), M_('D', '5 éclats rares en une partie', bestOf(r => r.r, 5))],
+    [M_('F', 'Battre le score de sa partie précédente', runs => [runs.some(r => r.l > r.prev) ? 1 : 0, 1]), M_('L', 'Être dans le top 3 de la semaine', () => [missions.top3 === dayKey() ? 1 : 0, 1], 'Dans une des catégories du classement de la semaine (tours, éclats ou série de frôlés). Il faut un pseudo et une connexion.')],
+    [M_('M', '2 parties avec exactement le même score', runs => { const seen = new Set(); for (const r of runs) if (done_(r) && r.l >= 10){ if (seen.has(r.l)) return [2, 2]; seen.add(r.l); } return [runs.some(r => done_(r) && r.l >= 10) ? 1 : 0, 2]; }, 'Deux parties terminées au même nombre de tours, 10 tours ou plus.', true), M_('D', '28 éclats en une partie', bestOf(r => r.s, 28), 'Un éclat rare compte pour 3.')],
+    [M_('T', 'Atteindre 100 tours 2 parties d’affilée', rowOf(r => r.l >= 100, 2)), M_('T', 'Tenir 4 minutes en une partie', timeOf(240))],
+  ]},
+  {theme: 'Endurance', week: M_('D', 'Réussir les 2 missions du jour 5 jours sur 7', (runs, w) => [w.full, 5]),
+   days: [
+    [M_('F', '200 sauts dans la journée', sumOf(r => r.h, 200), 'Chaque changement d’orbite compte pour un saut.'), M_('M', 'Atteindre 60 tours', bestOf(r => r.l, 60))],
+    [M_('M', 'Passer le palier de la pluie (tour 30) 3 parties d’affilée', rowOf(r => r.l >= 30, 3)), M_('D', 'Finir une partie entre 2 min et 2 min 30', runs => [runs.some(r => done_(r) && r.t >= 120 && r.t <= 150) ? 1 : 0, 1], 'Le temps de la partie, affiché en fin de partie, doit être entre 2:00 et 2:30.', true)],
+    [M_('F', '2 séries d’au moins x5 dans la même partie', bestOf(r => r.c5, 2)), M_('T', '5 éclats rares sans aucun éclat normal, dans la même partie', bestOf(r => r.ro, 5), 'Ramassez 5 éclats rares sans toucher un seul éclat normal.')],
+    [M_('F', '100 tours dans la journée', sumOf(r => r.l, 100)), M_('D', '2 inversions dans la même partie', bestOf(r => r.f, 2), 'Les inversions arrivent au tour 50, puis tous les 8 tours.')],
+    [M_('M', 'Frôler un astéroïde rapide', sumOf(r => r.fn, 1), 'Les astéroïdes rapides arrivent au tour 40 : on les reconnaît à leur traînée.'), M_('D', '10 frôlements dans une partie, sans aucune série', bestOf(r => r.sl, 10), 'Jamais deux frôlements à moins de 2,5 secondes d’écart : le multiplicateur x2 ne doit jamais apparaître.')],
+    [M_('M', 'Atteindre 40 tours 3 parties d’affilée', rowOf(r => r.l >= 40, 3)), M_('T', 'Atteindre 100 tours dans 2 parties', countOf(r => r.l >= 100, 2))],
+    [M_('D', 'Série x20 avec au moins 13 éclats, dans la même partie', bestOf(r => r.cs ? 1 : 0, 1), 'Dans une même partie : une série de frôlements d’au moins x20, et au moins 13 éclats. Un éclat rare compte pour 3.'), M_('D', 'Atteindre 60 tours en 90 sauts au plus', bestOf(r => r.h90, 60), 'Au tour 60, vous ne devez pas avoir changé d’orbite plus de 90 fois.')],
+  ]},
+];
+
+// ---------- the save ----------
+// day: runs of the day, missions done ('a', 'b', 'bonus'); week (Monday): totals, weekly mission done, full days;
+// full / fullN: last full day and full days in a row; wlast / weekN: same for weekly missions (grade Légende).
+const freshMissions = () => ({day: null, runs: [], done: [], wk: null, w: {l: 0, n: 0, s: 0, full: 0}, wdone: false,
+  full: null, fullN: 0, wlast: null, weekN: 0, lastLaps: null, top3: null});
+let missions = Object.assign(freshMissions(), store.get('v2.missions', {}));
+const saveMissions = () => { missions.runs = missions.runs.slice(-120); store.set('v2.missions', missions); };
+const mondayKey = (offset = 0) => { const d = new Date(Date.now() + dayShift*864e5); return dayKey(offset - (d.getDay() + 6) % 7); };
+function calendarDay(){
+  const mon = mondayKey(), w = Math.floor((dayNum(mon) - dayNum(MISSION_START))/7), d = (new Date(Date.now() + dayShift*864e5).getDay() + 6) % 7;
+  const wi = ((w % MISSION_WEEKS.length) + MISSION_WEEKS.length) % MISSION_WEEKS.length;
+  const W = MISSION_WEEKS[wi];
+  return {theme: W.theme, week: W.week, wi, d, today: W.days[d]};
+}
+function missionsRoll(){                          // a new day (and maybe a new week)
+  const today = dayKey(), mon = mondayKey();
+  if (missions.wk !== mon){ missions.wk = mon; missions.w = {l: 0, n: 0, s: 0, full: 0}; missions.wdone = false; }
+  if (missions.day !== today){ missions.day = today; missions.runs = []; missions.done = []; }
+}
+const missionsOn = () => !window.__noMissions;
+const fullStreak = () => missions.full && dayNum(dayKey()) - dayNum(missions.full) <= 1 ? missions.fullN : 0;
+const weekStreak = () => missions.wlast && (dayNum(mondayKey()) - dayNum(missions.wlast))/7 <= 1 ? missions.weekN : 0;
+
+// ---------- the run being played ----------
+// S.m: what the missions need to know about this run, kept up to date during it.
+function mRun(){ return S.m || (S.m = {r: 0, g: 0, no: 0, ro: 0, sl: 0, c5: 0, c15: 0, fn: 0, nn: 0, l5: 0, h90: 0, x15: false, cs: false, lap: 0, tick: 0}); }
+const mActive = () => missionsOn() && !testRun && !S.tuto && mode === 'play';
+function missionGem(hard){                        // a crystal picked up
+  if (!mActive()) return; const m = mRun();
+  if (hard){ m.r++; if (m.g === 0) m.ro = m.r; } else { m.g++; if (m.r === 0) m.no = m.g; }
+  missionsLive();
+}
+function missionNear(o){                          // a near miss (after the chain was updated)
+  if (!mActive()) return; const m = mRun();
+  if (S.nearChain === 5) m.c5++;
+  if (S.nearChain === 15) m.c15++;
+  if (o && o.w) m.fn++;
+  if ((S.bestChain || 0) < 2) m.sl = S.near;
+  missionsLive();
+}
+function missionTick(dt){                         // every frame of a real run
+  if (!mActive()) return; const m = mRun();
+  if (S.laps !== m.lap){                          // a new lap: what was still true until now
+    m.lap = S.laps;
+    if (!S.near) m.nn = S.laps;
+    if (S.shards < 5) m.l5 = S.laps;
+    if ((S.hops || 0) <= 90) m.h90 = S.laps;
+  }
+  if (!m.x15 && S.nearChain === 15 && S.ct - S.lastNear >= 2.5){ m.x15 = true; m.tick = 1; }   // the chain stopped right at x15
+  if (!m.cs && (S.bestChain || 0) >= 20 && S.shards >= 13){ m.cs = true; m.tick = 1; }
+  m.tick += dt; if (m.tick >= .3){ m.tick = 0; missionsLive(); }
+}
+function runSummary(live){
+  const m = mRun();
+  return {l: S.laps, t: Math.round(S.t*10)/10, n: S.near || 0, c: S.bestChain || 0, s: S.shards, r: m.r, g: m.g, f: S.flips || 0,
+    h: S.hops || 0, no: m.no, ro: m.ro, sl: m.sl, c5: m.c5, c15: m.c15, fn: m.fn, nn: m.nn, l5: m.l5, h90: m.h90,
+    x15: m.x15 || (!live && S.nearChain === 15), cs: m.cs, prev: missions.lastLaps ?? 0, live: !!live};
+}
+const weekTotals = (live) => ({l: missions.w.l + (live ? live.l : 0), n: missions.w.n + (live ? live.n : 0), s: missions.w.s + (live ? live.s : 0), full: missions.w.full});
+
+// ---------- checking ----------
+let mJustDone = [];                               // completed during this run: shown after it
+function missionsCheck(live, final){
+  if (!missionsOn()) return;
+  missionsRoll();
+  const cal = calendarDay(), runs = live ? [...missions.runs, live] : missions.runs, w = weekTotals(live);
+  cal.today.forEach((ms, i) => {
+    const id = 'ab'[i];
+    if (missions.done.includes(id) || (ms.fin && !final)) return;
+    const [v, g] = ms.p(runs, w); if (v < g) return;
+    missions.done.push(id); missionReward(ms, LVL[ms.lvl].gems, false);
+  });
+  if (!missions.done.includes('bonus') && missions.done.includes('a') && missions.done.includes('b')){
+    missions.done.push('bonus'); giveGems(MISSION_BONUS); mJustDone.push({bonus: true});
+    const today = dayKey();
+    missions.fullN = missions.full === dayKey(-1) ? missions.fullN + 1 : 1; missions.full = today; missions.w.full++;
+  }
+  if (!missions.wdone){
+    const ms = cal.week, [v, g] = ms.p(runs, weekTotals(live));
+    if (v >= g){
+      missions.wdone = true; missionReward(ms, WEEK_GEMS[ms.lvl], true);
+      missions.weekN = missions.wlast === mondayKey(-7) ? missions.weekN + 1 : 1; missions.wlast = mondayKey();
+    }
+  }
+  saveMissions();
+  if (typeof ranksCheck === 'function') ranksCheck({});   // grade Légende: missions in a row
+}
+function missionReward(ms, gems, week){
+  giveGems(gems);
+  const item = {ms, gems, week}; mJustDone.push(item);
+  track('view', {s: 'mission', lvl: ms.lvl, week, txt: ms.text.slice(0, 40)});
+  if (mode === 'play') missionToast(item);
+}
+function missionsLive(){ if (mActive()) missionsCheck(runSummary(true), false); }
+
+// End of a real run (from finishRun): the run is added to the day, then everything is checked. Returns the screen to
+// show after the run (or null).
+function missionsRunEnd(){
+  if (!missionsOn() || testRun || S.tuto){ mJustDone = []; return null; }
+  missionsRoll();
+  const r = runSummary(false); r.live = false;
+  missions.runs.push(r); missions.lastLaps = S.laps;
+  missions.w.l += r.l; missions.w.n += r.n; missions.w.s += r.s;
+  missionsCheck(null, true);
+  setTimeout(checkTop3, 2500);
+  const items = mJustDone.splice(0);
+  return items.length ? () => showMissionWin(items) : null;
+}
+
+// ---------- top 3 of the week (checked on the server) ----------
+async function checkTop3(){
+  if (!missionsOn() || !pseudo || missions.top3 === dayKey()) return;
+  const cal = calendarDay(), i = cal.today.findIndex(ms => ms.lvl === 'L' && ms.text.includes('top 3'));
+  if (i < 0 || missions.done.includes('ab'[i])) return;
+  for (const sort of ['laps', 'gems', 'chain']){
+    try {
+      const rows = await rpc('get_leaderboard', {p_sort: sort, p_period: 'week', p_me: playerId, p_limit: 3});
+      const me = (rows || []).find(r => r.is_me);
+      if (me && me.rank <= 3){ missions.top3 = dayKey(); missionsCheck(null, false); renderMissions(); if (mJustDone.length && mode === 'menu') showMissionWin(mJustDone.splice(0), true); return; }
+    } catch(e){ return; }
+  }
+}
+
+// ---------- sound ----------
+sfx.mission = () => {                             // a bright little arpeggio and a sparkle: a mission done
+  tone(880, 880, .09, 'triangle', .06); tone(1175, 1175, .09, 'triangle', .06, .08);
+  tone(1568, 1568, .22, 'sine', .07, .16); tone(3136, 3520, .14, 'sine', .02, .26);
+};
+
+// ---------- in game: a small notification ----------
+let toastTimer = 0;
+function missionToast(item){
+  const t = $('mToast'), lv = LVL[item.ms.lvl];
+  t.style.setProperty('--lv', lv.col);
+  $('mtKind').textContent = item.week ? 'Mission de la semaine réussie' : 'Mission réussie';
+  $('mtText').textContent = item.ms.text; $('mtGems').textContent = '+' + item.gems + ' ◆';
+  t.hidden = true; void t.offsetWidth; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2800);
+  sfx.mission(); buzz([12, 40, 12]);
+}
+
+// ---------- the Missions screen ----------
+let missionsBack = 'menu';
+function missionCard(ms, prog, done, gems, week){
+  const lv = LVL[ms.lvl], [v, g, label] = prog;
+  const b = document.createElement('button'); b.className = 'mcard' + (done ? ' done' : ''); b.style.setProperty('--lv', lv.col);
+  b.setAttribute('aria-expanded', 'false');
+  const top = document.createElement('div'); top.className = 'mtop';
+  const chip = document.createElement('span'); chip.className = 'mlvl'; chip.textContent = lv.name;
+  const rw = document.createElement('span'); rw.className = 'mgems'; rw.textContent = done ? '✓ +' + gems + ' ◆' : '+' + gems + ' ◆';
+  top.append(chip, rw);
+  const tx = document.createElement('b'); tx.textContent = ms.text;
+  const bar = document.createElement('span'); bar.className = 'mbar'; const fill = document.createElement('i');
+  fill.style.width = (done ? 100 : Math.min(100, v/g*100)).toFixed(1) + '%'; bar.append(fill);
+  const pr = document.createElement('small'); pr.className = 'mprog';
+  pr.textContent = done ? 'Réussie' : (label || `${fmtN(Math.min(v, g))} / ${fmtN(g)}`);
+  const more = document.createElement('p'); more.className = 'mmore';
+  more.textContent = [ms.info, week ? 'Se renouvelle chaque lundi.' : 'Se renouvelle à minuit.', T_].filter(Boolean).join(' ');
+  b.append(top, tx, bar, pr, more);
+  b.addEventListener('click', () => { const o = b.classList.toggle('open'); b.setAttribute('aria-expanded', String(o)); });
+  return b;
+}
+function untilText(ms){
+  const h = Math.floor(ms/36e5), m = Math.floor(ms % 36e5 / 6e4);
+  return h >= 24 ? `${Math.floor(h/24)} j ${h % 24} h` : h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
+}
+function renderMissions(){
+  if (!missionsOn()) return;
+  missionsRoll();
+  const cal = calendarDay(), runs = missions.runs, w = weekTotals(null);
+  $('msWeekNum').textContent = `Missions · semaine ${cal.wi + 1}`; $('msTheme').textContent = cal.theme;
+  const now = new Date(Date.now() + dayShift*864e5), midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
+  $('msTime').textContent = `Nouvelles missions dans ${untilText(midnight - now)}`;
+  const day = $('msDay'); day.replaceChildren();
+  cal.today.forEach((ms, i) => day.append(missionCard(ms, ms.p(runs, w), missions.done.includes('ab'[i]), LVL[ms.lvl].gems, false)));
+  const bonus = missions.done.includes('bonus');
+  $('msBonus').textContent = bonus ? `✓ Journée complète : +${MISSION_BONUS} ◆` : `Les 2 missions réussies : +${MISSION_BONUS} ◆`;
+  $('msBonus').classList.toggle('done', bonus);
+  const daysLeft = 7 - cal.d;
+  $('msWeekLeft').textContent = daysLeft > 1 ? `encore ${daysLeft} jours` : 'dernier jour';
+  const wk = $('msWeek'); wk.replaceChildren(); wk.append(missionCard(cal.week, cal.week.p(runs, w), missions.wdone, WEEK_GEMS[cal.week.lvl], true));
+  const fs = fullStreak();
+  $('msStreak').textContent = fs > 1 ? `Journées complètes d’affilée : ${fs}` : '';
+}
+function openMissions(back){
+  missionsBack = back || 'menu'; renderMissions(); ui.show('missions'); track('view', {s: 'missions'}); checkTop3();
+}
+$('missBtn').addEventListener('click', () => openMissions('menu'));
+$('msClose').addEventListener('click', () => {
+  if (missionsBack === 'over'){ ui.show('over'); } else { ui.show('menu'); ui.stats(); }
+});
+// Home button: how many of today's missions are left (or a tick).
+function missionsBadge(){
+  if (!missionsOn()){ $('missBadge').hidden = true; return; }
+  missionsRoll();
+  const left = ['a', 'b'].filter(id => !missions.done.includes(id)).length, b = $('missBadge');
+  b.hidden = false; b.textContent = left ? left : '✓'; b.classList.toggle('ok', !left);
+}
+
+// ---------- end of the run: missions done ----------
+function showMissionWin(items, fromMenu){
+  $('mToast').hidden = true;
+  const list = $('mwList'); list.replaceChildren();
+  let total = 0;
+  for (const x of items){
+    const li = document.createElement('li');
+    if (x.bonus){ li.className = 'bonus'; const t = document.createElement('span'); t.textContent = 'Les 2 missions du jour'; const g = document.createElement('b'); g.textContent = '+' + MISSION_BONUS + ' ◆'; li.append(t, g); total += MISSION_BONUS; }
+    else {
+      li.style.setProperty('--lv', LVL[x.ms.lvl].col);
+      const c = document.createElement('i'); c.textContent = x.week ? 'Semaine' : LVL[x.ms.lvl].name;
+      const t = document.createElement('span'); t.textContent = x.ms.text;
+      const g = document.createElement('b'); g.textContent = '+' + x.gems + ' ◆'; li.append(c, t, g); total += x.gems;
+    }
+    list.append(li);
+  }
+  const n = items.filter(x => !x.bonus).length;
+  $('mwTitle').textContent = n > 1 ? `${n} missions réussies` : 'Mission réussie';
+  $('mwTotal').textContent = `+${total} ◆`;
+  mwNext = fromMenu ? null : afterRunNext;
+  ui.show('missionWin'); sfx.mission(); buzz([15, 40, 15, 40, 30]); ui.stats();
+}
+let mwNext = null;
+$('mwOk').addEventListener('click', () => { const n = mwNext; mwNext = null; if (n) n(); else { ui.show('menu'); ui.stats(); } });
+
+// ---------- game-over screen: today's progress at a glance ----------
+function overMissions(){
+  const box = $('overMissions');
+  if (!missionsOn() || testRun){ box.hidden = true; return; }
+  missionsRoll();
+  const cal = calendarDay(), w = weekTotals(null); box.replaceChildren();
+  cal.today.forEach((ms, i) => {
+    const done = missions.done.includes('ab'[i]), [v, g, label] = ms.p(missions.runs, w);
+    const row = document.createElement('span'); row.className = 'orow' + (done ? ' done' : ''); row.style.setProperty('--lv', LVL[ms.lvl].col);
+    const t = document.createElement('span'); t.textContent = ms.text;
+    const p = document.createElement('b'); p.textContent = done ? '✓' : (label || `${fmtN(Math.min(v, g))}/${fmtN(g)}`);
+    const bar = document.createElement('i'); bar.style.width = (done ? 100 : Math.min(100, v/g*100)).toFixed(1) + '%';
+    row.append(bar, t, p); box.append(row);
+  });
+  box.hidden = false;
+}
+$('overMissions').addEventListener('click', () => openMissions('over'));
+
+// ---------- start ----------
+if (missionsOn()){ missionsRoll(); saveMissions(); }
+missionsBadge();
+setTimeout(checkTop3, 4000);
 </script>
 
 <!-- pas de mode hors ligne ni d'installation dans cette variante -->
