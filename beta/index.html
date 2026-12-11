@@ -66,7 +66,14 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .link{background:none;border:0;color:var(--mist);font-family:var(--mono);font-size:.82rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px;font-size:.95rem;}
 .note{font-size:.85rem !important;}
 .testtag{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--shard);}
-#title{cursor:default;}
+#title{cursor:default;                            /* golden title with a passing sheen (3.0, chosen by the owner) */
+  background:linear-gradient(105deg,transparent 42%,rgba(255,250,225,.85) 50%,transparent 58%) 100% 0/250% 100% no-repeat,
+    linear-gradient(180deg,#FFF6D2 0%,#FFE08A 20%,var(--shard) 38%,#E8A23A 50%,#9E5F17 55%,#C98428 64%,var(--shard) 84%,#FFF0B8 100%) 0 0/100% 100% no-repeat;
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 rgba(110,60,10,.65)) drop-shadow(0 0 18px rgba(242,165,65,.3));
+  animation:titleSheen 6s ease-in-out infinite;}
+@keyframes titleSheen{0%,45%{background-position:100% 0,0 0}100%{background-position:0% 0,0 0}}
+@media (prefers-reduced-motion: reduce){#title{animation:none;}}
 .card p{margin:0;color:var(--mist);line-height:1.5;font-size:1rem;max-width:30ch;}
 .rules{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;text-align:left;font-size:.95rem;line-height:1.35;color:var(--mist);}
 .dot{width:12px;height:12px;border-radius:50%;margin-top:3px;}
@@ -350,6 +357,13 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 @media (prefers-reduced-motion: reduce){.mtoast,.mwlist li{animation:none;}}
 #menu .duo{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:330px;gap:10px;}
 #menu .duo .cta.ghost{padding:12px 6px;font-size:.8rem;margin-top:0;white-space:nowrap;}
+
+/* missions in game: today's missions not done yet, small and discreet under the score (3.0) */
+.mhud{display:flex;flex-direction:column;gap:2px;margin-top:4px;max-width:46vw;}
+.score .mhud span{--lv:#5AA8FF;display:flex;align-items:center;gap:5px;font-size:.68rem;line-height:1.25;letter-spacing:0;text-transform:none;color:var(--mist);opacity:.85;white-space:nowrap;}
+.score .mhud span::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--lv);flex:none;}
+.score .mhud em{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.score .mhud b{font-family:var(--mono);font-size:.68rem;font-weight:700;line-height:1.25;color:var(--lv);flex:none;}
 </style>
 
 </head>
@@ -357,7 +371,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 <div id="stage"><canvas id="c" aria-label="Zone de jeu Orbite"></canvas></div>
 
 <div class="hud" id="hud" hidden>
-  <div class="score"><b id="sc">0</b><span id="hs">Record 0</span><span id="gm" class="gems">◆ 0</span></div>
+  <div class="score"><b id="sc">0</b><span id="hs">Record 0</span><span id="gm" class="gems">◆ 0</span><span class="mhud" id="mHud" hidden></span></div>
   <div class="chrono"><b id="clock">0:00.0</b><span class="testtag" id="testTag" hidden></span></div>
   <div class="btns">
     <button class="icon" id="mute" aria-label="Couper le son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
@@ -781,6 +795,11 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
       <button class="chip" data-kind="random">Tirage normal</button><button class="chip" data-kind="normal">Normale</button><button class="chip" data-kind="hard">Difficile</button>
     </div>
     <div class="chips"><button class="chip" id="addGems">+1 000 ◆</button><button class="chip" id="unlockMezen">Débloquer Mezen</button><button class="chip" id="allSkins">Tous les skins</button><button class="chip" id="resetSkins">Remettre la boutique à zéro</button></div>
+    <h3 class="mshead">Missions du jour</h3>
+    <div class="chips" id="mtWeek" role="group" aria-label="Semaine du calendrier"><button class="chip" data-w="auto">Calendrier normal</button><button class="chip" data-w="0">Sem. 1</button><button class="chip" data-w="1">Sem. 2</button><button class="chip" data-w="2">Sem. 3</button><button class="chip" data-w="3">Sem. 4</button></div>
+    <div class="chips" id="mtDay" role="group" aria-label="Jour"><button class="chip" data-d="0">L</button><button class="chip" data-d="1">M</button><button class="chip" data-d="2">M</button><button class="chip" data-d="3">J</button><button class="chip" data-d="4">V</button><button class="chip" data-d="5">S</button><button class="chip" data-d="6">D</button></div>
+    <div class="chips"><button class="chip" id="mtReset">Missions du jour à zéro</button></div>
+    <p class="note" id="mtNow"></p>
     <button class="cta" id="testGo">LANCER LE TEST</button>
     <button class="link" id="testClose">Fermer</button>
     <p class="note">Les parties de test ne comptent ni dans le record ni dans le nombre de parties.</p>
@@ -3691,9 +3710,12 @@ const freshMissions = () => ({day: null, runs: [], done: [], wk: null, w: {l: 0,
 let missions = Object.assign(freshMissions(), store.get('v2.missions', {}));
 const saveMissions = () => { missions.runs = missions.runs.slice(-120); store.set('v2.missions', missions); };
 const mondayKey = (offset = 0) => { const d = new Date(Date.now() + dayShift*864e5); return dayKey(offset - (d.getDay() + 6) % 7); };
+let missionTestDay = TEST_TOOLS ? store.get('missionDay', null) : null;   // /beta/ only: {wi, d} chosen in the test mode
 function calendarDay(){
-  const mon = mondayKey(), w = Math.floor((dayNum(mon) - dayNum(MISSION_START))/7), d = (new Date(Date.now() + dayShift*864e5).getDay() + 6) % 7;
-  const wi = ((w % MISSION_WEEKS.length) + MISSION_WEEKS.length) % MISSION_WEEKS.length;
+  const mon = mondayKey(), w = Math.floor((dayNum(mon) - dayNum(MISSION_START))/7);
+  let d = (new Date(Date.now() + dayShift*864e5).getDay() + 6) % 7;
+  let wi = ((w % MISSION_WEEKS.length) + MISSION_WEEKS.length) % MISSION_WEEKS.length;
+  if (missionTestDay){ wi = missionTestDay.wi; d = missionTestDay.d; }
   const W = MISSION_WEEKS[wi];
   return {theme: W.theme, week: W.week, wi, d, today: W.days[d]};
 }
@@ -3724,7 +3746,8 @@ function missionNear(o){                          // a near miss (after the chai
   missionsLive();
 }
 function missionTick(dt){                         // every frame of a real run
-  if (!mActive()) return; const m = mRun();
+  if (!mActive()){ if (!$('mHud').hidden) $('mHud').hidden = true; return; }
+  const m = mRun();
   if (S.laps !== m.lap){                          // a new lap: what was still true until now
     m.lap = S.laps;
     if (!S.near) m.nn = S.laps;
@@ -3776,7 +3799,25 @@ function missionReward(ms, gems, week){
   track('view', {s: 'mission', lvl: ms.lvl, week, txt: ms.text.slice(0, 40)});
   if (mode === 'play') missionToast(item);
 }
-function missionsLive(){ if (mActive()) missionsCheck(runSummary(true), false); }
+function missionsLive(){ if (!mActive()) return; const live = runSummary(true); missionsCheck(live, false); missionHud(live); }
+// Under the score during a run: today's missions not done yet, with their progress.
+let hudText = '';
+function missionHud(live){
+  const cal = calendarDay(), runs = [...missions.runs, live], w = weekTotals(live), rows = [];
+  cal.today.forEach((ms, i) => {
+    if (missions.done.includes('ab'[i])) return;
+    const [v, g, label] = ms.p(runs, w);
+    rows.push([LVL[ms.lvl].col, ms.text, label || `${fmtN(Math.min(v, g))}/${fmtN(g)}`]);
+  });
+  const key = JSON.stringify(rows), box = $('mHud');
+  box.hidden = !rows.length;
+  if (key === hudText) return; hudText = key; box.replaceChildren();
+  for (const [col, text, prog] of rows){
+    const r = document.createElement('span'); r.style.setProperty('--lv', col);
+    const t = document.createElement('em'); t.textContent = text; const p = document.createElement('b'); p.textContent = prog;
+    r.append(t, p); box.append(r);
+  }
+}
 
 // End of a real run (from finishRun): the run is added to the day, then everything is checked. Returns the screen to
 // show after the run (or null).
@@ -3924,6 +3965,27 @@ function overMissions(){
   box.hidden = false;
 }
 $('overMissions').addEventListener('click', () => openMissions('over'));
+
+// ---------- test mode (/beta/ only): choose the day of the calendar ----------
+function missionTestUI(){
+  const auto = !missionTestDay;
+  for (const b of document.querySelectorAll('#mtWeek .chip')) b.setAttribute('aria-pressed', String(auto ? b.dataset.w === 'auto' : +b.dataset.w === missionTestDay.wi));
+  for (const b of document.querySelectorAll('#mtDay .chip')) b.setAttribute('aria-pressed', String(!auto && +b.dataset.d === missionTestDay.d));
+  const cal = calendarDay();
+  $('mtNow').textContent = `Semaine ${cal.wi + 1} (${cal.theme}), ${['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][cal.d]} : ` + cal.today.map(ms => ms.text).join(' · ');
+}
+function missionTestSet(v){
+  missionTestDay = v; store.set('missionDay', v);
+  missions.runs = []; missions.done = []; saveMissions(); missionTestUI(); missionsBadge();   // a new day of missions, from zero
+}
+if (TEST_TOOLS){
+  $('mtWeek').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return;
+    missionTestSet(b.dataset.w === 'auto' ? null : {wi: +b.dataset.w, d: missionTestDay ? missionTestDay.d : calendarDay().d}); });
+  $('mtDay').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return;
+    missionTestSet({wi: missionTestDay ? missionTestDay.wi : calendarDay().wi, d: +b.dataset.d}); });
+  $('mtReset').addEventListener('click', () => { missions.runs = []; missions.done = []; saveMissions(); missionsBadge(); $('mtReset').textContent = 'Missions du jour remises à zéro'; });
+  new MutationObserver(() => { if (!$('test').hidden){ missionTestUI(); $('mtReset').textContent = 'Missions du jour à zéro'; } }).observe($('test'), {attributes: true, attributeFilter: ['hidden']});
+}
 
 // ---------- start ----------
 if (missionsOn()){ missionsRoll(); saveMissions(); }
