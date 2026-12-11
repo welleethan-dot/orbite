@@ -23,8 +23,8 @@ const SEAL_GROUPS = [
   {seal: 'v2.seal',  keys: ['v2.best', 'v2.games', 'v2.laps', 'v2.gems', 'v2.wallet', 'v2.owned', 'v2.near'], skin: true},
   {seal: 'v2.seal2', keys: ['v2.stats']},                       // detailed stats for the future Profile screen (2.0)
   {seal: 'v2.seal3', keys: ['v2.streak']},                      // streak of days played (2.7)
-  {seal: 'v2.seal4', keys: ['v2.ranks']},
-  {seal: 'v2.seal5', keys: ['v2.missions']},                    // missions of the day and of the week (3.0)                       // grades and permanent objectives (2.9)
+  {seal: 'v2.seal4', keys: ['v2.ranks']},                       // grades and permanent objectives (2.9)
+  {seal: 'v2.seal5', keys: ['v2.missions']},                    // missions of the day and of the week (3.0)
 ];
 const SEALED = SEAL_GROUPS.flatMap(g => g.keys);
 function sealOf(g){
