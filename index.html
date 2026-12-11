@@ -15,14 +15,14 @@
 <meta name="theme-color" content="#0A0C22">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=2.9.6">
+<link rel="stylesheet" href="css/style.css?v=3.0">
 
 </head>
 <body>
 <div id="stage"><canvas id="c" aria-label="Zone de jeu Orbite"></canvas></div>
 
 <div class="hud" id="hud" hidden>
-  <div class="score"><b id="sc">0</b><span id="hs">Record 0</span><span id="gm" class="gems">◆ 0</span></div>
+  <div class="score"><b id="sc">0</b><span id="hs">Record 0</span><span id="gm" class="gems">◆ 0</span><span class="mhud" id="mHud" hidden></span></div>
   <div class="chrono"><b id="clock">0:00.0</b><span class="testtag" id="testTag" hidden></span></div>
   <div class="btns">
     <button class="icon" id="mute" aria-label="Couper le son"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
@@ -48,7 +48,7 @@
     <button class="cta" id="play">JOUER</button>
     <button class="pill buy chchip" id="chChip" hidden></button>
     <button class="cta ghost train" id="trainBtn">ENTRAÎNEMENT</button>
-    <div class="duo"><button class="cta ghost" id="boardBtn">CLASSEMENT</button><button class="cta ghost" id="profileBtn">PROFIL</button><button class="cta ghost" id="shopBtn">SKINS</button></div>
+    <div class="duo"><button class="cta ghost" id="boardBtn">CLASSEMENT</button><button class="cta ghost" id="profileBtn">PROFIL</button><button class="cta ghost" id="shopBtn">SKINS</button><button class="cta ghost missbtn" id="missBtn">MISSIONS<span class="mbadge" id="missBadge" hidden>2</span></button></div>
     <div class="stats"><div>Record<b id="menuBest">0</b></div><div>Parties<b id="menuGames">0</b></div><div>Éclats<b id="menuGems">0</b></div></div>
   </div>
 </div>
@@ -375,6 +375,7 @@
       <div class="srow"><div><b>Vibrations</b><small id="vibNote">Petites vibrations pendant la partie</small></div><button class="switch" id="swVib" role="switch" aria-label="Vibrations"><i></i></button></div>
       <div class="srow"><div><b>Réduire les effets lumineux</b><small>Atténue les éclairs, les secousses de l'écran et les étoiles filantes</small><small class="swarn">⚠ Certains indices visuels disparaissent : quelques objectifs peuvent devenir plus difficiles à comprendre.</small></div><button class="switch" id="swFx" role="switch" aria-label="Réduire les effets lumineux"><i></i></button></div>
       <div class="srow"><div><b>Afficher le chrono</b><small>Le temps de la partie, en haut de l'écran</small></div><button class="switch" id="swClock" role="switch" aria-label="Afficher le chrono"><i></i></button></div>
+      <div class="srow"><div><b>Afficher les missions en jeu</b><small>Les missions du jour et leur progression, sous le score</small></div><button class="switch" id="swMhud" role="switch" aria-label="Afficher les missions en jeu"><i></i></button></div>
     </div>
     <div class="sgroup">
       <div class="srow"><div><b>Pseudo</b><small id="setPseudo">Aucun pseudo</small></div><button class="pill" id="setPseudoBtn">Changer</button></div>
@@ -446,6 +447,11 @@
       <button class="chip" data-kind="random">Tirage normal</button><button class="chip" data-kind="normal">Normale</button><button class="chip" data-kind="hard">Difficile</button>
     </div>
     <div class="chips"><button class="chip" id="addGems">+1 000 ◆</button><button class="chip" id="unlockMezen">Débloquer Mezen</button><button class="chip" id="allSkins">Tous les skins</button><button class="chip" id="resetSkins">Remettre la boutique à zéro</button></div>
+    <h3 class="mshead">Missions du jour</h3>
+    <div class="chips" id="mtWeek" role="group" aria-label="Semaine du calendrier"><button class="chip" data-w="auto">Calendrier normal</button><button class="chip" data-w="0">Sem. 1</button><button class="chip" data-w="1">Sem. 2</button><button class="chip" data-w="2">Sem. 3</button><button class="chip" data-w="3">Sem. 4</button></div>
+    <div class="chips" id="mtDay" role="group" aria-label="Jour"><button class="chip" data-d="0">L</button><button class="chip" data-d="1">M</button><button class="chip" data-d="2">M</button><button class="chip" data-d="3">J</button><button class="chip" data-d="4">V</button><button class="chip" data-d="5">S</button><button class="chip" data-d="6">D</button></div>
+    <div class="chips"><button class="chip" id="mtReset">Missions du jour à zéro</button></div>
+    <p class="note" id="mtNow"></p>
     <button class="cta" id="testGo">LANCER LE TEST</button>
     <button class="link" id="testClose">Fermer</button>
     <p class="note">Les parties de test ne comptent ni dans le record ni dans le nombre de parties.</p>
@@ -465,6 +471,33 @@
   </div>
 </div>
 
+<div class="overlay" id="missions" hidden>
+  <div class="card">
+    <div class="eyebrow" id="msWeekNum">Missions</div>
+    <h2 id="msTheme"></h2>
+    <p class="mstime" id="msTime"></p>
+    <div class="mlist" id="msDay"></div>
+    <div class="msbonus" id="msBonus"></div>
+    <h3 class="mshead">Mission de la semaine <small id="msWeekLeft"></small></h3>
+    <div class="mlist" id="msWeek"></div>
+    <p class="msstreak" id="msStreak"></p>
+    <p class="note">Touchez une mission pour plus de détails.</p>
+    <button class="link" id="msClose">Retour</button>
+  </div>
+</div>
+
+<div class="overlay" id="missionWin" hidden>
+  <div class="card">
+    <div class="eyebrow" style="color:var(--shard)">Missions</div>
+    <h2 id="mwTitle">Mission réussie</h2>
+    <ul class="mwlist" id="mwList"></ul>
+    <div class="mwtotal" id="mwTotal"></div>
+    <button class="cta" id="mwOk">CONTINUER</button>
+  </div>
+</div>
+
+<div class="mtoast" id="mToast" hidden role="status"><span class="mtick">✓</span><span class="mtbody"><small id="mtKind">Mission réussie</small><b id="mtText"></b></span><span class="mtgems" id="mtGems"></span></div>
+
 <div class="overlay" id="over" hidden>
   <div class="card">
     <div class="eyebrow" id="overTitle">Collision</div>
@@ -474,6 +507,7 @@
     <div class="stats"><div>Record<b id="overBest">0</b></div><div>Temps<b id="overTime">0:00.0</b></div><div>Éclats<b id="overShards">0</b></div><div>Frôlés<b id="overNear">0</b></div></div>
     <div class="overrank" id="overRank" hidden></div>
     <div class="overrank" id="overChallenge" hidden></div>
+    <button class="omiss" id="overMissions" hidden aria-label="Missions du jour"></button>
     <button class="pill buy" id="overPseudo" hidden>Choisir un pseudo pour le classement</button>
     <button class="cta" id="again">REJOUER</button>
     <button class="cta ghost" id="shareRun">PARTAGER</button>
@@ -481,21 +515,22 @@
   </div>
 </div>
 
-<script src="js/01-core.js?v=2.9.6"></script>
-<script src="js/02-audio.js?v=2.9.6"></script>
-<script src="js/03-world.js?v=2.9.6"></script>
-<script src="js/04-ui.js?v=2.9.6"></script>
-<script src="js/05-skins.js?v=2.9.6"></script>
-<script src="js/06-tutorial.js?v=2.9.6"></script>
-<script src="js/07-news.js?v=2.9.6"></script>
-<script src="js/08-online.js?v=2.9.6"></script>
-<script src="js/09-profile.js?v=2.9.6"></script>
-<script src="js/10-settings.js?v=2.9.6"></script>
-<script src="js/11-game.js?v=2.9.6"></script>
-<script src="js/12-streak.js?v=2.9.6"></script>
-<script src="js/13-challenge.js?v=2.9.6"></script>
-<script src="js/14-ranks.js?v=2.9.6"></script>
-<script src="js/15-ads.js?v=2.9.6"></script>
+<script src="js/01-core.js?v=3.0"></script>
+<script src="js/02-audio.js?v=3.0"></script>
+<script src="js/03-world.js?v=3.0"></script>
+<script src="js/04-ui.js?v=3.0"></script>
+<script src="js/05-skins.js?v=3.0"></script>
+<script src="js/06-tutorial.js?v=3.0"></script>
+<script src="js/07-news.js?v=3.0"></script>
+<script src="js/08-online.js?v=3.0"></script>
+<script src="js/09-profile.js?v=3.0"></script>
+<script src="js/10-settings.js?v=3.0"></script>
+<script src="js/11-game.js?v=3.0"></script>
+<script src="js/12-streak.js?v=3.0"></script>
+<script src="js/13-challenge.js?v=3.0"></script>
+<script src="js/14-ranks.js?v=3.0"></script>
+<script src="js/15-ads.js?v=3.0"></script>
+<script src="js/16-missions.js?v=3.0"></script>
 
 <script>
 // Offline support: cache the game once it has been opened online.

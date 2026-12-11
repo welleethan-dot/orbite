@@ -37,7 +37,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 |---|---|
 | `index.html` | Les écrans (HTML) et le chargement des fichiers ci-dessous. Aucune dépendance externe. |
 | `css/style.css` | Tout le style. |
-| `js/01-core.js` … `js/15-ads.js` | Le code, découpé par thème : bases et sauvegarde, sons, monde (astéroïdes, éclats, paliers), interface, skins et boutique, didacticiel, nouveautés et correction 2.1.1, classement en ligne, profil et partage, réglages et mode de test, boucle du jeu, série de jours, défis, grades, publicités (simulées). **Chargés dans l'ordre du numéro et partageant les mêmes variables** (pas de modules) : un fichier peut utiliser ce qu'un fichier précédent déclare au chargement, et n'importe quoi au moment de jouer. |
+| `js/01-core.js` … `js/16-missions.js` | Le code, découpé par thème : bases et sauvegarde, sons, monde (astéroïdes, éclats, paliers), interface, skins et boutique, didacticiel, nouveautés et correction 2.1.1, classement en ligne, profil et partage, réglages et mode de test, boucle du jeu, série de jours, défis, grades, publicités (simulées), missions. **Chargés dans l'ordre du numéro et partageant les mêmes variables** (pas de modules) : un fichier peut utiliser ce qu'un fichier précédent déclare au chargement, et n'importe quoi au moment de jouer. |
 | `tools/build.py` | Fabrique les variantes (voir ci-dessous). |
 | `tests/run.js` | Tests automatiques (voir § 6). |
 | `sw.js` | Mode hors ligne. `CACHE` est réglé automatiquement par `tools/build.py` (`orbite-VERSION`). Ne met en cache que la page de l'application (jamais `/beta/`). Ne met jamais `version.json` en cache. Les fichiers css/js portent `?v=VERSION` : une nouvelle version ne mélange jamais anciens et nouveaux fichiers. |
@@ -59,6 +59,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - Scellées, groupe 2 (`v2.seal2`) : `v2.stats` (bestChain, bestNearRun, bestGemsRun, bestTime, timeTotal, hops, bestDate, since).
 - Scellées, groupe 3 (`v2.seal3`, 2.7) : `v2.streak` (cur, best, last, played, frozen, used, buys, risk, rewarded ; depuis 2.9.6 `since` = jours joués depuis le dernier rattrapage, null = jamais, et `lost` = série perdue à annoncer).
 - Scellées, groupe 4 (`v2.seal4`, 2.9) : `v2.ranks` (grade, objectifs réussis, compteur « 3 parties d'affilée à 50 tours »).
+- Scellées, groupe 5 (`v2.seal5`, 3.0) : `v2.missions` (missions du jour et de la semaine).
 - Non scellées : `v2.skin`, `v2.pid` (identifiant secret du joueur), `v2.pseudo`, `v2.pending` (parties à envoyer),
   `settings`, `muted`, `seenVersion`, `tutoDone`, `boardSort`, `boardPeriod`, `test`, `v2.skinsSent` (skins déjà envoyés, 2.3), `trainLap` (2.5), `v2.aid` (numéro anonyme des statistiques, distinct de
   `v2.pid`) et `v2.events` (statistiques en attente d'envoi, 200 au plus) (2.6), `v2.challenge` et `v2.challengeClaim` (défi reçu, gain à envoyer, 2.8), `v2.gradeSent` (2.9.1), `shopSort` (tri de la boutique, 2.9.6). `settings.stats` = partage des statistiques.
@@ -161,6 +162,9 @@ tour pour **100 éclats** du porte-monnaie (`REVIVE_COST`), **une fois par parti
 100 éclats. À la reprise : ciel vidé d'astéroïdes, sonde qui clignote et ne peut pas être touchée pendant 2 s (`REVIVE_SHIELD`).
 La partie n'est comptée (stats, classement) qu'après le refus ou la fin du temps. Le score repris compte normalement au classement.
 
+**Titre doré (3.0)** : le titre ORBITE de l'accueil en dégradé doré avec un reflet qui passe toutes les 6 s (`#title`, `titleSheen`,
+arrêté si l'appareil demande moins d'animations). Fait d'abord dans le lien Claude, adopté par le propriétaire le 11/12/2026.
+
 **Navigation (2.3)** : flèche retour en haut à gauche de chaque écran de menu (`BACK_OF` dans `js/04-ui.js`) ; elle fait
 exactement comme le bouton « Retour… » du bas de l'écran (gardé). Un seul bouton `#backBtn` posé sur la page (pas dans
 les écrans : leur fond flouté `backdrop-filter` ferait défiler un élément `fixed` avec le contenu), affiché tant qu'un écran de `BACK_OF` est visible.
@@ -234,7 +238,7 @@ chance, prêt (mentionne l'Entraînement).
   Pilote (50 tours, 7 jours, série x25, 1er skin acheté, 30 éclats/partie (x18 → x25 et 25 → 30 en 2.9.6), 200 parties, relever ou lancer un défi,
   50 tours 3 parties d'affilée) · Commandant (130 tours, 30 jours, ≥ 55 tours avec une série d'exactement x10, 10 000
   tours cumulés, 4 skins ou 1 légendaire, 60 éclats/partie, gagner un défi, survivre aux inversions folles) · Légende
-  (skin Bonus, missions du jour 3 semaines et de la semaine 1 mois — **« bientôt », avec les missions**, 123 tours sans
+  (skin Bonus, missions du jour 3 semaines et de la semaine 1 mois (ouverts depuis la 3.0), 123 tours sans
   un éclat, 1er de la semaine dans une catégorie (`weekly_wins`, serveur), tous les skins de la boutique, inversions
   folles dans une partie difficile — texte volontairement mystérieux).
 - Récompenses : par objectif 5 / 15 / 40 / 100 ◆ ; promotion 45 / 95 / 300 / 1 000 ◆ ; skins **Commandant** (rareté
@@ -268,6 +272,39 @@ Utilisées pour : changement de pseudo (3 pubs), rattrapage de série (2 pubs).
 Prix : croissant, skins gagnés (grade, Bonus) à la fin ; Rareté : Défaut → Commun → Rare → Épique → Légendaire → Grade →
 Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouveau skin).
 
+**Missions du jour et de la semaine (3.0)** (`js/16-missions.js`, calendrier écrit avec le propriétaire, historique dans `docs/missions.md`)
+- **2 missions par jour + 1 par semaine**, écrites à l'avance dans `MISSION_WEEKS` (4 semaines : Découverte, Frôlements, Éclats,
+  Endurance), puis en boucle ; semaine 1 = semaine du `MISSION_START` (lundi 07/12/2026). Mêmes missions pour tout le monde,
+  calendrier du téléphone (`dayKey`, `dayShift` pour les tests). **À faire ensuite : un calendrier d'un an sans répétition.**
+- Seules les vraies parties comptent (ni entraînement, ni didacticiel ; défis entre amis compris).
+- **Niveaux et récompenses** (`LVL`, couleurs) : Facile vert 10 ◆ · Moyen bleu 20 · Difficile orange 35 · Très difficile rouge 60
+  · Légendaire violet 100 ; les 2 missions du jour : +10 ◆ (`MISSION_BONUS`) ; semaine (`WEEK_GEMS`) : M 60 · D 100 · TD 150 · L 250.
+  Éclats ajoutés au porte-monnaie **et** aux éclats gagnés (correction 2.1.1, `giveGems`).
+- **Grille de difficulté** (familles × niveaux, validée le 10-11/12/2026) dans `docs/missions.md`, avec les mesures des simulations
+  (pilote automatique) : ≈ 65 sauts au minimum pour 60 tours, jamais plus de 3 tours sur la même orbite, éclats rares toujours
+  esquivables, éclats normaux seulement dans les parties propres, séries x30-x62 en 150 tours pour un joueur parfait.
+  Échelle des séries du propriétaire : F x5-10 · M x15-30 · D x35-45 · TD x60-80 · L x80-100+.
+- **Suivi** : chaque partie est résumée (`runSummary` : tours, temps, frôlements, série, éclats, rares, normaux, inversions `S.flips`,
+  sauts, séries ≥ x5 / ≥ x15, x15 pile, frôlés rapides, tours sans frôlement / avec < 5 éclats / en ≤ 90 sauts…) ; pendant la partie,
+  `S.m` est tenu à jour (`missionGem`, `missionNear`, `missionTick`) et les missions sont vérifiées toutes les 0,3 s : une mission
+  réussie en jeu est **payée tout de suite** (notification). Celles qui ne se savent qu'à la fin (`fin` : même score, partie entre
+  2:00 et 2:30) sont vérifiées en fin de partie (`missionsRunEnd`). Top 3 de la semaine : vérifié sur le serveur (`get_leaderboard`,
+  3 catégories), en test.
+- **Écrans** : bouton MISSIONS à l'accueil avec pastille (missions restantes ou ✓) ; écran `missions` (thème, temps restant,
+  cartes colorées par niveau avec barre de progression, toucher = détails, bonus, mission de la semaine, journées complètes
+  d'affilée) ; **notification en jeu** (`mToast`, en bas, couleur du niveau, son `sfx.mission`) ; écran `missionWin` après la partie
+  (dans `afterRun` : défi, missions, soleil, grades) ; progression des 2 missions sur la fin de partie (`overMissions`, toucher = écran Missions).
+- **Sauvegarde** `v2.missions` (scellée, groupe 5 `v2.seal5`) : parties du jour, missions faites, totaux de la semaine,
+  journées complètes d'affilée (`full`, `fullN`) et semaines d'affilée (`wlast`, `weekN`) → objectifs Légende l2 (21 jours) et l3
+  (4 semaines), qui ne sont plus « bientôt ».
+- **Indicateur en jeu** (accord du propriétaire, 11/12/2026) : sous le score, en petit, les missions du jour pas encore faites avec
+  leur progression et la couleur du niveau (`mHud`, `missionHud`, mis à jour toutes les 0,3 s ; caché en entraînement et didacticiel).
+  Réglage « Afficher les missions en jeu » (`settings.mhud`, activé par défaut, demande du propriétaire) ; la notification de mission réussie reste.
+- **Outil de test sur /beta/** (mode test, section « Missions du jour ») : choisir la semaine (1-4) et le jour (L-D) du calendrier,
+  ou « Calendrier normal » (`missionDay`, non scellé, /beta/ seulement), et remettre les missions du jour à zéro.
+- Tests : `open(…, {missions: true})` ; sinon les missions sont coupées (`window.__noMissions`) pour ne pas gêner les autres tests.
+- **Après la publication** (décision du propriétaire) : chiffres des missions dans `stats.tableau` (script SQL), puis calendrier d'un an.
+
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
 **Depuis 2.9.6** (demande du propriétaire) : l'écart se mesure sur une horloge de série (`S.ct`) **arrêtée pendant les
@@ -280,7 +317,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 - Côté jeu : sauvegarde scellée (modification à la main → remise à zéro du groupe concerné), copie privée de
   `Math.hypot` pour les collisions, pseudos toujours affichés en texte (`textContent`, jamais `innerHTML`).
 - **Mode de test caché** (5 touchers sur le titre) : **uniquement sur `/beta/`** depuis la 2.1.1. Boutons : départ au tour
-  choisi, type de partie, +1 000 ◆, Débloquer Mezen, **Tous les skins** (2.9 : tous, skins de grade et Régulus compris ;
+  choisi, type de partie, +1 000 ◆, Débloquer Mezen, jour des missions (3.0), **Tous les skins** (2.9 : tous, skins de grade et Régulus compris ;
   sur /beta/ les contrôles anti-triche et de grade ne les retirent pas), remise à zéro de la boutique.
 - **Correction 2.1.1** : un joueur dont « porte-monnaie + skins achetés > éclats gagnés en jeu », ou qui a
   Mezen sans 92 390 tours, perd ses skins (Sonde conservée) et garde la moitié de ses éclats gagnés ;
@@ -345,6 +382,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.9 | 04/12/2026 | Grades Recrue → Légende de l'espace, objectifs permanents, skins Commandant et Galaxie (grades), Régulus (série d'un an), Supernova (boutique) |
 | 2.9.1 | 04/12/2026 | Nouveau look du Glacier (premier dessin du Commandant), la Galaxie tourne plus vite, grade visible dans le profil public |
 | 2.9.6 | 06/12/2026 | Série de frôlements en pause pendant les événements, tri de la boutique, série perdue (soleil qui s'éteint, rattrapage par 2 pubs ou éclats, 7 jours entre deux), pseudo (1 changement gratuit puis 3 pubs par mois), pubs simulées, objectifs Pilote x25 et 30 éclats (publiée en 2.9.6 au lieu de 3.0, choix du propriétaire) |
+| 3.0 | 11/12/2026 | Missions du jour et de la semaine (calendrier de 4 semaines, niveaux colorés, notification et son, indicateur en jeu désactivable, écran après la partie), objectifs Légende des missions ouverts, titre doré, outil de test du jour des missions sur /beta/ |
 
 ## 8. Décisions prises (et pourquoi)
 
@@ -375,7 +413,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 
 **Idées notées**
 - **3ᵉ anneau** à partir du tour 100 (voir § 4, mis de côté)
-- **Missions du jour** (2 par jour, calendrier écrit à l'avance, 4 semaines proposées) + **mission de la semaine** — prochaine étape
+- ~~Missions du jour et de la semaine~~ (3.0, en test) → ensuite : **calendrier d'un an sans répétition**
 - **Skins à gagner** (dont le skin secret des frôlements) et missions secrètes — après les missions
 - Partage Snapchat d'un défi : image + lien parfois refusés ensemble → deux boutons (lien / image), à faire
 - Titre « Légende de l'espace » à côté du pseudo dans le classement

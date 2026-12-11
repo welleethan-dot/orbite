@@ -184,6 +184,7 @@ function nearMiss(o){
   burst((p.x + op.x)/2, (p.y + op.y)/2, '#FFFFFF', 10 + 3*Math.min(S.nearChain, 4), 170);
   if (S.nearChain >= 2) popup('x' + S.nearChain, p.x, p.y - 14*unit, '#FFFFFF');   // only the chain multiplier, from x2
   S.nearFlash = 1; sfx.near(S.nearChain); buzz(8);
+  if (typeof missionNear === 'function') missionNear(o);   // missions (3.0)
 }
 function burst(x, y, color, n, spd){
   for (let i=0;i<n;i++){ const a = Math.random()*TAU, v = (Math.random()*.8+.2)*spd*unit;

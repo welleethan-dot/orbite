@@ -391,7 +391,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
   <div class="card">
     <button class="icon gear" id="setBtn" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button class="streakbtn off" id="streakBtn" aria-label="Série"><canvas id="streakSun" aria-hidden="true"></canvas><b id="streakNum">0</b></button>
-    <div class="eyebrow">Version de test · 2.9.6</div>
+    <div class="eyebrow">Version de test · 3.0</div>
     <h1 id="title">ORBITE</h1>
     <p>Touchez l'écran pour changer d'orbite.</p>
     <button class="cta" id="play">JOUER</button>
@@ -1763,6 +1763,13 @@ $('tutoAgain').addEventListener('click', () => startTutorial('howto'));
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'3.0', date:'11/12/2026', notes:[
+    "Nouveau : les missions ! Chaque jour, 2 missions, et chaque semaine, une mission plus longue. Retrouvez-les avec le bouton MISSIONS de l'accueil.",
+    "Chaque mission a son niveau, de Facile à Légendaire, et rapporte des éclats. Réussissez les 2 missions du jour pour un bonus.",
+    "Pendant la partie, vos missions du jour s'affichent sous le score, et une notification vous prévient dès que vous en réussissez une. L'affichage peut être retiré dans les Réglages.",
+    "Grade Légende de l'espace : les objectifs liés aux missions sont maintenant ouverts.",
+    "Le titre ORBITE passe à l'or.",
+  ]},
   {v:'2.9.6', date:'06/12/2026', notes:[
     "Les annonces de palier, d'inversion et de nouveau record n'interrompent plus votre série de frôlements.",
     "Boutique : triez les skins par prix, par rareté ou par nouveauté.",

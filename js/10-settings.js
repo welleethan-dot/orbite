@@ -7,7 +7,7 @@ function setSwitch(id, on){ $(id).setAttribute('aria-checked', String(!!on)); }
 function saveSettings(){ store.set('settings', settings); }
 function openSettings(){
   if ($('privacy').hidden && $('howto').hidden && $('news').hidden) track('view', {s: 'settings'});
-  setSwitch('swSound', !muted); setSwitch('swVib', settings.vib && canVibrate); setSwitch('swFx', settings.lowfx); setSwitch('swClock', settings.clock);
+  setSwitch('swSound', !muted); setSwitch('swVib', settings.vib && canVibrate); setSwitch('swFx', settings.lowfx); setSwitch('swClock', settings.clock); setSwitch('swMhud', settings.mhud);
   $('swVib').disabled = !canVibrate;
   $('vibNote').textContent = canVibrate ? 'Petites vibrations pendant la partie' : 'Non disponible sur cet appareil';
   $('setPseudo').textContent = pseudo || 'Aucun pseudo';
@@ -21,6 +21,7 @@ $('swSound').addEventListener('click', () => { muted = !muted; store.set('muted'
 $('swVib').addEventListener('click', () => { settings.vib = !settings.vib; saveSettings(); setSwitch('swVib', settings.vib); buzz(20); });
 $('swFx').addEventListener('click', () => { settings.lowfx = !settings.lowfx; saveSettings(); setSwitch('swFx', settings.lowfx); });
 $('swClock').addEventListener('click', () => { settings.clock = !settings.clock; saveSettings(); setSwitch('swClock', settings.clock); $('clock').hidden = !settings.clock; });
+$('swMhud').addEventListener('click', () => { settings.mhud = !settings.mhud; saveSettings(); setSwitch('swMhud', settings.mhud); });   // missions under the score (3.0)
 $('setPseudoBtn').addEventListener('click', () => openPseudo('settings'));
 $('setTuto').addEventListener('click', () => startTutorial('howto'));
 // Privacy (2.6)
@@ -117,6 +118,7 @@ function finishRun(delay){
   const isBest = recordRun();                   // test runs never touch the stats
   const lit = !testRun && !S.tuto && S.laps >= STREAK_MIN ? streakPlay() : null;   // the day's sun (2.7)
   ranksAfterRun();                               // permanent objectives (2.9)
+  const mw = missionsRunEnd();                   // missions of the day and of the week (3.0)
   if (!testRun || testRun.train) track('game', {laps: S.laps, dur: Math.round(S.t), gems: S.shards, bonus: S.bonus || 0, hard: S.hard,
     revived: !!S.revived, near: S.near || 0, chain: S.bestChain || 0, hops: S.hops || 0, record: isBest,
     train: testRun ? testRun.lap : null, streak: streak.cur});
@@ -131,7 +133,8 @@ function finishRun(delay){
     $('newBest').hidden = !isBest; ui.stats();
     $('overChallenge').hidden = true;
     const ch = challengeEnd();                    // a friend's challenge, then the day's sun, then the game-over screen
-    afterRun = [ch, lit && (() => showStreakWin(lit)), () => showRankNews(afterRunNext)].filter(Boolean); afterRunNext();
+    overMissions();
+    afterRun = [ch, mw, lit && (() => showStreakWin(lit)), () => showRankNews(afterRunNext)].filter(Boolean); afterRunNext();
     showOverRank();
   }, delay);
 }

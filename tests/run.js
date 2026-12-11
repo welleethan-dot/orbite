@@ -113,6 +113,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 async function open(variant = 'app', opts = {}){
   const ctx = await browser.newContext({...devices[opts.device || 'iPhone 13'], serviceWorkers: opts.sw ? 'allow' : 'block'});
   const db = opts.db || fakeSupabase(); await ctx.route(SUPA, db.handler);
+  if (!opts.missions) await ctx.addInitScript(() => { window.__noMissions = true; });   // missions (3.0) only in their own tests
   if (opts.vibrate) await ctx.addInitScript(() => { window.__vib = []; navigator.vibrate = x => { window.__vib.push(x); return true; }; });
   const page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -158,7 +159,7 @@ const TESTS = {
       const r = await t.page.evaluate(() => ({hscroll: document.documentElement.scrollWidth > innerWidth,
         gear: document.getElementById('setBtn').getBoundingClientRect().bottom, text: document.querySelector('#menu .eyebrow').getBoundingClientRect().top}));
       check(!r.hscroll, `${device} : défilement horizontal`);
-      check(r.gear < r.text, `${device} : la roue dentée chevauche le texte`);
+      check(r.gear < r.text, `${device} : la roue dentée chevauche le texte ${JSON.stringify(r)}`);
       await t.close();
     }
   },
@@ -517,6 +518,99 @@ const TESTS = {
     check(!(await ls(P, t.pre, 'v2.owned')).includes('regulus'), 'Régulus gardé sans série d’un an');
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },
+  async 'missions du jour et de la semaine'(){
+    const t = await open('app', {missions: true, store: {'v2.gems': 0, 'v2.wallet': 0, 'v2.games': 5}, seal: true});
+    const P = t.page;
+    const goDay = (wi, d) => P.evaluate(([wi, d]) => { for (let k = -40; k <= 40; k++){ dayShift = k; const c = calendarDay(); if (c.wi === wi && c.d === d) break; } missionsRoll(); ui.show('menu'); }, [wi, d]);
+    const st = () => P.evaluate(() => ({done: [...missions.done], runs: missions.runs.length, w: wallet, g: gemsTotal, wk: {...missions.w}, full: fullStreak()}));
+    const wins = [];
+    const run = async setup => {                   // one real run, then through the screens that follow it
+      if (await P.isVisible('#again')) await P.tap('#again'); else { if (!(await P.isVisible('#menu'))) await P.evaluate(() => ui.show('menu')); await P.tap('#play'); }
+      await wait(250); await P.evaluate(setup); await wait(250);
+      await P.evaluate(() => { S.rocks = []; gameOver(); });
+      for (let i = 0; i < 40; i++){
+        await wait(150);
+        if (await P.isVisible('#missionWin')){ wins.push(await P.textContent('#mwList')); await P.tap('#mwOk'); continue; }
+        if (await P.isVisible('#second')){ await P.tap('#secondNo'); continue; }
+        if (await P.isVisible('#streakWin')){ await P.tap('#swOk'); continue; }
+        if (await P.isVisible('#rankGoal')){ await P.tap('#rgOk'); continue; }
+        if (await P.isVisible('#over')) return;
+      }
+      throw new Error('la fin de partie n’arrive pas');
+    };
+    // week 1, Monday: « 3 parties de 30 tours ou plus » and « Atteindre 60 tours »
+    await goDay(0, 0);
+    check((await P.textContent('#missBadge')) === '2', 'pastille des missions absente');
+    await P.tap('#missBtn'); await wait(150);
+    check((await P.textContent('#msDay')).includes('3 parties de 30 tours ou plus') && (await P.textContent('#msDay')).includes('Atteindre 60 tours'), 'missions du lundi absentes : ' + await P.textContent('#msDay'));
+    check((await P.textContent('#msTheme')) === 'Découverte' && (await P.textContent('#msWeek')).includes('1 000 tours'), 'semaine 1 absente');
+    await P.tap('#msDay .mcard:nth-child(2)'); await wait(100);
+    check(await P.evaluate(() => document.querySelector('#msDay .mcard:nth-child(2)').classList.contains('open')), 'détail d’une mission ne s’ouvre pas');
+    await P.tap('#msClose'); await wait(100);
+    // reaching 60 laps: done during the run (notification, crystals at once)
+    await P.tap('#play'); await wait(250);
+    await P.evaluate(() => { S.laps = 59; S.lapAcc = 6.25; }); await wait(400);
+    check(await P.isVisible('#mToast') && (await P.textContent('#mtText')) === 'Atteindre 60 tours' && (await P.textContent('#mtGems')) === '+20 ◆', 'notification en jeu absente');
+    let s = await st(); check(s.done.join() === 'b' && s.w === 20 && s.g === 20, 'mission en jeu mal payée ' + JSON.stringify(s));
+    const hud = await P.textContent('#mHud');
+    check(await P.isVisible('#mHud') && hud.includes('3 parties de 30 tours ou plus') && hud.includes('1/3') && !hud.includes('Atteindre 60'), 'indicateur des missions en jeu faux : ' + hud);
+    await P.evaluate(() => { settings.mhud = false; }); await wait(400);
+    check(await P.isHidden('#mHud'), 'indicateur des missions affiché malgré le réglage');
+    await P.evaluate(() => { settings.mhud = true; });
+    await P.evaluate(() => { S.rocks = []; gameOver(); });
+    for (let i = 0; i < 30 && !(await P.isVisible('#over')); i++){ await wait(150); if (await P.isVisible('#missionWin')){ wins.push(await P.textContent('#mwList')); await P.tap('#mwOk'); } else if (await P.isVisible('#streakWin')) await P.tap('#swOk'); }
+    check(wins.pop().includes('Atteindre 60 tours'), 'écran des missions réussies absent après la partie');
+    check(await P.isVisible('#overMissions') && (await P.textContent('#overMissions')).includes('1/3'), 'progression des missions absente de la fin de partie : ' + await P.textContent('#overMissions'));
+    // training never counts
+    await P.tap('#homeFromOver'); await P.tap('#trainBtn'); await P.tap('#trainList button:nth-child(1)'); await wait(250);
+    await P.evaluate(() => { S.rocks = []; gameOver(); }); await P.waitForSelector('#over:not([hidden])');
+    s = await st(); check(s.runs === 1, 'l’entraînement compte pour les missions');
+    await P.tap('#homeFromOver');
+    // two more runs of 30 laps: mission done at the end of the run, then the bonus of the day
+    await run(() => { __t.S.laps = 31; __t.S.t = 70; });
+    await run(() => { __t.S.laps = 32; __t.S.t = 72; });
+    s = await st();
+    check(s.done.includes('a') && s.done.includes('bonus') && s.w === 50 && s.g === 50 && s.full === 1, 'mission du jour ou bonus mal comptés ' + JSON.stringify(s));
+    check(wins.pop().includes('Les 2 missions du jour'), 'bonus absent de l’écran des missions');
+    check(s.wk.l === 123, 'tours de la semaine faux ' + JSON.stringify(s.wk));
+    await P.tap('#homeFromOver'); await wait(100);
+    check((await P.textContent('#missBadge')) === '✓', 'pastille pas cochée');
+    // Sunday: a chain that stops right at x15 (not x16)
+    await goDay(0, 6);
+    await P.tap('#play'); await wait(200);
+    const x = await P.evaluate(() => { const o = {a: 0, lane: 0};
+      for (let i = 0; i < 16; i++){ S.ct += 1; nearMiss(o); } S.ct += 3; missionTick(0); const a = !!S.m.x15;
+      S.nearChain = 0; for (let i = 0; i < 15; i++){ S.ct += 1; nearMiss(o); } S.ct += 3; missionTick(0); return [a, !!S.m.x15, missions.done.join()]; });
+    check(!x[0] && x[1] && x[2] === 'a', 'série « pile x15 » mal comptée ' + x);
+    await P.evaluate(() => { S.rocks = []; gameOver(); }); await wait(300);
+    for (let i = 0; i < 30 && !(await P.isVisible('#over')); i++){ await wait(150); if (await P.isVisible('#missionWin')) await P.tap('#mwOk'); else if (await P.isVisible('#streakWin')) await P.tap('#swOk'); }
+    await P.tap('#homeFromOver');
+    // week 3, Saturday: « 2 parties avec exactement le même score » is only known when the run is over
+    await goDay(2, 5);
+    await run(() => { __t.S.laps = 12; __t.S.t = 30; });
+    s = await st(); check(!s.done.includes('a'), 'même score réussi avec une seule partie');
+    await run(() => { __t.S.laps = 12; __t.S.t = 31; });
+    s = await st(); check(s.done.includes('a'), 'deux parties au même score non comptées ' + JSON.stringify(s));
+    // a new day: new missions; the save is sealed
+    await P.tap('#homeFromOver');
+    await goDay(2, 6); await P.evaluate(() => missionsBadge());
+    check((await P.textContent('#missBadge')) === '2' && (await st()).done.length === 0, 'missions pas renouvelées le lendemain');
+    await P.evaluate(pre => { const v = JSON.parse(localStorage.getItem(pre + 'v2.missions')); v.done = ['a', 'b', 'bonus']; localStorage.setItem(pre + 'v2.missions', JSON.stringify(v)); }, t.pre);
+    await P.reload(); await wait(300);
+    check((await ls(P, t.pre, 'v2.missions')) === null || !(await ls(P, t.pre, 'v2.missions')).done.length, 'missions modifiées à la main non effacées');
+    check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
+  },
+  async 'missions : choix du jour sur /beta/'(){
+    const t = await open('beta', {missions: true}), P = t.page;
+    for (let i = 0; i < 5; i++) await P.tap('#title');
+    await P.tap('#mtWeek [data-w="1"]'); await P.tap('#mtDay [data-d="4"]');
+    check((await P.textContent('#mtNow')).includes('33 frôlements en une partie'), 'jour choisi non appliqué : ' + await P.textContent('#mtNow'));
+    await P.tap('#testClose'); await P.tap('#missBtn'); await wait(150);
+    check((await P.textContent('#msDay')).includes('33 frôlements en une partie') && (await P.textContent('#msTheme')) === 'Frôlements', 'écran Missions pas au jour choisi');
+    await P.reload(); await wait(300); await P.tap('#missBtn'); await wait(150);
+    check((await P.textContent('#msDay')).includes('33 frôlements'), 'jour choisi oublié après relance');
+    check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
+  },
   async 'boutique : achat, célébration, équipement'(){
     const t = await open('beta');
     for (let i = 0; i < 5; i++) await t.page.tap('#title');
@@ -809,7 +903,7 @@ const TESTS = {
   // Tests run 3 at a time (WORKERS=1 for one by one). Those that measure real time (pilot, frame rate) run alone, at the end.
   const SOLO = ['équité', 'dessin allégé', 'images effacées'], isSolo = ([name]) => SOLO.some(k => name.includes(k));
   const workers = Math.max(1, +process.env.WORKERS || 3), group = chosen.filter(t => !isSolo(t)), alone = chosen.filter(isSolo);
-  const LONG = ['didacticiel', 'série de jours', 'défi entre amis', 'grades', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
+  const LONG = ['missions', 'didacticiel', 'série de jours', 'défi entre amis', 'grades', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
   group.sort((a, b) => rank(a) - rank(b));                     // the longest ones start first
   let failed = 0; const t0 = Date.now();
   const runOne = async ([name, fn]) => {

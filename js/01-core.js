@@ -24,6 +24,7 @@ const SEAL_GROUPS = [
   {seal: 'v2.seal2', keys: ['v2.stats']},                       // detailed stats for the future Profile screen (2.0)
   {seal: 'v2.seal3', keys: ['v2.streak']},                      // streak of days played (2.7)
   {seal: 'v2.seal4', keys: ['v2.ranks']},                       // grades and permanent objectives (2.9)
+  {seal: 'v2.seal5', keys: ['v2.missions']},                    // missions of the day and of the week (3.0)
 ];
 const SEALED = SEAL_GROUPS.flatMap(g => g.keys);
 function sealOf(g){
@@ -46,7 +47,7 @@ let best = store.get('v2.best', 0), games = store.get('v2.games', 0), lapsTotal 
 let wallet = store.get('v2.wallet', gemsTotal), nearTotal = store.get('v2.near', 0);            // spendable crystals (gemsTotal = lifetime)
 let owned = store.get('v2.owned', ['sonde']), equipped = store.get('v2.skin', 'sonde');
 // Player settings (2.2). Sound stays in its own key ('muted').
-let settings = Object.assign({vib: true, lowfx: false, clock: true, stats: true}, store.get('settings', {}));   // stats: anonymous statistics (2.6)
+let settings = Object.assign({vib: true, lowfx: false, clock: true, mhud: true, stats: true}, store.get('settings', {}));   // stats: anonymous statistics (2.6)
 // Count a finished run in the stats (never for test runs). Returns true on a new record.
 function recordRun(){
   if (testRun) return false;
