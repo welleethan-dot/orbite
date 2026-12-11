@@ -162,6 +162,9 @@ tour pour **100 éclats** du porte-monnaie (`REVIVE_COST`), **une fois par parti
 100 éclats. À la reprise : ciel vidé d'astéroïdes, sonde qui clignote et ne peut pas être touchée pendant 2 s (`REVIVE_SHIELD`).
 La partie n'est comptée (stats, classement) qu'après le refus ou la fin du temps. Le score repris compte normalement au classement.
 
+**Titre doré (3.0)** : le titre ORBITE de l'accueil en dégradé doré avec un reflet qui passe toutes les 6 s (`#title`, `titleSheen`,
+arrêté si l'appareil demande moins d'animations). Fait d'abord dans le lien Claude, adopté par le propriétaire le 11/12/2026.
+
 **Navigation (2.3)** : flèche retour en haut à gauche de chaque écran de menu (`BACK_OF` dans `js/04-ui.js`) ; elle fait
 exactement comme le bouton « Retour… » du bas de l'écran (gardé). Un seul bouton `#backBtn` posé sur la page (pas dans
 les écrans : leur fond flouté `backdrop-filter` ferait défiler un élément `fixed` avec le contenu), affiché tant qu'un écran de `BACK_OF` est visible.
@@ -294,7 +297,12 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
 - **Sauvegarde** `v2.missions` (scellée, groupe 5 `v2.seal5`) : parties du jour, missions faites, totaux de la semaine,
   journées complètes d'affilée (`full`, `fullN`) et semaines d'affilée (`wlast`, `weekN`) → objectifs Légende l2 (21 jours) et l3
   (4 semaines), qui ne sont plus « bientôt ».
+- **Indicateur en jeu** (accord du propriétaire, 11/12/2026) : sous le score, en petit, les missions du jour pas encore faites avec
+  leur progression et la couleur du niveau (`mHud`, `missionHud`, mis à jour toutes les 0,3 s ; caché en entraînement et didacticiel).
+- **Outil de test sur /beta/** (mode test, section « Missions du jour ») : choisir la semaine (1-4) et le jour (L-D) du calendrier,
+  ou « Calendrier normal » (`missionDay`, non scellé, /beta/ seulement), et remettre les missions du jour à zéro.
 - Tests : `open(…, {missions: true})` ; sinon les missions sont coupées (`window.__noMissions`) pour ne pas gêner les autres tests.
+- **Après la publication** (décision du propriétaire) : chiffres des missions dans `stats.tableau` (script SQL), puis calendrier d'un an.
 
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
@@ -308,7 +316,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 - Côté jeu : sauvegarde scellée (modification à la main → remise à zéro du groupe concerné), copie privée de
   `Math.hypot` pour les collisions, pseudos toujours affichés en texte (`textContent`, jamais `innerHTML`).
 - **Mode de test caché** (5 touchers sur le titre) : **uniquement sur `/beta/`** depuis la 2.1.1. Boutons : départ au tour
-  choisi, type de partie, +1 000 ◆, Débloquer Mezen, **Tous les skins** (2.9 : tous, skins de grade et Régulus compris ;
+  choisi, type de partie, +1 000 ◆, Débloquer Mezen, jour des missions (3.0), **Tous les skins** (2.9 : tous, skins de grade et Régulus compris ;
   sur /beta/ les contrôles anti-triche et de grade ne les retirent pas), remise à zéro de la boutique.
 - **Correction 2.1.1** : un joueur dont « porte-monnaie + skins achetés > éclats gagnés en jeu », ou qui a
   Mezen sans 92 390 tours, perd ses skins (Sonde conservée) et garde la moitié de ses éclats gagnés ;

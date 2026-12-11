@@ -94,9 +94,12 @@ const freshMissions = () => ({day: null, runs: [], done: [], wk: null, w: {l: 0,
 let missions = Object.assign(freshMissions(), store.get('v2.missions', {}));
 const saveMissions = () => { missions.runs = missions.runs.slice(-120); store.set('v2.missions', missions); };
 const mondayKey = (offset = 0) => { const d = new Date(Date.now() + dayShift*864e5); return dayKey(offset - (d.getDay() + 6) % 7); };
+let missionTestDay = TEST_TOOLS ? store.get('missionDay', null) : null;   // /beta/ only: {wi, d} chosen in the test mode
 function calendarDay(){
-  const mon = mondayKey(), w = Math.floor((dayNum(mon) - dayNum(MISSION_START))/7), d = (new Date(Date.now() + dayShift*864e5).getDay() + 6) % 7;
-  const wi = ((w % MISSION_WEEKS.length) + MISSION_WEEKS.length) % MISSION_WEEKS.length;
+  const mon = mondayKey(), w = Math.floor((dayNum(mon) - dayNum(MISSION_START))/7);
+  let d = (new Date(Date.now() + dayShift*864e5).getDay() + 6) % 7;
+  let wi = ((w % MISSION_WEEKS.length) + MISSION_WEEKS.length) % MISSION_WEEKS.length;
+  if (missionTestDay){ wi = missionTestDay.wi; d = missionTestDay.d; }
   const W = MISSION_WEEKS[wi];
   return {theme: W.theme, week: W.week, wi, d, today: W.days[d]};
 }
@@ -127,7 +130,8 @@ function missionNear(o){                          // a near miss (after the chai
   missionsLive();
 }
 function missionTick(dt){                         // every frame of a real run
-  if (!mActive()) return; const m = mRun();
+  if (!mActive()){ if (!$('mHud').hidden) $('mHud').hidden = true; return; }
+  const m = mRun();
   if (S.laps !== m.lap){                          // a new lap: what was still true until now
     m.lap = S.laps;
     if (!S.near) m.nn = S.laps;
@@ -179,7 +183,25 @@ function missionReward(ms, gems, week){
   track('view', {s: 'mission', lvl: ms.lvl, week, txt: ms.text.slice(0, 40)});
   if (mode === 'play') missionToast(item);
 }
-function missionsLive(){ if (mActive()) missionsCheck(runSummary(true), false); }
+function missionsLive(){ if (!mActive()) return; const live = runSummary(true); missionsCheck(live, false); missionHud(live); }
+// Under the score during a run: today's missions not done yet, with their progress.
+let hudText = '';
+function missionHud(live){
+  const cal = calendarDay(), runs = [...missions.runs, live], w = weekTotals(live), rows = [];
+  cal.today.forEach((ms, i) => {
+    if (missions.done.includes('ab'[i])) return;
+    const [v, g, label] = ms.p(runs, w);
+    rows.push([LVL[ms.lvl].col, ms.text, label || `${fmtN(Math.min(v, g))}/${fmtN(g)}`]);
+  });
+  const key = JSON.stringify(rows), box = $('mHud');
+  box.hidden = !rows.length;
+  if (key === hudText) return; hudText = key; box.replaceChildren();
+  for (const [col, text, prog] of rows){
+    const r = document.createElement('span'); r.style.setProperty('--lv', col);
+    const t = document.createElement('em'); t.textContent = text; const p = document.createElement('b'); p.textContent = prog;
+    r.append(t, p); box.append(r);
+  }
+}
 
 // End of a real run (from finishRun): the run is added to the day, then everything is checked. Returns the screen to
 // show after the run (or null).
@@ -327,6 +349,27 @@ function overMissions(){
   box.hidden = false;
 }
 $('overMissions').addEventListener('click', () => openMissions('over'));
+
+// ---------- test mode (/beta/ only): choose the day of the calendar ----------
+function missionTestUI(){
+  const auto = !missionTestDay;
+  for (const b of document.querySelectorAll('#mtWeek .chip')) b.setAttribute('aria-pressed', String(auto ? b.dataset.w === 'auto' : +b.dataset.w === missionTestDay.wi));
+  for (const b of document.querySelectorAll('#mtDay .chip')) b.setAttribute('aria-pressed', String(!auto && +b.dataset.d === missionTestDay.d));
+  const cal = calendarDay();
+  $('mtNow').textContent = `Semaine ${cal.wi + 1} (${cal.theme}), ${['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][cal.d]} : ` + cal.today.map(ms => ms.text).join(' · ');
+}
+function missionTestSet(v){
+  missionTestDay = v; store.set('missionDay', v);
+  missions.runs = []; missions.done = []; saveMissions(); missionTestUI(); missionsBadge();   // a new day of missions, from zero
+}
+if (TEST_TOOLS){
+  $('mtWeek').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return;
+    missionTestSet(b.dataset.w === 'auto' ? null : {wi: +b.dataset.w, d: missionTestDay ? missionTestDay.d : calendarDay().d}); });
+  $('mtDay').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return;
+    missionTestSet({wi: missionTestDay ? missionTestDay.wi : calendarDay().wi, d: +b.dataset.d}); });
+  $('mtReset').addEventListener('click', () => { missions.runs = []; missions.done = []; saveMissions(); missionsBadge(); $('mtReset').textContent = 'Missions du jour remises à zéro'; });
+  new MutationObserver(() => { if (!$('test').hidden){ missionTestUI(); $('mtReset').textContent = 'Missions du jour à zéro'; } }).observe($('test'), {attributes: true, attributeFilter: ['hidden']});
+}
 
 // ---------- start ----------
 if (missionsOn()){ missionsRoll(); saveMissions(); }

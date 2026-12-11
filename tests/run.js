@@ -552,6 +552,8 @@ const TESTS = {
     await P.evaluate(() => { S.laps = 59; S.lapAcc = 6.25; }); await wait(400);
     check(await P.isVisible('#mToast') && (await P.textContent('#mtText')) === 'Atteindre 60 tours' && (await P.textContent('#mtGems')) === '+20 ◆', 'notification en jeu absente');
     let s = await st(); check(s.done.join() === 'b' && s.w === 20 && s.g === 20, 'mission en jeu mal payée ' + JSON.stringify(s));
+    const hud = await P.textContent('#mHud');
+    check(await P.isVisible('#mHud') && hud.includes('3 parties de 30 tours ou plus') && hud.includes('1/3') && !hud.includes('Atteindre 60'), 'indicateur des missions en jeu faux : ' + hud);
     await P.evaluate(() => { S.rocks = []; gameOver(); });
     for (let i = 0; i < 30 && !(await P.isVisible('#over')); i++){ await wait(150); if (await P.isVisible('#missionWin')){ wins.push(await P.textContent('#mwList')); await P.tap('#mwOk'); } else if (await P.isVisible('#streakWin')) await P.tap('#swOk'); }
     check(wins.pop().includes('Atteindre 60 tours'), 'écran des missions réussies absent après la partie');
@@ -593,6 +595,17 @@ const TESTS = {
     await P.evaluate(pre => { const v = JSON.parse(localStorage.getItem(pre + 'v2.missions')); v.done = ['a', 'b', 'bonus']; localStorage.setItem(pre + 'v2.missions', JSON.stringify(v)); }, t.pre);
     await P.reload(); await wait(300);
     check((await ls(P, t.pre, 'v2.missions')) === null || !(await ls(P, t.pre, 'v2.missions')).done.length, 'missions modifiées à la main non effacées');
+    check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
+  },
+  async 'missions : choix du jour sur /beta/'(){
+    const t = await open('beta', {missions: true}), P = t.page;
+    for (let i = 0; i < 5; i++) await P.tap('#title');
+    await P.tap('#mtWeek [data-w="1"]'); await P.tap('#mtDay [data-d="4"]');
+    check((await P.textContent('#mtNow')).includes('33 frôlements en une partie'), 'jour choisi non appliqué : ' + await P.textContent('#mtNow'));
+    await P.tap('#testClose'); await P.tap('#missBtn'); await wait(150);
+    check((await P.textContent('#msDay')).includes('33 frôlements en une partie') && (await P.textContent('#msTheme')) === 'Frôlements', 'écran Missions pas au jour choisi');
+    await P.reload(); await wait(300); await P.tap('#missBtn'); await wait(150);
+    check((await P.textContent('#msDay')).includes('33 frôlements'), 'jour choisi oublié après relance');
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },
   async 'boutique : achat, célébration, équipement'(){
