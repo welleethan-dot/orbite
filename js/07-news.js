@@ -4,6 +4,13 @@
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'3.0', date:'11/12/2026', notes:[
+    "Nouveau : les missions ! Chaque jour, 2 missions, et chaque semaine, une mission plus longue. Retrouvez-les avec le bouton MISSIONS de l'accueil.",
+    "Chaque mission a son niveau, de Facile à Légendaire, et rapporte des éclats. Réussissez les 2 missions du jour pour un bonus.",
+    "Pendant la partie, vos missions du jour s'affichent sous le score, et une notification vous prévient dès que vous en réussissez une. L'affichage peut être retiré dans les Réglages.",
+    "Grade Légende de l'espace : les objectifs liés aux missions sont maintenant ouverts.",
+    "Le titre ORBITE passe à l'or.",
+  ]},
   {v:'2.9.6', date:'06/12/2026', notes:[
     "Les annonces de palier, d'inversion et de nouveau record n'interrompent plus votre série de frôlements.",
     "Boutique : triez les skins par prix, par rareté ou par nouveauté.",

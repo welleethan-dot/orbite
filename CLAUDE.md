@@ -238,7 +238,7 @@ chance, prêt (mentionne l'Entraînement).
   Pilote (50 tours, 7 jours, série x25, 1er skin acheté, 30 éclats/partie (x18 → x25 et 25 → 30 en 2.9.6), 200 parties, relever ou lancer un défi,
   50 tours 3 parties d'affilée) · Commandant (130 tours, 30 jours, ≥ 55 tours avec une série d'exactement x10, 10 000
   tours cumulés, 4 skins ou 1 légendaire, 60 éclats/partie, gagner un défi, survivre aux inversions folles) · Légende
-  (skin Bonus, missions du jour 3 semaines et de la semaine 1 mois — **« bientôt », avec les missions**, 123 tours sans
+  (skin Bonus, missions du jour 3 semaines et de la semaine 1 mois (ouverts depuis la 3.0), 123 tours sans
   un éclat, 1er de la semaine dans une catégorie (`weekly_wins`, serveur), tous les skins de la boutique, inversions
   folles dans une partie difficile — texte volontairement mystérieux).
 - Récompenses : par objectif 5 / 15 / 40 / 100 ◆ ; promotion 45 / 95 / 300 / 1 000 ◆ ; skins **Commandant** (rareté
@@ -382,6 +382,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.9 | 04/12/2026 | Grades Recrue → Légende de l'espace, objectifs permanents, skins Commandant et Galaxie (grades), Régulus (série d'un an), Supernova (boutique) |
 | 2.9.1 | 04/12/2026 | Nouveau look du Glacier (premier dessin du Commandant), la Galaxie tourne plus vite, grade visible dans le profil public |
 | 2.9.6 | 06/12/2026 | Série de frôlements en pause pendant les événements, tri de la boutique, série perdue (soleil qui s'éteint, rattrapage par 2 pubs ou éclats, 7 jours entre deux), pseudo (1 changement gratuit puis 3 pubs par mois), pubs simulées, objectifs Pilote x25 et 30 éclats (publiée en 2.9.6 au lieu de 3.0, choix du propriétaire) |
+| 3.0 | 11/12/2026 | Missions du jour et de la semaine (calendrier de 4 semaines, niveaux colorés, notification et son, indicateur en jeu désactivable, écran après la partie), objectifs Légende des missions ouverts, titre doré, outil de test du jour des missions sur /beta/ |
 
 ## 8. Décisions prises (et pourquoi)
 
