@@ -107,7 +107,7 @@ function showRankNews(next){
     $('rgEyebrow').textContent = 'Promotion'; $('rgIcon').textContent = R.icon;
     $('rgTitle').textContent = `Vous êtes promu ${R.name} !`;
     $('rgPromo').hidden = false;
-    $('rgPromo').textContent = `+${fmtN(promo.gems)} ◆` + (promo.skin ? ` · skin ${SKINS.find(k => k.id === promo.skin).name} débloqué` : '');
+    $('rgPromo').textContent = `+${fmtN(promo.gems)} ◆` + (promo.skin ? ` · skin ${SKINS.find(k => k.id === promo.skin).name} débloqué` : '') + (promo.promo === 0 ? ' · missions débloquées' : '');
     sfx.record(); buzz([30, 50, 30, 50, 90]);
   } else {
     $('rgEyebrow').textContent = 'Objectif réussi'; $('rgIcon').textContent = RANKS[Math.min(ranks.rank, RANKS.length - 1)].icon;

@@ -29,7 +29,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - La **clé secrète / service_role** et le **mot de passe de la base** ne doivent **jamais** être demandés,
   écrits dans le code ou collés dans une conversation.
 - Les changements de base se font en donnant un script SQL au propriétaire, qui le colle dans une **nouvelle feuille**
-  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026, 2.9 (grades, `weekly_wins`, skins Régulus et Supernova) le 04/12/2026, 2.9.1 (grade public, `set_grade`) le 04/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor). 2.9.6 (pseudo : 1 changement gratuit puis pubs, `set_pseudo` à 3 paramètres, `player_info` avec `free`/`ad_ok`) le 06/12/2026.
+  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026, 2.9 (grades, `weekly_wins`, skins Régulus et Supernova) le 04/12/2026, 2.9.1 (grade public, `set_grade`) le 04/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor). 2.9.6 (pseudo : 1 changement gratuit puis pubs, `set_pseudo` à 3 paramètres, `player_info` avec `free`/`ad_ok`) le 06/12/2026. 3.1 (chiffres des missions : `stats.missions` + lignes « Missions » du tableau) le 13/12/2026 (confirmé par le propriétaire ; non vérifiable depuis le jeu, le schéma `stats` étant fermé).
 
 ## 3. Architecture technique
 
@@ -89,7 +89,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
   mise en arrière-plan et au démarrage. **Jamais** de pseudo ni de `v2.pid` : seulement `v2.aid` (tiré au hasard), la
   version (`-test` pour /beta/), l'appareil (`ios`/`android`/`desktop`, `-app` si installé).
 - Événements : `open` (réglages, a un pseudo, parties, record), `game` (tours, durée, éclats, bonus, difficile, seconde
-  chance, frôlements, série, sauts, record, `train` = tour de départ si entraînement), `tuto` (terminé ou étape quittée),
+  chance, frôlements, série, sauts, record, `train` = tour de départ si entraînement, `grade` depuis 3.1), `tuto` (terminé ou étape quittée),
   `buy` (skin, prix), `revive` (utilisée ou refusée), `view` (écran ouvert : board, player, profile, shop, settings, train).
 - Serveur : table `events` (aucun accès du jeu), types autorisés seulement, 2 000 événements / jour / appareil, dates
   bornées, **effacement automatique après 13 mois**. Coupé par le joueur → rien n'est enregistré ni envoyé.
@@ -277,6 +277,9 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   Endurance), puis en boucle ; semaine 1 = semaine du `MISSION_START` (lundi 07/12/2026). Mêmes missions pour tout le monde,
   calendrier du téléphone (`dayKey`, `dayShift` pour les tests). **À faire ensuite : un calendrier d'un an sans répétition.**
 - Seules les vraies parties comptent (ni entraînement, ni didacticiel ; défis entre amis compris).
+- **Verrouillées jusqu'au grade Cadet de l'espace** (3.1, décision du propriétaire, les missions étant devenues exigeantes) :
+  `missionsOpen()` = `ranks.rank >= 1` ; avant, rien n'est suivi, le bouton porte un 🔒 et l'écran Missions affiche « Bientôt à vous »,
+  les objectifs du Cadet réussis (n / 6) et « Voir mes objectifs » (Profil). La promotion Cadet annonce « · missions débloquées ».
 - **Niveaux et récompenses** (`LVL`, couleurs) : Facile vert 10 ◆ · Moyen bleu 20 · Difficile orange 35 · Très difficile rouge 60
   · Légendaire violet 100 ; les 2 missions du jour : +10 ◆ (`MISSION_BONUS`) ; semaine (`WEEK_GEMS`) : M 60 · D 100 · TD 150 · L 250.
   Éclats ajoutés au porte-monnaie **et** aux éclats gagnés (correction 2.1.1, `giveGems`).
@@ -303,7 +306,11 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
 - **Outil de test sur /beta/** (mode test, section « Missions du jour ») : choisir la semaine (1-4) et le jour (L-D) du calendrier,
   ou « Calendrier normal » (`missionDay`, non scellé, /beta/ seulement), et remettre les missions du jour à zéro.
 - Tests : `open(…, {missions: true})` ; sinon les missions sont coupées (`window.__noMissions`) pour ne pas gêner les autres tests.
-- **Après la publication** (décision du propriétaire) : chiffres des missions dans `stats.tableau` (script SQL), puis calendrier d'un an.
+- **Chiffres (3.1)** : le jeu envoie `view {s: 'mission', lvl, week, txt}` à chaque mission réussie, `view {s: 'mission_jour'}` pour
+  une journée complète, et le grade dans chaque événement `game` (`grade`). `select * from stats.missions;` : une ligne par mission
+  (réussites, jours, % de réussite = appareils qui l'ont réussie ce jour-là / appareils qui ont joué ce jour-là avec les missions
+  débloquées). Une mission jamais réussie n'apparaît pas. 6 lignes « Missions » dans `stats.tableau`.
+- **Ensuite** : calendrier d'un an sans répétition.
 
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
@@ -383,6 +390,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.9.1 | 04/12/2026 | Nouveau look du Glacier (premier dessin du Commandant), la Galaxie tourne plus vite, grade visible dans le profil public |
 | 2.9.6 | 06/12/2026 | Série de frôlements en pause pendant les événements, tri de la boutique, série perdue (soleil qui s'éteint, rattrapage par 2 pubs ou éclats, 7 jours entre deux), pseudo (1 changement gratuit puis 3 pubs par mois), pubs simulées, objectifs Pilote x25 et 30 éclats (publiée en 2.9.6 au lieu de 3.0, choix du propriétaire) |
 | 3.0 | 11/12/2026 | Missions du jour et de la semaine (calendrier de 4 semaines, niveaux colorés, notification et son, indicateur en jeu désactivable, écran après la partie), objectifs Légende des missions ouverts, titre doré, outil de test du jour des missions sur /beta/ |
+| 3.1 | 13/12/2026 | Missions verrouillées jusqu'au grade Cadet de l'espace ; chiffres des missions pour le propriétaire (`stats.missions`, grade et journées complètes envoyés) |
 
 ## 8. Décisions prises (et pourquoi)
 

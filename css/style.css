@@ -346,3 +346,11 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .score .mhud span::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--lv);flex:none;}
 .score .mhud em{font-style:normal;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 .score .mhud b{font-family:var(--mono);font-size:.68rem;font-weight:700;line-height:1.25;color:var(--lv);flex:none;}
+
+/* missions locked until the grade « Cadet de l'espace » (3.1) */
+.mbadge.lock{background:rgba(21,26,68,.95);color:var(--ion);font-size:.7rem;border:1px solid rgba(191,243,255,.3);}
+.mslock{display:flex;flex-direction:column;align-items:center;gap:10px;}
+.mslockicon{font-size:2.4rem;line-height:1;}
+.mslock p{margin:0;}
+.mslockprog{font-family:var(--mono);font-size:.88rem;color:var(--sun) !important;}
+.msbody{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;}

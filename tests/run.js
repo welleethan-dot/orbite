@@ -600,6 +600,20 @@ const TESTS = {
     check((await ls(P, t.pre, 'v2.missions')) === null || !(await ls(P, t.pre, 'v2.missions')).done.length, 'missions modifiées à la main non effacées');
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },
+  async 'missions verrouillées avant le grade Cadet'(){
+    const t = await open('app', {missions: true, store: {'v2.ranks': {rank: 0, done: ['c1', 'c2'], inv3: 0}}}), P = t.page;
+    check((await P.textContent('#missBadge')) === '🔒', 'pastille de verrou absente');
+    await P.tap('#missBtn'); await wait(150);
+    check(await P.isVisible('#msLock') && await P.isHidden('#msBody') && (await P.textContent('#msLockProg')).includes('2 / 6'), 'écran des missions verrouillées faux');
+    await P.tap('#msClose');
+    await playUntilOver(P, () => { __t.S.laps = 70; });
+    check((await P.evaluate(() => missions.runs.length)) === 0 && await P.isHidden('#overMissions'), 'missions comptées avant le grade Cadet');
+    await P.evaluate(() => { ranks.rank = 1; saveRanks(); }); await P.tap('#homeFromOver'); await wait(150);
+    check((await P.textContent('#missBadge')) === '2', 'missions pas ouvertes au grade Cadet');
+    await P.tap('#missBtn'); await wait(150);
+    check(await P.isHidden('#msLock') && await P.isVisible('#msBody'), 'écran des missions toujours verrouillé');
+    check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
+  },
   async 'missions : choix du jour sur /beta/'(){
     const t = await open('beta', {missions: true}), P = t.page;
     for (let i = 0; i < 5; i++) await P.tap('#title');
