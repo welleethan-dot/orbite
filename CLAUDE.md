@@ -29,7 +29,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - La **clé secrète / service_role** et le **mot de passe de la base** ne doivent **jamais** être demandés,
   écrits dans le code ou collés dans une conversation.
 - Les changements de base se font en donnant un script SQL au propriétaire, qui le colle dans une **nouvelle feuille**
-  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026, 2.9 (grades, `weekly_wins`, skins Régulus et Supernova) le 04/12/2026, 2.9.1 (grade public, `set_grade`) le 04/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor). 2.9.6 (pseudo : 1 changement gratuit puis pubs, `set_pseudo` à 3 paramètres, `player_info` avec `free`/`ad_ok`) le 06/12/2026. **3.1 (chiffres des missions : `stats.missions` + lignes du tableau) : donné au propriétaire le 13/12/2026, à appliquer.**
+  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026, 2.9 (grades, `weekly_wins`, skins Régulus et Supernova) le 04/12/2026, 2.9.1 (grade public, `set_grade`) le 04/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor). 2.9.6 (pseudo : 1 changement gratuit puis pubs, `set_pseudo` à 3 paramètres, `player_info` avec `free`/`ad_ok`) le 06/12/2026. 3.1 (chiffres des missions : `stats.missions` + lignes « Missions » du tableau) le 13/12/2026 (confirmé par le propriétaire ; non vérifiable depuis le jeu, le schéma `stats` étant fermé).
 
 ## 3. Architecture technique
 
@@ -390,6 +390,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.9.1 | 04/12/2026 | Nouveau look du Glacier (premier dessin du Commandant), la Galaxie tourne plus vite, grade visible dans le profil public |
 | 2.9.6 | 06/12/2026 | Série de frôlements en pause pendant les événements, tri de la boutique, série perdue (soleil qui s'éteint, rattrapage par 2 pubs ou éclats, 7 jours entre deux), pseudo (1 changement gratuit puis 3 pubs par mois), pubs simulées, objectifs Pilote x25 et 30 éclats (publiée en 2.9.6 au lieu de 3.0, choix du propriétaire) |
 | 3.0 | 11/12/2026 | Missions du jour et de la semaine (calendrier de 4 semaines, niveaux colorés, notification et son, indicateur en jeu désactivable, écran après la partie), objectifs Légende des missions ouverts, titre doré, outil de test du jour des missions sur /beta/ |
+| 3.1 | 13/12/2026 | Missions verrouillées jusqu'au grade Cadet de l'espace ; chiffres des missions pour le propriétaire (`stats.missions`, grade et journées complètes envoyés) |
 
 ## 8. Décisions prises (et pourquoi)
 

@@ -4,6 +4,9 @@
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'3.1', date:'13/12/2026', notes:[
+    "Les missions s'ouvrent désormais au grade Cadet de l'espace : réussissez les objectifs de votre Profil pour les débloquer.",
+  ]},
   {v:'3.0', date:'11/12/2026', notes:[
     "Nouveau : les missions ! Chaque jour, 2 missions, et chaque semaine, une mission plus longue. Retrouvez-les avec le bouton MISSIONS de l'accueil.",
     "Chaque mission a son niveau, de Facile à Légendaire, et rapporte des éclats. Réussissez les 2 missions du jour pour un bonus.",
