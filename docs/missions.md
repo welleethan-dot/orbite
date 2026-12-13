@@ -178,3 +178,10 @@ Paliers · Collection · Maîtrise. Semaines spéciales possibles : Noël, Nouve
 
 ### Janvier (semaines 5 à 8, du 04/01 au 31/01/2027) — brouillon
 (voir la réponse du 13/12 ; ★ = nouveau type de mission à programmer)
+
+## Calendrier mixte (décision du propriétaire, 13/12/2026)
+- Au lancement public, tout repart de zéro.
+- Dès qu'un joueur devient Cadet : **parcours d'accueil personnel de 4 semaines** (28 jours, surtout F et M), puis il rejoint le
+  **calendrier commun** de l'année (mêmes missions le même jour pour tout le monde, événements datés).
+- Les joueurs déjà Cadets passent directement au calendrier commun.
+- Proposition des 4 semaines d'accueil : voir la réponse du 13/12 (Premiers tours · Frôlements · Éclats · Vers Pilote).
