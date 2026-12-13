@@ -169,3 +169,12 @@ Règle : chaque jour au moins une mission Facile ou Moyenne (sauf le dimanche �
 - S2 Ven : 33 frôlements en une partie. S2 Dim : « Série de frôlements x30 » (au lieu de x15 dans 3 parties).
 - S3 et S4 validées, missions remplacées (✎) validées.
 - **Construit dans le jeu** : `js/16-missions.js` (calendrier `MISSION_WEEKS`, la source de vérité ; ce document est l'historique).
+
+## Calendrier de l'année (proposition du 13/12/2026, à corriger mois par mois)
+52 semaines à partir du lundi 07/12/2026 (semaines 1 à 4 = les 4 semaines en jeu depuis la 3.0), puis on écrit l'année suivante.
+Chaque jour : une mission Facile ou Moyenne + une Difficile ou plus ; dimanche ⭐ un cran au-dessus. Un thème par semaine.
+Thèmes proposés (cycle de 8, avec des variantes à chaque passage) : Découverte · Frôlements · Éclats · Endurance · Précision ·
+Paliers · Collection · Maîtrise. Semaines spéciales possibles : Noël, Nouvel an, été, anniversaire du jeu.
+
+### Janvier (semaines 5 à 8, du 04/01 au 31/01/2027) — brouillon
+(voir la réponse du 13/12 ; ★ = nouveau type de mission à programmer)
