@@ -108,7 +108,9 @@ function missionsRoll(){                          // a new day (and maybe a new 
   if (missions.wk !== mon){ missions.wk = mon; missions.w = {l: 0, n: 0, s: 0, full: 0}; missions.wdone = false; }
   if (missions.day !== today){ missions.day = today; missions.runs = []; missions.done = []; }
 }
-const missionsOn = () => !window.__noMissions;
+const missionsShown = () => !window.__noMissions;
+const missionsOpen = () => ranks.rank >= 1;          // 3.1: unlocked at the grade « Cadet de l'espace » (owner's decision)
+const missionsOn = () => missionsShown() && missionsOpen();
 const fullStreak = () => missions.full && dayNum(dayKey()) - dayNum(missions.full) <= 1 ? missions.fullN : 0;
 const weekStreak = () => missions.wlast && (dayNum(mondayKey()) - dayNum(missions.wlast))/7 <= 1 ? missions.weekN : 0;
 
@@ -163,7 +165,7 @@ function missionsCheck(live, final){
     missions.done.push(id); missionReward(ms, LVL[ms.lvl].gems, false);
   });
   if (!missions.done.includes('bonus') && missions.done.includes('a') && missions.done.includes('b')){
-    missions.done.push('bonus'); giveGems(MISSION_BONUS); mJustDone.push({bonus: true});
+    missions.done.push('bonus'); giveGems(MISSION_BONUS); mJustDone.push({bonus: true}); track('view', {s: 'mission_jour'});
     const today = dayKey();
     missions.fullN = missions.full === dayKey(-1) ? missions.fullN + 1 : 1; missions.full = today; missions.w.full++;
   }
@@ -180,7 +182,7 @@ function missionsCheck(live, final){
 function missionReward(ms, gems, week){
   giveGems(gems);
   const item = {ms, gems, week}; mJustDone.push(item);
-  track('view', {s: 'mission', lvl: ms.lvl, week, txt: ms.text.slice(0, 40)});
+  track('view', {s: 'mission', lvl: ms.lvl, week, txt: ms.text.slice(0, 90)});
   if (mode === 'play') missionToast(item);
 }
 function missionsLive(){ if (!mActive()) return; const live = runSummary(true); missionsCheck(live, false); missionHud(live); }
@@ -276,6 +278,14 @@ function untilText(ms){
   return h >= 24 ? `${Math.floor(h/24)} j ${h % 24} h` : h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
 }
 function renderMissions(){
+  const locked = missionsShown() && !missionsOpen();
+  $('msLock').hidden = !locked; $('msBody').hidden = locked;
+  if (locked){                                    // not a Cadet yet: what is left to unlock the missions
+    const cadet = OBJECTIVES.filter(o => o.r === 0), n = cadet.filter(objDone).length;
+    $('msWeekNum').textContent = 'Missions'; $('msTheme').textContent = 'Bientôt à vous';
+    $('msLockProg').textContent = `${n} / ${cadet.length} objectifs réussis`;
+    return;
+  }
   if (!missionsOn()) return;
   missionsRoll();
   const cal = calendarDay(), runs = missions.runs, w = weekTotals(null);
@@ -297,12 +307,15 @@ function openMissions(back){
   missionsBack = back || 'menu'; renderMissions(); ui.show('missions'); track('view', {s: 'missions'}); checkTop3();
 }
 $('missBtn').addEventListener('click', () => openMissions('menu'));
+$('msToProfile').addEventListener('click', () => $('profileBtn').click());
 $('msClose').addEventListener('click', () => {
   if (missionsBack === 'over'){ ui.show('over'); } else { ui.show('menu'); ui.stats(); }
 });
 // Home button: how many of today's missions are left (or a tick).
 function missionsBadge(){
-  if (!missionsOn()){ $('missBadge').hidden = true; return; }
+  const b0 = $('missBadge'); b0.classList.toggle('lock', missionsShown() && !missionsOpen());
+  if (missionsShown() && !missionsOpen()){ b0.hidden = false; b0.textContent = '🔒'; b0.classList.remove('ok'); return; }
+  if (!missionsOn()){ b0.hidden = true; return; }
   missionsRoll();
   const left = ['a', 'b'].filter(id => !missions.done.includes(id)).length, b = $('missBadge');
   b.hidden = false; b.textContent = left ? left : '✓'; b.classList.toggle('ok', !left);

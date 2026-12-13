@@ -475,6 +475,13 @@
   <div class="card">
     <div class="eyebrow" id="msWeekNum">Missions</div>
     <h2 id="msTheme"></h2>
+    <div class="mslock" id="msLock" hidden>
+      <span class="mslockicon" aria-hidden="true">🔒</span>
+      <p>Les missions du jour et de la semaine se débloquent au grade <b>Cadet de l'espace</b>.</p>
+      <p class="mslockprog" id="msLockProg"></p>
+      <button class="pill" id="msToProfile">Voir mes objectifs</button>
+    </div>
+    <div class="msbody" id="msBody">
     <p class="mstime" id="msTime"></p>
     <div class="mlist" id="msDay"></div>
     <div class="msbonus" id="msBonus"></div>
@@ -482,6 +489,7 @@
     <div class="mlist" id="msWeek"></div>
     <p class="msstreak" id="msStreak"></p>
     <p class="note">Touchez une mission pour plus de détails.</p>
+    </div>
     <button class="link" id="msClose">Retour</button>
   </div>
 </div>

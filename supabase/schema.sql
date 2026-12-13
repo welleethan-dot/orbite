@@ -569,6 +569,26 @@ create or replace view stats.defis as
   from public.challenges;
 revoke all on all tables in schema stats from public, anon, authenticated;
 
+-- Missions du jour et de la semaine (3.0, chiffres en 3.1) : select * from stats.missions;
+-- Une ligne par mission : réussites, appareils, jours où elle était proposée, et taux de réussite = appareils qui l'ont
+-- réussie ce jour-là / appareils qui ont joué ce jour-là avec les missions débloquées (grade ≥ 1 ; les parties de la 3.0,
+-- sans grade, comptent toutes). Missions de la semaine : jours = jours où elle a été réussie au moins une fois.
+create or replace view stats.missions as
+  with ok as (select aid, (at at time zone 'Europe/Paris')::date jour, data->>'txt' txt, data->>'lvl' lvl, coalesce((data->>'week')::boolean, false) semaine
+              from public.events where kind = 'view' and data->>'s' = 'mission' and version not like '%-test'),
+  joue as (select (at at time zone 'Europe/Paris')::date jour, count(distinct aid) n from public.events
+           where kind = 'game' and data->>'train' is null and version not like '%-test' and coalesce((data->>'grade')::int, 1) >= 1 group by 1),
+  par_jour as (select txt, lvl, semaine, jour, count(distinct aid) reussi from ok group by 1, 2, 3, 4)
+  select case when d.semaine then 'Semaine' else 'Jour' end as type,
+    case d.lvl when 'F' then 'Facile' when 'M' then 'Moyen' when 'D' then 'Difficile' when 'T' then 'Très difficile' when 'L' then 'Légendaire' else d.lvl end as niveau,
+    d.txt as mission, sum(d.reussi) as reussites, count(*) as jours,
+    case when d.semaine then null else round(100.0 * sum(d.reussi) / nullif(sum(j.n), 0), 1) end as pct_reussite,
+    max(d.jour) as derniere_fois
+  from par_jour d left join joue j on j.jour = d.jour
+  group by d.semaine, d.lvl, d.txt
+  order by d.semaine, pct_reussite desc nulls last, reussites desc;
+revoke all on all tables in schema stats from public, anon, authenticated;
+
 -- Tableau de bord du propriétaire (2.6) : tous les chiffres clés en une seule requête.
 -- select * from stats.tableau;
 create or replace view stats.tableau as
@@ -614,6 +634,12 @@ select * from (values
   (58, 'Défis',          'Défis créés / joués / gagnés',          (select defis_crees || ' / ' || parties_jouees || ' / ' || gagnes from stats.defis)),
   (59, 'Défis',          'Éclats offerts en moyenne (sur 100)',    (select eclats_offerts_moyenne::text from stats.defis)),
   (57, 'Série',          'Protections de série achetées',         (select count(*) from ev where kind = 'buy' and data->>'item' = 'protection')::text),
+  (62, 'Missions',       'Missions du jour réussies sur 7 jours', (select count(*) from ev where kind = 'view' and data->>'s' = 'mission' and not coalesce((data->>'week')::boolean, false) and at > now() - interval '7 days')::text),
+  (63, 'Missions',       'Journées complètes (2 missions) sur 7 jours', (select count(*) from ev where kind = 'view' and data->>'s' = 'mission_jour' and at > now() - interval '7 days')::text),
+  (64, 'Missions',       'Missions de la semaine réussies sur 30 jours', (select count(*) from ev where kind = 'view' and data->>'s' = 'mission' and coalesce((data->>'week')::boolean, false) and at > now() - interval '30 days')::text),
+  (65, 'Missions',       'Mission du jour la plus réussie',       (select mission || ' (' || pct_reussite || ' %)' from stats.missions where type = 'Jour' and pct_reussite is not null order by pct_reussite desc limit 1)),
+  (66, 'Missions',       'Mission du jour la moins réussie',      (select mission || ' (' || pct_reussite || ' %)' from stats.missions where type = 'Jour' and pct_reussite is not null order by pct_reussite asc limit 1)),
+  (67, 'Missions',       'Écran Missions ouvert sur 7 jours',     (select count(*) from ev where kind = 'view' and data->>'s' = 'missions' and at > now() - interval '7 days')::text),
   (70, 'Réglages',       'Son coupé (% des ouvertures)',         (select round(100.0 * count(*) filter (where not (data->>'sound')::boolean) / nullif(count(*), 0), 1) from ev where kind = 'open')::text),
   (99, 'Mise à jour',    'Données à jour au',                    to_char(now() at time zone 'Europe/Paris', 'DD/MM/YYYY HH24:MI'))
 ) as x(ordre, rubrique, indicateur, valeur)
