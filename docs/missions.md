@@ -185,3 +185,8 @@ Paliers · Collection · Maîtrise. Semaines spéciales possibles : Noël, Nouve
   **calendrier commun** de l'année (mêmes missions le même jour pour tout le monde, événements datés).
 - Les joueurs déjà Cadets passent directement au calendrier commun.
 - Proposition des 4 semaines d'accueil : voir la réponse du 13/12 (Premiers tours · Frôlements · Éclats · Vers Pilote).
+
+### Parcours d'accueil — version corrigée et construite (3.2)
+Corrections du propriétaire : S1 J3 « Série x5 », S2 J9 « Série x13 », S2 J14 « Série x20 avant le tour 20 ».
+Avancée : jour par jour du calendrier. Source de vérité : `WELCOME_WEEKS` dans `js/16-missions.js`.
+Simulation « x20 avant le tour 20 » : 9 / 20 pour un pilote parfait, médiane x18.

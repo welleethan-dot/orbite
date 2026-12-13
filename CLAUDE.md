@@ -310,7 +310,18 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   une journée complète, et le grade dans chaque événement `game` (`grade`). `select * from stats.missions;` : une ligne par mission
   (réussites, jours, % de réussite = appareils qui l'ont réussie ce jour-là / appareils qui ont joué ce jour-là avec les missions
   débloquées). Une mission jamais réussie n'apparaît pas. 6 lignes « Missions » dans `stats.tableau`.
-- **Ensuite** : calendrier d'un an sans répétition.
+- **Parcours d'accueil (3.2, « mélange » choisi par le propriétaire le 13/12/2026)** : le jour où un joueur devient Cadet,
+  28 jours de missions douces (`WELCOME_WEEKS` : Premiers tours · Frôlements · Éclats · Vers Pilote, corrigées par le propriétaire),
+  **un jour du parcours par jour du calendrier** (joué ou non, choix du propriétaire), puis le **calendrier commun** (`MISSION_WEEKS`,
+  les mêmes missions le même jour pour tout le monde). `missions.start` : `'wait'` (pas encore Cadet), date de départ, ou `'skip'`
+  (joueurs déjà Cadets à l'arrivée de la 3.2 : directement le calendrier commun). Semaines du parcours : 7 jours à partir du départ
+  (`weekStart`). Nouvelles mesures : `n5` (frôlement avant le tour 5), `r15` (éclat rare avant le tour 15), `b20` (meilleure série
+  avant le tour 20), `c3` (séries ≥ x3), `l0` (tours sans éclat), `w.days` (jours joués dans la semaine).
+  « Série x20 avant le tour 20 » (jour 14) : un pilote parfait n'y arrive que 9 fois sur 20 (médiane x18) — signalé au propriétaire.
+  Outil de test /beta/ : chips « Accueil 1-4 ». Événement `mission` : `acc: true` pour une mission du parcours (le % de `stats.missions`
+  ne le distingue pas encore : à corriger dans le prochain script SQL).
+- **Au lancement public** : tout repart de zéro (calendrier commun à la date du lancement).
+- **Ensuite** : calendrier commun d'un an (janvier proposé le 13/12/2026, voir `docs/missions.md`).
 
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
