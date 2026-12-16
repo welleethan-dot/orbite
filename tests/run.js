@@ -141,6 +141,36 @@ async function playUntilOver(page, setup){
 }
 const ls = (page, pre, k) => page.evaluate(([pre, k]) => JSON.parse(localStorage.getItem(pre + k)), [pre, k]);
 
+// Mode Multivers (4.0) : pilote automatique. Joue le niveau en cours image par image sur l'horloge des images
+// (pas celle de l'audio), sans attendre le temps réel. opts.hops = false : ne touche jamais l'écran.
+async function levelPilot(page, opts = {}){
+  return page.evaluate(o => {
+    const v = S.lvl; v.frameClock = true; settings.music = false;
+    const need = v.tl.items.filter(it => o.comets !== false || !it.comet).map(it => ({t: it.t, lane: it.comet ? it.lane : 1 - it.lane}));
+    const crashes = [], seen = new Set(); let wasDead = false;
+    for (let i = 0; i < 60*(o.secs || 200); i++){
+      if (mode !== 'play' && mode !== 'lvlwin') break;
+      if (mode === 'lvlwin' && !document.getElementById('lvlEnd').hidden) break;
+      if (mode === 'play' && !(v.wait > 0) && !(v.dead > 0) && o.hops !== false && !(o.until && v.t >= o.until)){
+        const t = v.t, next = need.find(n => n.t > t - .03), prev = [...need].reverse().find(n => n.t <= t - .03);
+        if (next && S.lane !== next.lane && (!prev || prev.lane === next.lane || t > prev.t + .22)) hop();
+      }
+      update(1/60);
+      for (const r of S.rocks) seen.add(r.lt.toFixed(3) + '|' + r.lane + '|' + r.a.toFixed(4) + '|' + r.size.toFixed(2));
+      if (v.dead > 0 && !wasDead) crashes.push(+v.t.toFixed(4));
+      wasDead = v.dead > 0;
+      if (o.stopAfterCrash && crashes.length >= o.stopAfterCrash && !(v.dead > 0) && v.wait > 0) break;
+    }
+    return {mode, t: v.t, crashes, rocks: [...seen].sort(), got: v.got.slice(), lane: S.lane, end: !document.getElementById('lvlEnd').hidden};
+  }, opts);
+}
+async function openLevel(t, train = false){
+  await t.page.tap('#pgNext'); await wait(200);
+  await t.page.tap(train ? '[data-train=m1n1]' : '[data-go=m1n1]'); await wait(200);
+}
+const UNTOUCHED = ['v2.best', 'v2.games', 'v2.laps', 'v2.gems', 'v2.wallet', 'v2.stats', 'v2.streak', 'v2.ranks', 'v2.missions'];
+const snapshot = (page, pre) => page.evaluate(([pre, keys]) => keys.map(k => localStorage.getItem(pre + k)), [pre, UNTOUCHED]);
+
 // ---------- les tests ----------
 const TESTS = {
   async 'chargement des 3 variantes'(){
@@ -904,6 +934,158 @@ const TESTS = {
     check(r.cache < 40, `trop d'images en mémoire : ${r.cache}`);
     check(t.errors.length === 0, `erreurs : ${t.errors}`);
     await t.close();
+  },
+
+  async 'multivers : niveau 1 valide, terminé par le pilote automatique, rien d’autre ne bouge'(){
+    const t = await open('app', {store: {'v2.best': 12, 'v2.games': 3, 'v2.wallet': 50, 'v2.gems': 50}, seal: true});
+    const before = await snapshot(t.page, t.pre);
+    check((await t.page.evaluate(() => LEVELS.filter(L => !L.soon).map(L => levelProblems(L).join(', ')))).every(x => x === ''), 'niveau invalide');
+    await openLevel(t);
+    check(await t.page.evaluate(() => mode === 'play' && !!S.lvl && document.getElementById('lvlMsg').textContent === 'Essai 1'), '« Essai 1 » absent');
+    const r = await levelPilot(t.page);
+    check(r.crashes.length === 0, 'le pilote a heurté un astéroïde à ' + r.crashes);
+    check(r.end, 'écran « Niveau terminé » absent ' + JSON.stringify({mode: r.mode, t: r.t}));
+    const dur = await t.page.evaluate(() => S.lvl.tl.dur);
+    check(dur >= 60 && dur <= 90, `durée du niveau ${dur} s (attendu : 60 à 90 s)`);
+    check(r.got.length === 3, `comètes attrapées : ${r.got.length} / 3`);
+    const rec = (await ls(t.page, t.pre, 'v2.levels')).m1n1;
+    check(rec.d && rec.f === 1 && rec.t === 1 && rec.b === 100 && rec.c.join() === '1,1,1', 'sauvegarde du niveau ' + JSON.stringify(rec));
+    check((await t.page.textContent('#leTries')) === '1', 'essais affichés');
+    check((await t.page.$$('#leComets i.now')).length === 3, 'comètes affichées');
+    check((await t.page.textContent('#leReward')).includes('1 / 3'), 'récompense : progression du monde absente');
+    check(JSON.stringify(await snapshot(t.page, t.pre)) === JSON.stringify(before), 'record, parties, éclats, stats, série, grades ou missions ont changé');
+    check((await ls(t.page, t.pre, 'v2.events') || []).some(e => e.k === 'view' && e.d.s === 'niveau' && e.d.fini), 'statistique « niveau » absente');
+    check(await t.page.evaluate(() => !!localStorage.getItem('orbite.v2.seal6')), 'sceau 6 absent');
+    await t.page.tap('#leBack'); await wait(200);
+    check(await t.page.isVisible('#home2') && !(await t.page.isVisible('#home1')), 'retour : pas sur l’écran Multivers');
+    check((await t.page.textContent('#mvLevels')).includes('réussi'), 'niveau non marqué « réussi »');
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
+  },
+  async 'multivers : essais identiques, relance rapide, essais comptés'(){
+    const t = await open('app');
+    await openLevel(t);
+    const a = await levelPilot(t.page, {hops: false, stopAfterCrash: 1});
+    const b = await levelPilot(t.page, {hops: false, stopAfterCrash: 1});
+    check(a.crashes.length === 1 && b.crashes.length === 1, 'pas de choc sans toucher l’écran');
+    check(a.crashes[0] === b.crashes[0], `deux essais différents : choc à ${a.crashes[0]} puis ${b.crashes[0]} s`);
+    check(JSON.stringify(a.rocks) === JSON.stringify(b.rocks), 'astéroïdes différents d’un essai à l’autre');
+    const rec = (await ls(t.page, t.pre, 'v2.levels')).m1n1;
+    check(rec.t === 2 && !rec.d && rec.b > 0 && rec.b < 20, 'essais / meilleur % ' + JSON.stringify(rec));
+    const r = await t.page.evaluate(() => ({msg: document.getElementById('lvlMsg').textContent, t: S.lvl.t, wait: S.lvl.wait}));
+    check(r.msg === 'Essai 3' && r.t === 0, 'relance : ' + JSON.stringify(r));
+    check(await t.page.evaluate(() => { let n = 0; while (S.lvl.wait > 0 && n < 120){ update(1/60); n++; } return n/60 + .6 < 1; }), 'relance en plus d’une seconde');
+    // a third attempt, played well up to 30 s, then left from the pause screen: not counted as a failure
+    await levelPilot(t.page, {secs: 32, until: 30, stopAfterCrash: 1});
+    await t.page.keyboard.press('Escape'); await wait(150);
+    check(await t.page.isVisible('#paused'), 'Échap ne met pas en pause');
+    await t.page.tap('#homeFromPause'); await wait(200);
+    check(await t.page.isVisible('#home2'), 'Quitter : pas de retour au Multivers');
+    check((await ls(t.page, t.pre, 'v2.games')) === null, 'un niveau a été compté comme partie');
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
+  },
+  async 'multivers : entraînement, points de reprise prévus et posés (C / X)'(){
+    const t = await open('app');
+    await openLevel(t, true);
+    check(await t.page.isVisible('#flagPut') && await t.page.isVisible('#flagDrop'), 'boutons de points de reprise absents');
+    const cps = await t.page.evaluate(() => S.lvl.tl.cps);
+    const a = await levelPilot(t.page, {until: 30, stopAfterCrash: 1});      // plays well until 30 s, then lets go
+    const from = await t.page.evaluate(() => S.lvl.t);
+    check(a.crashes.length === 1 && Math.abs(from - Math.max(...cps.filter(c => c <= a.crashes[0]))) < 1e-6, `reprise à ${from} s au lieu du dernier point prévu`);
+    await t.page.evaluate(() => { while (S.lvl.wait > 0) update(1/60); });
+    await levelPilot(t.page, {secs: 2});                                      // a little further, then a flag (C)
+    const flagT = await t.page.evaluate(() => S.lvl.t);
+    await t.page.keyboard.press('KeyC');
+    check(await t.page.evaluate(() => S.lvl.cps.length === 1), 'C ne pose pas de point');
+    const tapped = await t.page.evaluate(() => S.lane);
+    await t.page.tap('#flagPut');                                             // the button never makes the probe hop
+    check(await t.page.evaluate(l => S.lane === l && S.lvl.cps.length === 2, tapped), 'le bouton drapeau a fait sauter la sonde');
+    await t.page.keyboard.press('KeyX');
+    check(await t.page.evaluate(() => S.lvl.cps.length === 1), 'X ne retire pas le dernier point');
+    await levelPilot(t.page, {hops: false, stopAfterCrash: 1});
+    check(Math.abs(await t.page.evaluate(() => S.lvl.t) - flagT) < .05, 'reprise pas au point posé');
+    const r = await levelPilot(t.page);                                       // the end, from the flag
+    check(r.end && (await t.page.textContent('#leTitle')) === 'Entraînement terminé', 'fin de l’entraînement');
+    const rec = (await ls(t.page, t.pre, 'v2.levels')).m1n1;
+    check(!rec.d && rec.t === 0 && rec.p === 100 && rec.c.join() === '0,0,0', 'l’entraînement a validé quelque chose ' + JSON.stringify(rec));
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
+  },
+  async 'multivers : accueil en deux écrans (glisser sur le titre, flèches, clavier)'(){
+    const t = await open('app');
+    check(await t.page.isVisible('#home1') && !(await t.page.isVisible('#home2')), 'premier écran : mode infini attendu');
+    const swipe = dx => t.page.evaluate(dx => { const r = document.getElementById('title').getBoundingClientRect(), y = r.top + r.height/2, x = r.left + r.width/2;
+      document.getElementById('title').dispatchEvent(new PointerEvent('pointerdown', {clientX: x, clientY: y, bubbles: true}));
+      window.dispatchEvent(new PointerEvent('pointerup', {clientX: x + dx, clientY: y, bubbles: true})); }, dx);
+    await swipe(120); await wait(100);
+    check(await t.page.isVisible('#home2'), 'glisser de gauche à droite ne montre pas le Multivers');
+    check((await t.page.textContent('#mvLevels')).includes('Premier envol') && (await t.page.textContent('#mvLevels')).includes('Bientôt'), 'liste des niveaux');
+    await swipe(-120); await wait(100);
+    check(await t.page.isVisible('#home1'), 'glisser à nouveau ne revient pas au mode infini');
+    await t.page.tap('#pgNext'); await wait(100);
+    check(await t.page.isVisible('#home2'), 'flèche › sans effet');
+    await t.page.keyboard.press('ArrowLeft'); await wait(100);
+    check(await t.page.isVisible('#home1'), 'flèche gauche du clavier sans effet');
+    await t.page.reload(); await wait(300);
+    check(await t.page.isVisible('#home1'), 'écran non mémorisé');
+    await t.page.keyboard.press('ArrowRight'); await wait(100);
+    await t.page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await t.page.keyboard.press('Space'); await wait(200);
+    check(await t.page.evaluate(() => mode === 'play' && S.lvl && S.lvl.L.id === 'm1n1'), 'Espace ne lance pas le niveau 1 depuis le Multivers');
+    check(await t.page.evaluate(() => document.body.classList.contains('inlvl')) && await t.page.isVisible('#lvlBar'), 'barre de % absente');
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
+  },
+  async 'multivers : musique séparée du son, pause sans décalage'(){
+    const t = await open('app');
+    await openLevel(t); await wait(1600);
+    const r = await t.page.evaluate(() => ({mus: !!mus, ac: ac && ac.state, music: settings.music}));
+    if (r.ac === 'running') check(r.mus, 'musique absente ' + JSON.stringify(r));
+    await t.page.tap('#mute'); await wait(100);                               // Son coupé : la musique continue
+    if (r.ac === 'running') check(await t.page.evaluate(() => muted && !!mus), 'couper le son a coupé la musique');
+    const t1 = await t.page.evaluate(() => S.lvl.t);
+    await t.page.tap('#pauseBtn'); await wait(700);
+    check(await t.page.evaluate(() => mode === 'paused' && !mus), 'la musique continue pendant la pause');
+    const t2 = await t.page.evaluate(() => S.lvl.t);
+    check(t2 - t1 < .2, 'le niveau avance pendant la pause');
+    await t.page.tap('#resume'); await wait(500);
+    const t3 = await t.page.evaluate(() => S.lvl.t);
+    check(t3 > t2 && t3 - t2 < .9, `reprise décalée : ${t2} → ${t3} s`);
+    if (r.ac === 'running') check(await t.page.evaluate(() => !!mus && Math.abs((ac.currentTime - mus.t0) - S.lvl.t) < .2), 'musique et niveau décalés après la reprise');
+    await t.page.evaluate(() => { document.getElementById('pauseBtn').click(); document.getElementById('homeFromPause').click(); });
+    await t.page.tap('#setBtn'); await t.page.tap('#swMusic');                // Musique coupée : plus de musique, le son reste
+    check(await t.page.evaluate(() => !settings.music && JSON.parse(localStorage.getItem('orbite.settings')).music === false), 'réglage Musique non mémorisé');
+    await t.page.tap('#setClose'); await wait(100);
+    await t.page.tap('[data-go=m1n1]'); await wait(1600);
+    check(await t.page.evaluate(() => !mus && S.lvl.t > .3), 'musique jouée alors qu’elle est coupée');
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
+  },
+  async 'multivers : sauvegarde scellée à part (sceau 6)'(){
+    const t = await open('app', {store: {'v2.best': 40, 'v2.levels': {m1n1: {t: 5, b: 60, d: false, f: 0, c: [0, 0, 0], p: 0}}}, seal: true});
+    check((await ls(t.page, t.pre, 'v2.levels')).m1n1.t === 5, 'progression perdue au chargement');
+    await t.page.evaluate(pre => localStorage.setItem(pre + 'v2.levels', JSON.stringify({m1n1: {t: 5, b: 100, d: true, f: 1, c: [1, 1, 1], p: 0}})), t.pre);
+    await t.page.reload(); await wait(300);
+    check((await ls(t.page, t.pre, 'v2.levels')) === null, 'niveaux modifiés à la main : non effacés');
+    check((await ls(t.page, t.pre, 'v2.best')) === 40, 'le record a été effacé avec les niveaux');
+    await t.close();
+  },
+  async 'multivers : dessin allégé (rien recalculé en niveau, explosion comprise)'(){
+    const t = await open('app', {device: 'Pixel 7'});
+    await openLevel(t);
+    await levelPilot(t.page, {secs: 40, until: 35});
+    const r = await t.page.evaluate(() => new Promise(res => {
+      S.lvl.frameClock = true;
+      let blur = 0, grad = 0, frames = 0;
+      const sb = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'shadowBlur');
+      Object.defineProperty(ctx, 'shadowBlur', {configurable: true, get(){ return sb.get.call(this); }, set(v){ if (v > 0) blur++; sb.set.call(this, v); }});
+      const cr = ctx.createRadialGradient.bind(ctx); ctx.createRadialGradient = (...a) => { grad++; return cr(...a); };
+      let win = null;
+      const tick = () => { if (++frames < 30) requestAnimationFrame(tick);
+        else if (!win){ win = {blur, grad, rocks: S.rocks.length}; blur = grad = frames = 0; S.lvl.t = S.lvl.tl.dur; levelWin(); requestAnimationFrame(tick); }   // then the explosion
+        else { delete ctx.shadowBlur; delete ctx.createRadialGradient; res({...win, blur2: blur, grad2: grad, boom: S.lvl.boom}); } };
+      requestAnimationFrame(tick);
+    }));
+    check(r.blur === 0 && r.grad === 0, `en niveau : ${r.blur} flous, ${r.grad} dégradés recalculés en 30 images`);
+    check(r.boom > .35 && r.blur2 === 0 && r.grad2 === 0, `explosion : ${r.blur2} flous, ${r.grad2} dégradés recalculés (${r.boom} s)`);
+    check(r.rocks < 16, `${r.rocks} astéroïdes à l’écran`);
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
 };
 

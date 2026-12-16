@@ -25,6 +25,7 @@ const SEAL_GROUPS = [
   {seal: 'v2.seal3', keys: ['v2.streak']},                      // streak of days played (2.7)
   {seal: 'v2.seal4', keys: ['v2.ranks']},                       // grades and permanent objectives (2.9)
   {seal: 'v2.seal5', keys: ['v2.missions']},                    // missions of the day and of the week (3.0)
+  {seal: 'v2.seal6', keys: ['v2.levels']},                      // Multivers levels (4.0)
 ];
 const SEALED = SEAL_GROUPS.flatMap(g => g.keys);
 function sealOf(g){

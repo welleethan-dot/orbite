@@ -37,7 +37,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 |---|---|
 | `index.html` | Les écrans (HTML) et le chargement des fichiers ci-dessous. Aucune dépendance externe. |
 | `css/style.css` | Tout le style. |
-| `js/01-core.js` … `js/16-missions.js` | Le code, découpé par thème : bases et sauvegarde, sons, monde (astéroïdes, éclats, paliers), interface, skins et boutique, didacticiel, nouveautés et correction 2.1.1, classement en ligne, profil et partage, réglages et mode de test, boucle du jeu, série de jours, défis, grades, publicités (simulées), missions. **Chargés dans l'ordre du numéro et partageant les mêmes variables** (pas de modules) : un fichier peut utiliser ce qu'un fichier précédent déclare au chargement, et n'importe quoi au moment de jouer. |
+| `js/01-core.js` … `js/18-music.js` | Le code, découpé par thème : bases et sauvegarde, sons, monde (astéroïdes, éclats, paliers), interface, skins et boutique, didacticiel, nouveautés et correction 2.1.1, classement en ligne, profil et partage, réglages et mode de test, boucle du jeu, série de jours, défis, grades, publicités (simulées), missions, mode Multivers (`17-levels.js` : moteur, écrans, niveaux ; `18-music.js` : musique générée, 4.0 prototype). **Chargés dans l'ordre du numéro et partageant les mêmes variables** (pas de modules) : un fichier peut utiliser ce qu'un fichier précédent déclare au chargement, et n'importe quoi au moment de jouer. |
 | `tools/build.py` | Fabrique les variantes (voir ci-dessous). |
 | `tests/run.js` | Tests automatiques (voir § 6). |
 | `sw.js` | Mode hors ligne. `CACHE` est réglé automatiquement par `tools/build.py` (`orbite-VERSION`). Ne met en cache que la page de l'application (jamais `/beta/`). Ne met jamais `version.json` en cache. Les fichiers css/js portent `?v=VERSION` : une nouvelle version ne mélange jamais anciens et nouveaux fichiers. |
@@ -60,9 +60,10 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - Scellées, groupe 3 (`v2.seal3`, 2.7) : `v2.streak` (cur, best, last, played, frozen, used, buys, risk, rewarded ; depuis 2.9.6 `since` = jours joués depuis le dernier rattrapage, null = jamais, et `lost` = série perdue à annoncer).
 - Scellées, groupe 4 (`v2.seal4`, 2.9) : `v2.ranks` (grade, objectifs réussis, compteur « 3 parties d'affilée à 50 tours »).
 - Scellées, groupe 5 (`v2.seal5`, 3.0) : `v2.missions` (missions du jour et de la semaine).
+- Scellées, groupe 6 (`v2.seal6`, 4.0 prototype) : `v2.levels` (par niveau : `t` essais, `b` meilleur %, `d` réussi, `f` essais au 1er succès, `c` comètes, `p` meilleur % en entraînement).
 - Non scellées : `v2.skin`, `v2.pid` (identifiant secret du joueur), `v2.pseudo`, `v2.pending` (parties à envoyer),
   `settings`, `muted`, `seenVersion`, `tutoDone`, `boardSort`, `boardPeriod`, `test`, `v2.skinsSent` (skins déjà envoyés, 2.3), `trainLap` (2.5), `v2.aid` (numéro anonyme des statistiques, distinct de
-  `v2.pid`) et `v2.events` (statistiques en attente d'envoi, 200 au plus) (2.6), `v2.challenge` et `v2.challengeClaim` (défi reçu, gain à envoyer, 2.8), `v2.gradeSent` (2.9.1), `shopSort` (tri de la boutique, 2.9.6). `settings.stats` = partage des statistiques.
+  `v2.pid`) et `v2.events` (statistiques en attente d'envoi, 200 au plus) (2.6), `v2.challenge` et `v2.challengeClaim` (défi reçu, gain à envoyer, 2.8), `v2.gradeSent` (2.9.1), `shopSort` (tri de la boutique, 2.9.6), `homePage` (écran d'accueil affiché : 0 infini, 1 Multivers, 4.0). `settings.stats` = partage des statistiques ; `settings.music` = musique des niveaux (4.0).
 - **Ne jamais ajouter une clé à un groupe de sceau existant** : ça invaliderait le sceau et effacerait la
   progression de tout le monde. Créer un nouveau groupe (`v2.seal3`…).
 
@@ -312,6 +313,39 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   débloquées). Une mission jamais réussie n'apparaît pas. 6 lignes « Missions » dans `stats.tableau`.
 - **Ensuite** : calendrier d'un an sans répétition.
 
+**Mode Multivers (4.0, PROTOTYPE sur la branche `version-4.0`, jamais publié sur `main`)** (`js/17-levels.js`, `js/18-music.js`)
+- Conception validée par le propriétaire le 16/12/2026 : https://claude.ai/artifact/HU9vLsHBnTyykBRiQveKbw (nom « Multivers » choisi par lui).
+- **Accueil en deux écrans** : mode infini / Multivers, en glissant sur le titre ORBITE (dans un sens ou l'autre), avec les flèches ‹ › de
+  part et d'autre du titre, les points dessous ou les flèches du clavier (`homeShow`, `homePage` mémorisé). Sur le Multivers, le fond
+  montre la Lune. Le sélecteur ne doit presque pas ajouter de hauteur (test « mise en page » sur iPhone SE).
+- **Un niveau** = une grille de texte (`LEVELS`) : une ligne par tour, un caractère par pas (croche) : `.` rien, `e`/`i` astéroïde
+  extérieur/intérieur, `C`/`c` comète, `<` inversion, `|` point de reprise. Vitesse fixe tirée du tempo (`levelTimeline`, `angleAt`) :
+  chaque essai est identique. Astéroïde placé là où sera la sonde à ce pas, visible un demi-tour avant (jamais avant la dernière
+  inversion). Contrôles (`levelProblems`) : longueur des lignes, caractères, écart minimal entre orbites (`LVL_DIFF.gap`), rien près
+  d'une inversion, 3 comètes ; un niveau invalide n'est pas proposé.
+- **Niveau 1 « Premier envol »** : Facile, 110 BPM (rythme moyen, demande du propriétaire), 16 pas par tour, 18 tours = 78,5 s, décor Lune,
+  musique `envol`. Niveaux 2 et 3 : « Bientôt ».
+- **Horloge** : celle de l'audio quand elle tourne (musique et astéroïdes ensemble même si l'image saccade), sinon les images ;
+  petits pas de 0,02 s pour ne jamais traverser un astéroïde. Pause / arrière-plan : musique coupée, reprise au même instant (`levelWatch`).
+- **Essais** : « Essai n » (cumulés entre les sessions), barre de % en haut (repère du meilleur %), choc → % affiché 0,6 s puis relance
+  à 0 % (≈ 0,95 s en tout). Quitter (pause → Retour) ne compte pas l'essai. Espace saute, Échap met en pause.
+- **Entraînement** : repart du dernier point de reprise atteint (prévu dans la grille ou posé par le joueur : bouton drapeau / C, retirer
+  le dernier : bouton / X ; un toucher sur ces boutons ne fait jamais sauter). Ne valide rien, ne donne rien (meilleur % à part, barre verte).
+- **Fin** : la Lune explose (flash, ondes de choc, débris, son ; sans flash avec « Réduire les effets lumineux »), puis écran « Niveau
+  terminé » (essais, comètes de l'essai, progression du monde).
+- **Récompenses** (décision du 16/12/2026) : **aucun éclat**. Skin exclusif par monde terminé (Lune : « Sélène ») et variante dorée avec
+  toutes les comètes du monde (« Sélène dorée ») : **noms provisoires à faire valider**, affichés en aperçu seulement (pas encore dans
+  `SKINS` ni la boutique : impossible à gagner tant que le monde 1 n'a qu'un niveau jouable).
+- **Aucun lien** avec record, parties, éclats, classement, missions (`mActive` exclut `S.lvl`), série, grades, `recordRun` (`goHome` exclut
+  `S.lvl`). Statistique : `view {s: 'niveau', id, pct, essais, fini}` en quittant ou en réussissant (hors entraînement).
+- **Musique** (`SONGS`, `DRUMS`, `MELODY`) : séquenceur Web Audio, notes programmées 0,15 s à l'avance sur un bus coupé à l'arrêt.
+  Réglage **Musique** séparé du **Son** (chacun ne coupe que sa partie, le bouton haut-parleur du jeu = Son).
+- Tests : pilote automatique (`levelPilot` dans `tests/run.js`, horloge des images, sans attendre) qui termine le niveau 1 avec les 3
+  comètes ; essais identiques ; entraînement et points C/X ; accueil ; musique/pause ; sceau 6 ; dessin allégé (explosion comprise).
+- **Poids** : + 39 Ko non compressés (+ 13 Ko compressés) pour le lien Claude, au-dessus du budget estimé de 25 Ko (commentaires compris).
+- **Reste à faire (étape 3)** : mondes et grades, niveaux 2-3 (Mars, tempête solaire), skins de monde dans la boutique, éditeur sur
+  /beta/, section « Niveaux » du mode de test, réglage de décalage audio si besoin, vérification sur vrai téléphone (son iPhone, Bluetooth).
+
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
 **Depuis 2.9.6** (demande du propriétaire) : l'écart se mesure sur une horloge de série (`S.ct`) **arrêtée pendant les
@@ -428,7 +462,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 - Récompense du top 3 de la semaine, fantôme du record, skins saisonniers,
   skin réservé aux testeurs
 - Amélioration de la partie skins de la boutique et du Profil
-- **Niveaux** façon jeu de rythme (fixes, %, essais, univers et musique par niveau) — après la base
+- **Niveaux** façon jeu de rythme → mode **Multivers**, prototype en cours (branche `version-4.0`, voir § 4)
 - Vérification des scores par rejeu côté serveur
 - Adresse e-mail de contact définitive, nom de domaine, forfait Supabase payant au lancement
 

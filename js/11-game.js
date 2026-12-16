@@ -21,7 +21,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 function pos(a = S.a, r = S.r){ return {x: cx + Math.cos(a)*r, y: cy + Math.sin(a)*r}; }
 
 function update(dt){
-  if (mode === 'play'){
+  if (S.lvl) levelWatch(dt);                         // Multivers level (4.0): music, pause, end of level
+  if (mode === 'play' && S.lvl) levelUpdate(dt);
+  else if (mode === 'play'){
     S.t += dt; S.campT += dt; if (S.shield > 0) S.shield -= dt;   // second chance: a moment without collisions
     if (!(S.calm > 0) && !(S.revWarn > 0)) S.ct += dt;   // 2.9.6: the near-miss chain clock stops during events (respite, inversion alert)
     S.omega = S.tuto ? 1.3 : omegaAt(S.t);           // the tutorial runs slowly
@@ -138,15 +140,15 @@ setInterval(() => {
   }
 }, 1000);
 function blitBackground(){
-  const key = `${W}|${H}|${DPR}|${cx}|${cy}`;
+  const key = `${W}|${H}|${DPR}|${cx}|${cy}|${typeof levelBg === 'function' && levelBg()}`;
   if (bgCache && bgCache.img.getContext('2d').isContextLost?.()) bgCache = null;
   if (!bgCache || bgCache.key !== key){
     const c2 = document.createElement('canvas');
     for (const ev of ['contextlost', 'contextrestored']) c2.addEventListener(ev, dropCaches);
     c2.width = Math.round(W*DPR); c2.height = Math.round(H*DPR);
     const g = c2.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const bg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W,H)*.75);
-    bg.addColorStop(0, COL.void2); bg.addColorStop(1, COL.void);
+    const bg = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W,H)*.75), lb = typeof levelBg === 'function' && levelBg();   // a Multivers level has its own colours (4.0)
+    bg.addColorStop(0, lb ? lb[0] : COL.void2); bg.addColorStop(1, lb ? lb[1] : COL.void);
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
     bgCache = {key, img: c2};
   }
@@ -198,8 +200,9 @@ function draw(now){
   }
   ctx.setLineDash([]);
 
-  // planet
-  const planet = glowSprite(`planet|${R0.toFixed(2)}`, R0*2.2, g => {   // never changes: painted once, then copied
+  // planet (a Multivers level has its own, and none once it has exploded: 4.0)
+  const lp = typeof levelPlanet === 'function' ? levelPlanet() : null;
+  const planet = lp || glowSprite(`planet|${R0.toFixed(2)}`, R0*2.2, g => {   // never changes: painted once, then copied
     const pr = R0;
     const halo = g.createRadialGradient(0, 0, pr*.8, 0, 0, pr*2.2);
     halo.addColorStop(0, 'rgba(242,165,65,.28)'); halo.addColorStop(1, 'rgba(242,165,65,0)');
@@ -212,9 +215,9 @@ function draw(now){
     for (let k=-2;k<=2;k++){ g.beginPath(); g.ellipse(0, k*pr*.33, pr*1.2, pr*.12, -.18, 0, TAU); g.stroke(); }
     g.restore();
   });
-  blit(planet, cx, cy, 1 + S.pulse*.06);
+  if (lp !== false) blit(planet, cx, cy, 1 + S.pulse*.06);
   // lap counter on the planet
-  if (mode === 'play' || mode === 'dying' || mode === 'offer'){
+  if ((mode === 'play' || mode === 'dying' || mode === 'offer') && !S.lvl){
     ctx.fillStyle = 'rgba(10,12,34,.75)'; ctx.font = `700 ${Math.round(13*unit)}px "JetBrains Mono", monospace`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(S.laps), cx, cy);
@@ -279,6 +282,7 @@ function draw(now){
     }
   }
 
+  if (S.lvl) levelDraw(now);                                  // comets, checkpoints, the planet exploding (4.0)
   // particles
   for (const q of S.parts){ ctx.globalAlpha = Math.max(0, q.life); ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(q.x, q.y, q.s, 0, TAU); ctx.fill(); }
   ctx.globalAlpha = 1;

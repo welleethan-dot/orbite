@@ -117,7 +117,7 @@ const weekStreak = () => missions.wlast && (dayNum(mondayKey()) - dayNum(mission
 // ---------- the run being played ----------
 // S.m: what the missions need to know about this run, kept up to date during it.
 function mRun(){ return S.m || (S.m = {r: 0, g: 0, no: 0, ro: 0, sl: 0, c5: 0, c15: 0, fn: 0, nn: 0, l5: 0, h90: 0, x15: false, cs: false, lap: 0, tick: 0}); }
-const mActive = () => missionsOn() && !testRun && !S.tuto && mode === 'play';
+const mActive = () => missionsOn() && !testRun && !S.tuto && !S.lvl && mode === 'play';   // never in a Multivers level (4.0)
 function missionGem(hard){                        // a crystal picked up
   if (!mActive()) return; const m = mRun();
   if (hard){ m.r++; if (m.g === 0) m.ro = m.r; } else { m.g++; if (m.r === 0) m.no = m.g; }

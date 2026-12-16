@@ -7,7 +7,7 @@ function setSwitch(id, on){ $(id).setAttribute('aria-checked', String(!!on)); }
 function saveSettings(){ store.set('settings', settings); }
 function openSettings(){
   if ($('privacy').hidden && $('howto').hidden && $('news').hidden) track('view', {s: 'settings'});
-  setSwitch('swSound', !muted); setSwitch('swVib', settings.vib && canVibrate); setSwitch('swFx', settings.lowfx); setSwitch('swClock', settings.clock); setSwitch('swMhud', settings.mhud);
+  setSwitch('swSound', !muted); setSwitch('swVib', settings.vib && canVibrate); setSwitch('swFx', settings.lowfx); setSwitch('swClock', settings.clock); setSwitch('swMhud', settings.mhud); setSwitch('swMusic', settings.music);
   $('swVib').disabled = !canVibrate;
   $('vibNote').textContent = canVibrate ? 'Petites vibrations pendant la partie' : 'Non disponible sur cet appareil';
   $('setPseudo').textContent = pseudo || 'Aucun pseudo';
@@ -22,6 +22,7 @@ $('swVib').addEventListener('click', () => { settings.vib = !settings.vib; saveS
 $('swFx').addEventListener('click', () => { settings.lowfx = !settings.lowfx; saveSettings(); setSwitch('swFx', settings.lowfx); });
 $('swClock').addEventListener('click', () => { settings.clock = !settings.clock; saveSettings(); setSwitch('swClock', settings.clock); $('clock').hidden = !settings.clock; });
 $('swMhud').addEventListener('click', () => { settings.mhud = !settings.mhud; saveSettings(); setSwitch('swMhud', settings.mhud); });   // missions under the score (3.0)
+$('swMusic').addEventListener('click', () => { settings.music = !settings.music; saveSettings(); setSwitch('swMusic', settings.music); });   // music of the Multivers levels (4.0)
 $('setPseudoBtn').addEventListener('click', () => openPseudo('settings'));
 $('setTuto').addEventListener('click', () => startTutorial('howto'));
 // Privacy (2.6)
@@ -85,7 +86,7 @@ $('resetSkins').addEventListener('click', () => {
 // A run abandoned from the pause screen still counts (record + number of games), except in test mode.
 function goHome(){
   $('tuto').hidden = true; $('sc').classList.remove('glow'); clearEvent(); resize();
-  if ((mode === 'paused' || mode === 'play') && !testRun && !S.tuto){
+  if ((mode === 'paused' || mode === 'play') && !testRun && !S.tuto && !S.lvl){   // a Multivers level is never a run (4.0)
     recordRun();
   }
   testRun = null; mode = 'menu'; S = fresh();
