@@ -155,6 +155,7 @@ $('secondYes').addEventListener('click', revive);
 $('secondNo').addEventListener('click', declineRevive);
 function hop(){
   if (mode !== 'play') return;
+  if (S.lvl && S.lvl.prop){ levelHold(true); return; }   // Multivers « Propulsion »: hold = outer orbit (4.0)
   // last-moment dodge: a rock on the orbit we leave would have hit within NEAR_TIME
   for (const o of S.rocks){
     if (o.passed || o.ghost || o.lane !== S.lane) continue;

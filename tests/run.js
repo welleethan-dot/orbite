@@ -143,25 +143,28 @@ const ls = (page, pre, k) => page.evaluate(([pre, k]) => JSON.parse(localStorage
 
 // Mode Multivers (4.0) : pilote automatique. Joue le niveau en cours image par image sur l'horloge des images
 // (pas celle de l'audio), sans attendre le temps réel. opts.hops = false : ne touche jamais l'écran.
+// En « Propulsion », il maintient ou relâche (levelHold) au lieu de toucher.
 async function levelPilot(page, opts = {}){
   return page.evaluate(o => {
     const v = S.lvl; v.frameClock = true; settings.music = false;
     const need = v.tl.items.filter(it => o.comets !== false || !it.comet).map(it => ({t: it.t, lane: it.comet ? it.lane : 1 - it.lane}));
-    const crashes = [], seen = new Set(); let wasDead = false;
+    const crashes = [], seen = new Set(), zones = new Set(), speeds = new Set(), kinds = new Set(); let wasDead = false;
     for (let i = 0; i < 60*(o.secs || 200); i++){
       if (mode !== 'play' && mode !== 'lvlwin') break;
       if (mode === 'lvlwin' && !document.getElementById('lvlEnd').hidden) break;
       if (mode === 'play' && !(v.wait > 0) && !(v.dead > 0) && o.hops !== false && !(o.until && v.t >= o.until)){
         const t = v.t, next = need.find(n => n.t > t - .03), prev = [...need].reverse().find(n => n.t <= t - .03);
-        if (next && S.lane !== next.lane && (!prev || prev.lane === next.lane || t > prev.t + .22)) hop();
+        if (next && S.lane !== next.lane && (!prev || prev.lane === next.lane || t > prev.t + .22)){ if (v.prop) levelHold(next.lane === 1); else hop(); }
       }
       update(1/60);
-      for (const r of S.rocks) seen.add(r.lt.toFixed(3) + '|' + r.lane + '|' + r.a.toFixed(4) + '|' + r.size.toFixed(2));
+      for (const r of S.rocks){ seen.add(r.lt.toFixed(3) + '|' + r.lane + '|' + r.a.toFixed(4) + '|' + r.size.toFixed(2)); if (r.w && r.a !== r.A) kinds.add('rapide'); if (r.jump && r.lane === r.to && r.rr) kinds.add('sauteur'); }
+      zones.add(v.zone); speeds.add(S.omega.toFixed(3)); if (v.prop) kinds.add('propulsion');
       if (v.dead > 0 && !wasDead) crashes.push(+v.t.toFixed(4));
       wasDead = v.dead > 0;
       if (o.stopAfterCrash && crashes.length >= o.stopAfterCrash && !(v.dead > 0) && v.wait > 0) break;
     }
-    return {mode, t: v.t, crashes, rocks: [...seen].sort(), got: v.got.slice(), lane: S.lane, end: !document.getElementById('lvlEnd').hidden};
+    return {mode, t: v.t, crashes, rocks: [...seen].sort(), got: v.got.slice(), lane: S.lane, end: !document.getElementById('lvlEnd').hidden,
+      zones: [...zones], speeds: [...speeds], kinds: [...kinds]};
   }, opts);
 }
 async function openLevel(t, train = false){
@@ -961,6 +964,29 @@ const TESTS = {
     check((await t.page.textContent('#mvLevels')).includes('réussi'), 'niveau non marqué « réussi »');
     check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
+  async 'multivers : voyage (4 zones, portails de vitesse, Propulsion, astéroïdes rapides et sauteurs)'(){
+    const t = await open('app');
+    await openLevel(t);
+    const r = await levelPilot(t.page, {secs: 47.5, until: 46.5});
+    check(r.crashes.length === 0, 'choc du pilote à ' + r.crashes);
+    check(r.zones.join() === 'lune,ceinture,nebuleuse', 'zones traversées : ' + r.zones);
+    check(r.speeds.length === 2, 'portail de vitesse sans effet : ' + r.speeds);
+    check(['rapide', 'sauteur', 'propulsion'].every(k => r.kinds.includes(k)), 'nouveautés absentes : ' + r.kinds);
+    const body = await t.page.evaluate(() => ZONES[S.lvl.zone].body);
+    check(body === 'pulsar', 'astre de la nébuleuse : ' + body);
+    // Propulsion with a real finger: hold = outer orbit, let go = inner orbit
+    const lanes2 = await t.page.evaluate(() => { const c = document.getElementById('c'), out = [];
+      c.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, clientX: 50, clientY: 300})); out.push(S.lane);
+      window.dispatchEvent(new PointerEvent('pointerup', {bubbles: true})); out.push(S.lane);
+      c.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, clientX: 50, clientY: 300})); out.push(S.lane); return out; });
+    check(lanes2.join() === '1,0,1', 'Propulsion : maintenir / relâcher ' + lanes2);
+    await t.page.keyboard.up('Space');
+    check(await t.page.evaluate(() => S.lane === 0), 'Propulsion : relâcher Espace ne redescend pas');
+    const end = await levelPilot(t.page);
+    check(end.end && end.crashes.length === 0 && end.zones.includes('soleil'), 'fin du voyage ' + JSON.stringify({end: end.end, c: end.crashes, z: end.zones}));
+    check(await t.page.evaluate(() => S.lvl.zone === 'soleil' && !S.lvl.prop), 'arrivée : pas au Soleil, ou encore en Propulsion');
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
+  },
   async 'multivers : essais identiques, relance rapide, essais comptés'(){
     const t = await open('app');
     await openLevel(t);
@@ -993,16 +1019,16 @@ const TESTS = {
     check(a.crashes.length === 1 && Math.abs(from - Math.max(...cps.filter(c => c <= a.crashes[0]))) < 1e-6, `reprise à ${from} s au lieu du dernier point prévu`);
     await t.page.evaluate(() => { while (S.lvl.wait > 0) update(1/60); });
     await levelPilot(t.page, {secs: 2});                                      // a little further, then a flag (C)
-    const flagT = await t.page.evaluate(() => S.lvl.t);
     await t.page.keyboard.press('KeyC');
     check(await t.page.evaluate(() => S.lvl.cps.length === 1), 'C ne pose pas de point');
+    const flagT = await t.page.evaluate(() => S.lvl.cps[0].t);              // read back: real frames run between two calls
     const tapped = await t.page.evaluate(() => S.lane);
     await t.page.tap('#flagPut');                                             // the button never makes the probe hop
     check(await t.page.evaluate(l => S.lane === l && S.lvl.cps.length === 2, tapped), 'le bouton drapeau a fait sauter la sonde');
     await t.page.keyboard.press('KeyX');
     check(await t.page.evaluate(() => S.lvl.cps.length === 1), 'X ne retire pas le dernier point');
     await levelPilot(t.page, {hops: false, stopAfterCrash: 1});
-    check(Math.abs(await t.page.evaluate(() => S.lvl.t) - flagT) < .05, 'reprise pas au point posé');
+    check(Math.abs(await t.page.evaluate(() => S.lvl.t) - flagT) < 1e-6, 'reprise pas au point posé');
     const r = await levelPilot(t.page);                                       // the end, from the flag
     check(r.end && (await t.page.textContent('#leTitle')) === 'Entraînement terminé', 'fin de l’entraînement');
     const rec = (await ls(t.page, t.pre, 'v2.levels')).m1n1;

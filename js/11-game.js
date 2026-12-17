@@ -173,6 +173,7 @@ function draw(now){
   }
   ctx.globalAlpha = 1;
 
+  if (S.lvl) levelDrawBack(now);                  // Multivers (4.0): moving scenery and the central body of the zone
   // shooting stars (behind everything else)
   for (const m of S.meteors){
     if (m.age <= 0) continue;
@@ -243,7 +244,7 @@ function draw(now){
 
   // rocks
   for (const o of S.rocks){
-    const p = pos(o.a, lanes[o.lane]), f = Math.min(1, (S.t - o.born)/.35), s = o.size*f;
+    const p = pos(o.a, o.rr || lanes[o.lane]), f = Math.min(1, (S.t - o.born)/.35), s = o.size*f;   // rr: a Multivers rock jumping between orbits
     if (o.w && !o.passed){ // rushing rock: fading red streak behind it, along its orbit
       ctx.lineCap = 'round'; ctx.lineWidth = o.size*.9*f;
       for (let i = 1; i <= 5; i++){
@@ -255,7 +256,7 @@ function draw(now){
     }
     const fadeOut = o.passed ? .45 : 1;
     // glow: one shared picture under the rock; the faint glow just inside its outline is a gradient in the fill
-    const R = o.size*.88, halo = haloSprite(COL.rock, R, 16*unit, Math.round(2*unit)), hz = halo.half*f, inner = 16*unit*1.6/DPR;
+    const R = o.size*.88, halo = haloSprite(o.col || COL.rock, R, 16*unit, Math.round(2*unit)), hz = halo.half*f, inner = 16*unit*1.6/DPR;
     ctx.globalAlpha = fadeOut;
     blit(halo, p.x, p.y, f);
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(o.rot); ctx.scale(f, f);
@@ -263,7 +264,7 @@ function draw(now){
       o.fillUnit = unit; o.fill = ctx.createRadialGradient(0, 0, Math.max(0, R - inner), 0, 0, R);
       o.fill.addColorStop(0, '#3A1630'); o.fill.addColorStop(.5, '#4B1B3A'); o.fill.addColorStop(1, '#63213C');
     }
-    ctx.fillStyle = o.fill; ctx.strokeStyle = COL.rock; ctx.lineWidth = 2*unit/f;
+    ctx.fillStyle = o.fill; ctx.strokeStyle = o.col || COL.rock; ctx.lineWidth = 2*unit/f;   // col: colour of a Multivers zone
     ctx.beginPath();
     o.shape.forEach((v,i) => { const x = Math.cos(v.a)*v.r*o.size, y = Math.sin(v.a)*v.r*o.size; i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
     ctx.closePath(); ctx.fill(); ctx.stroke();

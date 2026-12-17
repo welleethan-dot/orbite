@@ -1,11 +1,15 @@
-// Orbite · Mode Multivers (4.0, prototype) : niveaux fixes calés sur la musique, essais, entraînement, comètes
+// Orbite · Mode Multivers (4.0, prototype) : niveaux fixes calés sur la musique, voyage à travers des zones
 // Fichiers chargés dans l'ordre de leur numéro ; ils partagent les mêmes variables.
 //
-// Design validated by the owner (16/12/2026). A level is a score: one line of text per lap, one character per step
-// (an eighth note of the music). The probe's speed comes from the tempo, so every attempt is exactly the same.
-//   .  nothing          e / i  rock on the outer / inner orbit          C / c  comet on the outer / inner orbit
-//   <  the direction of rotation flips (warning first)                  |  checkpoint for the training mode
-// A rock sits exactly where the probe will be at that step; it appears half a lap earlier (never before the last flip).
+// Design validated by the owner (16/12/2026), reworked as a journey (17/12/2026): a level crosses several zones, each with
+// its own scenery that scrolls past, its own central body, colours and music. Portals change the zone, the speed or the
+// controls. A level is a score: one line of text per measure (16 steps), one character per step (an eighth note).
+//   .  nothing            e / i  rock on the outer / inner orbit        E / I  fast rock (rushes toward the probe)
+//   x / y  jumping rock: ends on the outer (x) / inner (y) orbit, jumps from the other one 0.75 s before
+//   C / c  comet on the outer / inner orbit        <  the direction flips        |  checkpoint (training)
+//   z  portal to the next zone        p  portal: switch « Saut » / « Propulsion » (hold = outer orbit)
+//   +  portal: speed x1.25            -  portal: back to normal speed
+// The speed of the probe comes from the tempo and the portals, so every attempt is exactly the same.
 // Nothing here touches the record, the leaderboard, missions, the streak, grades or crystals (no crystal in levels).
 
 const LVL_DIFF = {                                 // the missions' colours, already known by the players
@@ -13,26 +17,35 @@ const LVL_DIFF = {                                 // the missions' colours, alr
   difficile: {name: 'Difficile', col: '#FFB13B', gap: 3}, tres: {name: 'Très difficile', col: '#FF4D6D', gap: 3},
   legendaire: {name: 'Légendaire', col: '#E07BFF', gap: 3},
 };
+// Zones of the journey: background, accent colour, rocks' colour (always readable on the background), central body, scenery.
+const ZONES = {
+  lune:      {nom: 'Départ de la Lune',      bg: ['#1B2150', '#04051A'], acc: '#C9D3FF', rock: '#FF4D6D', body: 'moon',   drift: 'far'},
+  ceinture:  {nom: 'Ceinture d’astéroïdes',  bg: ['#3A2618', '#0D0705'], acc: '#FFB86B', rock: '#FF4D6D', body: 'giant',  drift: 'debris'},
+  nebuleuse: {nom: 'Nébuleuse',              bg: ['#2C1352', '#090318'], acc: '#E07BFF', rock: '#FF6B8E', body: 'pulsar', drift: 'clouds'},
+  soleil:    {nom: 'Cap sur le Soleil',      bg: ['#45160A', '#120402'], acc: '#FFD66B', rock: '#7FE8FF', body: 'sun',    drift: 'embers'},
+};
 const LEVELS = [
-  {id: 'm1n1', nom: 'Premier envol', monde: 1, diff: 'facile', bpm: 110, pas: 16, musique: 'envol', decor: 'lune', grille: [
-    '................',   // 1  intro: the music settles in
-    '............e...',   // 2
-    '|...i.......e...',   // 3  verse
-    '....i.......e...',   // 4
-    '....e.....c.i...',   // 5  comet 1: tucked just before a rock
-    '....e...e...i...',   // 6
-    '|...i...e...i...',   // 7  chorus
-    'e...i...e...i...',   // 8
-    'e.e.....i.i.....',   // 9
-    'e.......i...i...',   // 10
-    '|.......<...e...',   // 11 bridge: the direction flips
-    '....i...e...i...',   // 12
-    '|...e...i...e...',   // 13 chorus 2
-    'C...i...e...i...',   // 14 comet 2: right behind a rock
-    'e...i...ee......',   // 15
-    'i...e...i...e...',   // 16
-    '|...i...e...i.c.',   // 17 outro, comet 3: hop in just after a rock
-    '....e...........',   // 18 final: the moon explodes at 100 %
+  {id: 'm1n1', nom: 'Premier envol', monde: 1, diff: 'facile', bpm: 110, pas: 16, musique: 'envol', zones: ['lune', 'ceinture', 'nebuleuse', 'soleil'], grille: [
+    '................',   // 1  la Lune : the music settles in
+    '........e.......',   // 2
+    '|...i.......e...',   // 3
+    '....i...e.....i.',   // 4
+    '..E.....i...z...',   // 5  first fast rock, then the portal to the asteroid belt
+    '|.+.....e...E...',   // 6  belt: a little faster
+    '....y.......E...',   // 7  jumping rocks
+    '....x...i...y...',   // 8
+    '..C.e...I...x...',   // 9  comet 1: grab it, leave 2 steps later
+    '....e.......z...',   // 10 portal to the nebula
+    '|.p.....i.......',   // 11 nebula: « Propulsion » (hold = outer orbit)
+    'e...i...e...i...',   // 12
+    'ee......ii......',   // 13
+    '..i...c.e...i...',   // 14 comet 2: let go between two holds
+    '....e...p.......',   // 15 back to « Saut »
+    'z.|.....e...i...',   // 16 toward the Sun
+    '..+.E...<.......',   // 17 faster again, then the direction flips
+    '....i...e...I...',   // 18
+    '....y...x...e.C.',   // 19 comet 3: hop out right behind a rock
+    '....i...........',   // 20 the Sun explodes at 100 %
   ]},
   {id: 'm1n2', monde: 1, diff: 'moyen', soon: true},
   {id: 'm1n3', monde: 1, diff: 'difficile', soon: true},
@@ -40,31 +53,68 @@ const LEVELS = [
 // Worlds: one exclusive skin per finished world, and its golden variant with every comet of the world (owner, 16/12/2026).
 const WORLDS = [{n: 1, nom: 'Lune', skin: {name: 'Sélène', core: '#FFFFFF', glow: '#C9D3FF', trail: [201, 211, 255], width: 6, ring: true},
   gold: {name: 'Sélène dorée', core: '#FFF6D2', glow: '#FFD66B', trail: [255, 214, 107], width: 6, ring: true, sparks: 2}}];
-// Settings: drawn by the code, painted once into cached pictures (no blur or gradient recomputed each frame).
-const DECORS = {lune: {bg: ['#1B2150', '#04051A'], planet(g, r){
-  const halo = g.createRadialGradient(0, 0, r*.8, 0, 0, r*2.2);
-  halo.addColorStop(0, 'rgba(201,211,255,.22)'); halo.addColorStop(1, 'rgba(201,211,255,0)');
-  g.fillStyle = halo; g.beginPath(); g.arc(0, 0, r*2.2, 0, TAU); g.fill();
-  const pg = g.createRadialGradient(-r*.35, -r*.4, r*.1, 0, 0, r);
-  pg.addColorStop(0, '#F4F6FF'); pg.addColorStop(.5, '#B9BFD3'); pg.addColorStop(1, '#5A6079');
-  g.fillStyle = pg; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
-  for (const [x, y, s] of [[-.35, -.2, .22], [.3, .25, .3], [.15, -.5, .13], [-.2, .5, .16], [.55, -.15, .1]]){   // craters
-    g.fillStyle = 'rgba(70,76,100,.45)'; g.beginPath(); g.arc(x*r, y*r, s*r, 0, TAU); g.fill();
-    g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = r*.03; g.beginPath(); g.arc(x*r - s*r*.12, y*r - s*r*.12, s*r, Math.PI*.9, Math.PI*1.6); g.stroke();
-  }
-}}};
+
+// ---------- central bodies and scenery: drawn by the code, painted once into cached pictures ----------
+function sphere(g, r, c0, c1, c2){ const pg = g.createRadialGradient(-r*.35, -r*.4, r*.1, 0, 0, r); pg.addColorStop(0, c0); pg.addColorStop(.5, c1); pg.addColorStop(1, c2); g.fillStyle = pg; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); }
+function haloPaint(g, r, rgb, a, out = 2.2){ const h = g.createRadialGradient(0, 0, r*.8, 0, 0, r*out); h.addColorStop(0, `rgba(${rgb},${a})`); h.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = h; g.beginPath(); g.arc(0, 0, r*out, 0, TAU); g.fill(); }
+const BODIES = {
+  moon(g, r){
+    haloPaint(g, r, '201,211,255', .22); sphere(g, r, '#F4F6FF', '#B9BFD3', '#5A6079');
+    for (const [x, y, s] of [[-.35, -.2, .22], [.3, .25, .3], [.15, -.5, .13], [-.2, .5, .16], [.55, -.15, .1]]){   // craters
+      g.fillStyle = 'rgba(70,76,100,.45)'; g.beginPath(); g.arc(x*r, y*r, s*r, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = r*.03; g.beginPath(); g.arc(x*r - s*r*.12, y*r - s*r*.12, s*r, Math.PI*.9, Math.PI*1.6); g.stroke();
+    }
+  },
+  giant(g, r){                                     // a ringed gas giant
+    haloPaint(g, r, '255,184,107', .2);
+    const ring = (back) => { g.save(); g.rotate(-.35); g.strokeStyle = back ? 'rgba(255,214,160,.35)' : 'rgba(255,224,180,.8)'; g.lineWidth = r*.16;
+      g.beginPath(); g.ellipse(0, 0, r*1.75, r*.42, 0, back ? Math.PI : 0, back ? TAU : Math.PI); g.stroke(); g.restore(); };
+    ring(true); sphere(g, r, '#FFE3B8', '#D9894A', '#6E3416');
+    g.save(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip(); g.rotate(-.35);
+    for (const [y, w, c] of [[-.5, .14, 'rgba(120,52,22,.45)'], [-.15, .1, 'rgba(255,230,200,.35)'], [.2, .18, 'rgba(120,52,22,.4)'], [.55, .1, 'rgba(255,230,200,.3)']]){ g.fillStyle = c; g.fillRect(-r*1.2, y*r, r*2.4, w*r); }
+    g.restore(); ring(false);
+  },
+  pulsar(g, r){                                    // a small, very bright star at the heart of the nebula (its beams turn: drawn live)
+    haloPaint(g, r, '224,123,255', .35, 2.2); haloPaint(g, r*.55, '255,255,255', .5, 2); sphere(g, r*.55, '#FFFFFF', '#F2D6FF', '#B46BFF');
+  },
+  sun(g, r){
+    haloPaint(g, r, '255,190,90', .45, 2.2); sphere(g, r, '#FFFBE0', '#FFC23B', '#E85A1A');
+    for (const [x, y, s] of [[-.3, .2, .12], [.35, -.3, .09], [.1, .45, .07]]){ g.fillStyle = 'rgba(200,70,20,.35)'; g.beginPath(); g.arc(x*r, y*r, s*r, 0, TAU); g.fill(); }
+  },
+};
+const bodySprite = name => glowSprite(`body|${name}|${R0.toFixed(2)}`, R0*2.2, g => BODIES[name](g, R0));
+// Scenery that scrolls down the screen (the probe's system travels up through space), at a speed that follows the probe's.
+const DRIFT = {
+  far: {rate: .3, make: () => ({k: 'planet', c: ['#5AA8FF', '#2E7D4F', '#E8C39A', '#B46BFF'][Math.random()*4 | 0], s: 4 + Math.random()*10, d: .25 + Math.random()*.2})},
+  debris: {rate: 2.5, make: () => ({k: 'rock', c: Math.random()*3 | 0, s: 3 + Math.random()*11, d: .5 + Math.random()*1.1, rot: Math.random()*TAU, vr: (Math.random() - .5)*1.5})},
+  clouds: {rate: 1.1, make: () => ({k: 'cloud', c: Math.random()*3 | 0, s: 60 + Math.random()*90, d: .3 + Math.random()*.35})},
+  embers: {rate: 7, make: () => ({k: 'ember', c: 0, s: 1.5 + Math.random()*3, d: .8 + Math.random()*1.4})},
+};
+function driftSprite(o){
+  if (o.k === 'planet') return glowSprite(`dp|${o.c}`, 34, g => { haloPaint(g, 22, '191,243,255', .12, 1.5); sphere(g, 22, '#FFFFFF', o.c, '#0A0C22'); });
+  if (o.k === 'rock') return glowSprite(`dr|${o.c}`, 22, g => {
+    const n = 7 + o.c, rnd = seeded(o.c + 9); g.fillStyle = ['#4A3626', '#5C4430', '#3B2A1E'][o.c]; g.strokeStyle = 'rgba(255,200,150,.25)'; g.lineWidth = 1.5; g.beginPath();
+    for (let j = 0; j < n; j++){ const a = j/n*TAU, rr = 20*(.7 + rnd()*.3); j ? g.lineTo(Math.cos(a)*rr, Math.sin(a)*rr) : g.moveTo(Math.cos(a)*rr, Math.sin(a)*rr); }
+    g.closePath(); g.fill(); g.stroke(); });
+  if (o.k === 'cloud') return glowSprite(`dc|${o.c}`, 64, g => {
+    const rgb = ['224,123,255', '25,230,210', '255,91,216'][o.c];
+    for (const [x, y, s] of [[0, 0, 40], [-22, 10, 28], [24, -8, 30], [6, 18, 24]]){ const h = g.createRadialGradient(x, y, 0, x, y, s); h.addColorStop(0, `rgba(${rgb},.32)`); h.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = h; g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill(); } });
+  return glowSprite('de', 10, g => { haloPaint(g, 3, '255,180,80', .7, 3); g.fillStyle = '#FFE2A0'; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill(); });
+}
 
 // ---------- checks (at load and in the tests): a broken level is never offered ----------
+const ROCK_CH = {e: 1, E: 1, x: 1, i: 0, I: 0, y: 0};          // final orbit of each kind of rock
 function levelProblems(L){
   const out = [], gap = LVL_DIFF[L.diff].gap, items = [];
   L.grille.forEach((line, li) => {
-    if (line.length !== L.pas) out.push(`tour ${li + 1} : ${line.length} caractères au lieu de ${L.pas}`);
-    [...line].forEach((ch, s) => { if (!'.eicC<|'.includes(ch)) out.push(`tour ${li + 1} : caractère inconnu « ${ch} »`); else if (ch !== '.') items.push({k: li*L.pas + s, ch}); });
+    if (line.length !== L.pas) out.push(`ligne ${li + 1} : ${line.length} caractères au lieu de ${L.pas}`);
+    [...line].forEach((ch, s) => { if (!'.eEiIxycC<|zp+-'.includes(ch)) out.push(`ligne ${li + 1} : caractère inconnu « ${ch} »`); else if (ch !== '.') items.push({k: li*L.pas + s, ch}); });
   });
-  const rocks = items.filter(x => x.ch === 'e' || x.ch === 'i'), flips = items.filter(x => x.ch === '<');
-  for (const a of rocks) for (const b of rocks) if (a.ch !== b.ch && b.k > a.k && b.k - a.k < gap) out.push(`orbites bloquées entre les pas ${a.k} et ${b.k}`);
-  for (const f of flips) for (const x of items) if (x !== f && x.ch !== '|' && Math.abs(x.k - f.k) < gap) out.push(`obstacle trop près de l'inversion (pas ${x.k})`);
+  const rocks = items.filter(x => x.ch in ROCK_CH), calm = items.filter(x => '<zp'.includes(x.ch));
+  for (const a of rocks) for (const b of rocks) if (ROCK_CH[a.ch] !== ROCK_CH[b.ch] && b.k > a.k && b.k - a.k < gap) out.push(`orbites bloquées entre les pas ${a.k} et ${b.k}`);
+  for (const f of calm) for (const x of items) if (x !== f && x.ch !== '|' && !'+-'.includes(x.ch) && Math.abs(x.k - f.k) < gap) out.push(`obstacle trop près du pas ${f.k} (pas ${x.k})`);
   if (items.filter(x => x.ch === 'c' || x.ch === 'C').length !== 3) out.push('il faut exactement 3 comètes');
+  if (items.filter(x => x.ch === 'z').length !== L.zones.length - 1) out.push('nombre de portails de zone ≠ nombre de zones - 1');
   return out;
 }
 const LEVELS_OK = LEVELS.filter(L => !L.soon && !levelProblems(L).length);
@@ -76,55 +126,75 @@ const lvlRec = id => lvlSave[id] || (lvlSave[id] = {t: 0, b: 0, d: false, f: 0, 
 const lvlStore = () => store.set('v2.levels', lvlSave);
 
 // ---------- timeline of a level ----------
+// segs: from each flip or speed portal on, the probe turns at `omega` in direction `dir`, starting from angle `a`.
 function levelTimeline(L){
-  const step = 30/L.bpm, lapT = L.pas*step, omega = TAU/lapT, items = [], flips = [], cps = [];
+  const step = 30/L.bpm, base = TAU/(L.pas*step), items = [], portals = [], cps = [], marks = [];
   let comet = 0;
   L.grille.forEach((line, li) => [...line].forEach((ch, s) => {
-    const t = (li*L.pas + s)*step;
-    if (ch === '<') flips.push(t);
-    else if (ch === '|') cps.push(t);
-    else if (ch !== '.') items.push({t, lane: ch === 'e' || ch === 'C' ? 1 : 0, comet: ch === 'c' || ch === 'C', n: ch === 'c' || ch === 'C' ? comet++ : -1, seed: li*L.pas + s + 1});
+    const t = (li*L.pas + s)*step, seed = li*L.pas + s + 1;
+    if (ch === '|') cps.push(t);
+    else if ('<zp+-'.includes(ch)) marks.push({t, ch, seed});
+    else if (ch === 'c' || ch === 'C') items.push({t, lane: ch === 'C' ? 1 : 0, comet: true, n: comet++, seed});
+    else if (ch in ROCK_CH) items.push({t, lane: ROCK_CH[ch], fast: ch === 'E' || ch === 'I', jump: ch === 'x' || ch === 'y', seed});
   }));
-  const lastFlip = t => flips.filter(f => f <= t).pop() ?? -1;
-  for (const it of items){ it.spawn = Math.max(it.t - lapT/2, lastFlip(it.t)); it.a = angleAt({flips, omega}, it.t).a; }
-  return {step, lapT, omega, items, flips, cps, dur: L.grille.length*lapT};
+  const segs = [{t: 0, a: -Math.PI/2, omega: base, dir: 1}];
+  for (const m of marks){
+    if (m.ch !== '<' && m.ch !== '+' && m.ch !== '-') continue;
+    const p = segs[segs.length - 1], a = p.a + p.dir*p.omega*(m.t - p.t);
+    segs.push({t: m.t, a, omega: m.ch === '+' ? p.omega*1.25 : m.ch === '-' ? base : p.omega, dir: m.ch === '<' ? -p.dir : p.dir});
+  }
+  const tl = {step, base, segs, items, cps, dur: L.grille.length*L.pas*step,
+    flips: marks.filter(m => m.ch === '<').map(m => m.t), zoneT: marks.filter(m => m.ch === 'z').map(m => m.t), propT: marks.filter(m => m.ch === 'p').map(m => m.t)};
+  const lastFlip = t => Math.max(-1, ...tl.flips.filter(f => f <= t));   // nothing appears before the last flip
+
+  for (const it of items){
+    const p = angleAt(tl, it.t); it.a = p.a; it.dir = p.dir;
+    it.w = it.fast ? p.omega*.9 : 0;                                   // a fast rock's own speed, toward the probe
+    it.spawn = Math.max(it.t - Math.PI*.9/(p.omega + it.w), lastFlip(it.t));
+  }
+  portals.push(...marks.filter(m => m.ch !== '<').map(m => ({...m, a: angleAt(tl, m.t).a, spawn: Math.max(m.t - Math.PI*.9/angleAt(tl, m.t).omega, lastFlip(m.t))})));
+  tl.portals = portals;
+  return tl;
 }
-function angleAt(v, t){                            // where the probe is at time t (flips included), and its direction
-  let a = -Math.PI/2, dir = 1, prev = 0;
-  for (const f of v.flips){ if (t <= f) break; a += dir*v.omega*(f - prev); dir = -dir; prev = f; }
-  return {a: a + dir*v.omega*(t - prev), dir};
+function angleAt(tl, t){                           // where the probe is at time t (flips and speed portals included)
+  let g = tl.segs[0]; for (const s of tl.segs) if (s.t <= t) g = s; else break;
+  return {a: g.a + g.dir*g.omega*(t - g.t), dir: g.dir, omega: g.omega};
 }
+const countUpTo = (list, t) => list.filter(x => x <= t).length;
+const zoneAt = (v, t) => v.L.zones[countUpTo(v.tl.zoneT, t)];
+const propAt = (v, t) => countUpTo(v.tl.propT, t) % 2 === 1;
 function seeded(n){ return () => { n = (n + 0x6D2B79F5) | 0; let x = Math.imul(n ^ (n >>> 15), 1 | n); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0)/4294967296; }; }
 
 // ---------- a level run ----------
-// S.lvl = {L, tl, train, t (level time, s), wait, dead, boom, base (audio time of t = 0, or null), got (comets, this attempt), …}
+// S.lvl = {L, tl, train, t (level time, s), wait, dead, boom, base (audio time of t = 0, or null), got (comets, this attempt), zone, prop, held, …}
 function levelStart(id, train = false){
   const L = LEVELS_OK.find(x => x.id === id); if (!L) return;
   clearEvent(); $('tuto').hidden = true; resize(); audio(); testRun = null;
   S = fresh(); mode = 'play';
-  S.lvl = {L, tl: levelTimeline(L), train, cps: [], reached: [], attempts: 0};
+  S.lvl = {L, tl: levelTimeline(L), train, cps: [], reached: [], attempts: 0, held: false, drift: [], far: [], beat: 0};
   ui.show(null); ui.hud(true); document.body.classList.add('inlvl');
   $('hint').hidden = true; $('testTag').hidden = true; $('mHud').hidden = true;
   $('lvlBar').hidden = false; $('lvlFlags').hidden = !train;
   $('lvlFill').style.background = train ? '#5BE38A' : LVL_DIFF[L.diff].col;
   const best = train ? lvlRec(id).p : lvlRec(id).b;
   $('lvlBest').style.left = best + '%'; $('lvlBest').hidden = !best;
+  for (const e of $('lvlBar').querySelectorAll('em')) e.remove();             // a mark for each zone on the bar
+  S.lvl.tl.zoneT.forEach((t, i) => { const e = document.createElement('em'); e.style.left = (t/S.lvl.tl.dur*100) + '%'; e.style.background = ZONES[L.zones[i + 1]].acc; $('lvlFill').parentNode.appendChild(e); });
   levelRetry(0, 1);
 }
 // (Re)start an attempt at time `from` (0, or the latest checkpoint in training).
 function levelRetry(from = 0, wait = .35){
   const v = S.lvl, tl = v.tl;
-  if (v.train && from === null){                   // latest checkpoint reached: ours or the player's
-    from = Math.max(0, ...v.reached, ...v.cps.map(c => c.t));
-  }
+  if (v.train && from === null) from = Math.max(0, ...v.reached, ...v.cps.map(c => c.t));   // latest checkpoint: ours or the player's
   const mine = v.cps.find(c => c.t === from);
-  v.t = from; v.wait = wait; v.dead = 0; v.boom = 0; v.base = null; v.got = []; v.flipShown = -1; v.cm = [];
-  v.done = new Set(tl.items.filter(it => it.t < from).map(it => it.seed));
+  v.t = from; v.wait = wait; v.dead = 0; v.boom = 0; v.base = null; v.got = []; v.cm = []; v.flipShown = -1; v.zoneK = 9; v.swap = null;
+  v.done = new Set([...tl.items, ...tl.portals].filter(it => it.t < from).map(it => it.seed));
+  v.zone = zoneAt(v, from); v.prop = propAt(v, from); v.gates = [];
   S.rocks = []; S.gems = []; S.dead = false; S.trail = []; S.t = from;
   const next = tl.items.find(it => !it.comet && it.t >= from);
-  S.lane = mine ? mine.lane : from > 0 && next ? 1 - next.lane : 1; S.r = lanes[S.lane];
-  const p = angleAt(tl, from); S.a = p.a; S.dir = p.dir; S.omega = tl.omega;
-  v.attempts++;
+  S.lane = v.prop ? (v.held ? 1 : 0) : mine ? mine.lane : from > 0 && next ? 1 - next.lane : 1; S.r = lanes[S.lane];
+  const p = angleAt(tl, from); S.a = p.a; S.dir = p.dir; S.omega = p.omega;
+  v.attempts++; bgCache = null;
   levelMsg(v.train ? 'Entraînement' : 'Essai ' + (lvlRec(v.L.id).t + 1), wait > .5 ? 1.1 : .9);
   levelBar();
 }
@@ -137,6 +207,17 @@ function levelBar(){
   if (pct === v.shownPct) return; v.shownPct = pct;
   $('lvlFill').style.width = pct + '%'; $('lvlPct').textContent = pct + ' %';
 }
+// « Propulsion »: hold = outer orbit, let go = inner orbit. Called by hop() (touch, Space) and on release.
+function levelHold(on){
+  const v = S.lvl; if (!v) return;
+  v.held = on;
+  if (!v.prop || mode !== 'play' || v.dead > 0) return;
+  const lane = on ? 1 : 0; if (S.lane === lane) return;
+  S.lane = lane; S.r += (lanes[lane] - S.r)*.4; sfx.hop(lane === 1); buzz(6);
+}
+cv.addEventListener('pointerdown', () => { if (S.lvl) S.lvl.held = true; });
+for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { if (S.lvl) levelHold(false); });
+addEventListener('keyup', e => { if (S.lvl && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown')) levelHold(false); });
 // Called every frame whatever the mode: keeps the music in step with the level (pause, background, settings).
 function levelWatch(dt){
   const v = S.lvl; if (!v) return;
@@ -148,8 +229,13 @@ function levelWatch(dt){
     if (!a) v.base = null;
     if (mus && !settings.music) musStop();
   }
+  // beat: 1 on each beat (2 steps), fading quickly; it makes the body, the orbits and the scenery pulse
+  const bt = (S.t/(v.tl.step*2)) % 1; v.beat = mode === 'play' && !(v.wait > 0) ? Math.exp(-bt*5) : v.beat*.9;
+  if (mode !== 'paused') levelDriftUpdate(dt);
+  if (v.swap) v.swap.k += dt;
   if (mode === 'lvlwin'){
-    v.boom += dt; S.t += dt; S.a += S.dir*v.tl.omega*dt;
+    const w = angleAt(v.tl, v.tl.dur);
+    v.boom += dt; S.t += dt; S.a += w.dir*w.omega*dt;
     const p = pos(); S.trail.push({x: p.x, y: p.y}); if (S.trail.length > 22) S.trail.shift();
     if (v.boom > .35 && !v.blown){ v.blown = true; levelBlast(); }
     if (v.boom > 2.6 && $('lvlEnd').hidden) levelEndScreen();
@@ -158,7 +244,7 @@ function levelWatch(dt){
 function levelUpdate(dt){
   const v = S.lvl, tl = v.tl;
   if (v.dead > 0){ v.dead -= dt; if (v.dead <= 0) levelRetry(v.train ? null : 0); return; }
-  if (v.wait > 0){ v.wait -= dt; S.r += (lanes[S.lane] - S.r)*Math.min(1, dt*40); return; }
+  if (v.wait > 0){ v.wait -= dt; S.r += (lanes[S.lane] - S.r)*Math.min(1, dt*40); if (v.wait <= 0 && v.prop) levelHold(v.held); return; }
   // Level clock: the audio clock when it runs (music and rocks stay together even if the display stutters), else the frames.
   let t = v.t + dt;
   if (v.base !== null && !v.frameClock){ const at = ac.currentTime - v.base; if (Math.abs(at - t) < .25) t = Math.max(v.t, at); else v.base = ac.currentTime - t; }
@@ -168,6 +254,7 @@ function levelUpdate(dt){
     if (!levelTick(from + (t - from)*i/n, dt/n)) return;
   }
   const p = pos(); S.trail.push({x: p.x, y: p.y}); if (S.trail.length > 22) S.trail.shift();
+  if (v.prop && !calmFx() && Math.random() < .6) burst(p.x, p.y, Math.random() < .5 ? '#FF5BD8' : '#FFB13B', 1, 50);   // thruster sparks
   levelBar();
   if (v.t >= tl.dur) levelWin();
 }
@@ -175,27 +262,41 @@ function levelUpdate(dt){
 function levelTick(t, dt){
   const v = S.lvl, tl = v.tl;
   v.t = S.t = t;
-  const p0 = angleAt(tl, t); S.a = p0.a;
-  if (p0.dir !== S.dir){ S.dir = p0.dir; S.shake = .35; tone(300, 900, .25, 'sine', .1); }
+  const p0 = angleAt(tl, t); S.a = p0.a; S.omega = p0.omega;
+  if (p0.dir !== S.dir){ S.dir = p0.dir; S.shake = calmFx() ? 0 : .35; tone(300, 900, .25, 'sine', .1); }
   const nf = tl.flips.find(f => f > t - .05 && f - t < 1.1);   // warning before a flip
   if (nf !== undefined && v.flipShown !== nf){ v.flipShown = nf; banner('Inversion', EVENT_COL.flip, 2, Math.min(1.1, nf - t)); buzz([20, 40, 20]); }
   for (const c of tl.cps) if (c <= t && !v.reached.includes(c)) v.reached.push(c);
-  S.r += (lanes[S.lane] - S.r)*Math.min(1, dt*40);
-  // appear half a lap ahead
+  // portals crossed: zone, controls
+  const z = zoneAt(v, t);
+  if (z !== v.zone){ v.swap = {from: v.zone, k: 0}; v.zone = z; v.warp = 1.4; bgCache = null; const Z = ZONES[z];
+    banner(Z.nom, Z.acc, 1, 1.4); buzz([20, 30, 60]); noise(.9, .18); tone(220, 880, .8, 'sine', .07); }
+  const pr = propAt(v, t);
+  if (pr !== v.prop){ v.prop = pr; banner(pr ? 'Propulsion · maintenez' : 'Saut · touchez', pr ? '#FF5BD8' : '#19E6D2', 2, 1.4); tone(pr ? 330 : 660, pr ? 660 : 330, .3, 'triangle', .08);
+    if (pr) levelHold(v.held); }
+  if (S.r !== lanes[S.lane]) S.r += (lanes[S.lane] - S.r)*Math.min(1, dt*40);
+  // things appear ahead of the probe
   for (const it of tl.items){
     if (v.done.has(it.seed) || t < it.spawn || t > it.t + .2) continue;
     v.done.add(it.seed);
     if (it.comet){ v.cm.push({...it, born: t, got: false}); continue; }
     const rnd = seeded(it.seed), k = 7 + (rnd()*4 | 0);
-    S.rocks.push({lane: it.lane, a: it.a, meet: it.a, w: 0, lt: it.t, rot: rnd()*TAU, vr: (rnd() - .5)*2, born: t, passed: false, prev: ahead(it.a),
-      shape: Array.from({length: k}, (_, j) => ({a: j/k*TAU, r: .72 + rnd()*.32})), size: 15*unit});
+    S.rocks.push({lane: it.jump ? 1 - it.lane : it.lane, to: it.lane, a: it.a, A: it.a, meet: it.a, w: it.w, d: it.dir, jump: it.jump, lt: it.t, rot: rnd()*TAU, vr: (rnd() - .5)*2, born: t, passed: false,
+      prev: ahead(it.a), col: ZONES[v.zone].rock, shape: Array.from({length: k}, (_, j) => ({a: j/k*TAU, r: .72 + rnd()*.32})), size: 15*unit});
   }
+  for (const g of tl.portals) if (!v.done.has(g.seed) && t >= g.spawn && t < g.t + .3){ v.done.add(g.seed); v.gates.push({...g, born: t}); }
+  v.gates = v.gates.filter(g => t < g.t + .5);
   const p = pos();
   for (const o of S.rocks){
     o.rot += o.vr*dt;
+    if (o.w) o.a = o.A + o.d*o.w*(o.lt - t);                          // fast rock: comes toward the probe, meets it at its step
+    if (o.jump){                                                     // jumping rock: changes orbit 0.75 s before its step
+      const k = Math.max(0, Math.min(1, (t - (o.lt - .75))/.22)), e = k*k*(3 - 2*k);
+      o.rr = lanes[1 - o.to] + (lanes[o.to] - lanes[1 - o.to])*e; if (k >= .5) o.lane = o.to;
+    }
     if (!o.passed && t > o.lt + .25) o.passed = true;
     if (o.passed) continue;
-    const op = pos(o.a, lanes[o.lane]), fade = Math.min(1, (t - o.born)/.35);
+    const op = pos(o.a, o.rr || lanes[o.lane]), fade = Math.min(1, (t - o.born)/.35);
     if (fade > .6 && hypot(op.x - p.x, op.y - p.y) < o.size*.8 + 6*unit){ levelCrash(); return false; }
   }
   S.rocks = S.rocks.filter(o => t < o.lt + .7);
@@ -220,8 +321,8 @@ function levelWin(){
   const v = S.lvl, rec = lvlRec(v.L.id);
   mode = 'lvlwin'; v.boom = 0; v.first = false; levelBar();
   $('banner').hidden = true; $('lvlFlags').hidden = true;
-  for (const o of S.rocks){ const q = pos(o.a, lanes[o.lane]); burst(q.x, q.y, COL.rock, 6, 90); }
-  S.rocks = []; v.cm = [];
+  for (const o of S.rocks){ const q = pos(o.a, lanes[o.lane]); burst(q.x, q.y, o.col || COL.rock, 6, 90); }
+  S.rocks = []; v.cm = []; v.gates = [];
   if (v.train) rec.p = 100;
   else {
     rec.t++; rec.b = 100;
@@ -233,25 +334,89 @@ function levelWin(){
 }
 // The central body explodes (owner's wish, 16/12/2026): flash, shock wave, debris. Softer with « Réduire les effets lumineux ».
 function levelBlast(){
-  const calm = calmFx();
-  burst(cx, cy, '#F4F6FF', calm ? 25 : 70, 320); burst(cx, cy, '#B9BFD3', calm ? 15 : 45, 200); burst(cx, cy, COL.shard, calm ? 8 : 30, 420);
+  const calm = calmFx(), Z = ZONES[S.lvl.zone];
+  burst(cx, cy, '#FFFFFF', calm ? 25 : 70, 320); burst(cx, cy, Z.acc, calm ? 15 : 45, 200); burst(cx, cy, COL.shard, calm ? 8 : 30, 420);
   S.shake = calm ? 0 : 1;
   noise(1.4, .4); tone(110, 28, 1.3, 'sawtooth', .12); tone(70, 25, 1.6, 'sine', .3);
   [784, 988, 1175, 1568].forEach((f, i) => tone(f, f, .7, 'sine', .04, .45 + i*.09));
   buzz([80, 40, 120]);
 }
-// Hooks for draw() (js/11-game.js): the level's background, its planet (false once it has exploded), comets and the blast.
+
+// ---------- drawing hooks for draw() (js/11-game.js) ----------
 let homePage = store.get('homePage', 0);
-function levelDecor(){ const v = S.lvl; return v ? DECORS[v.L.decor] : mode === 'menu' && homePage === 1 ? DECORS.lune : null; }
-function levelBg(){ const d = levelDecor(); return d && d.bg; }
-function levelPlanet(){
-  const d = levelDecor(); if (!d) return null;
-  if (S.lvl && S.lvl.boom > .35) return false;
-  return glowSprite(`planet|${S.lvl ? S.lvl.L.decor : 'lune'}|${R0.toFixed(2)}`, R0*2.2, g => d.planet(g, R0));
+function levelBg(){ return S.lvl ? ZONES[S.lvl.zone].bg : mode === 'menu' && homePage === 1 ? ZONES.lune.bg : null; }
+function levelPlanet(){ return S.lvl ? false : mode === 'menu' && homePage === 1 ? bodySprite('moon') : null; }   // in a level the body is drawn by levelDrawBack
+// Scenery: far stars streaking down (longer streaks when the probe goes faster or crosses a zone portal), then the zone's objects.
+function levelDriftUpdate(dt){
+  const v = S.lvl, Z = ZONES[v.zone], D = DRIFT[Z.drift];
+  v.warp = Math.max(0, (v.warp || 0) - dt);
+  const speed = (S.omega/v.tl.base)*(1 + 5*Math.min(1, v.warp))*(mode === 'play' && !(v.wait > 0) && !(v.dead > 0) || mode === 'lvlwin' ? 1 : .15);
+  v.speed = speed;
+  if (!v.far.length) v.far = Array.from({length: 45}, () => ({x: Math.random(), y: Math.random(), d: .3 + Math.random()*1.2}));
+  for (const s of v.far){ s.y += s.d*speed*dt*.18; if (s.y > 1.05){ s.y -= 1.1; s.x = Math.random(); } }
+  if (!v.filled){ v.filled = true; for (let i = 0; i < D.rate*8; i++){ const o = D.make(); o.zone = v.zone; o.x = Math.random()*W; o.y = Math.random()*H; v.drift.push(o); } }
+  v.emit = (v.emit || 0) + D.rate*dt*Math.min(3, speed);
+  while (v.emit >= 1){ v.emit--; const o = D.make(); o.zone = v.zone; o.x = Math.random()*W; o.y = -o.s*2; v.drift.push(o); }
+  for (const o of v.drift){ o.y += o.d*speed*70*unit*dt; if (o.vr) o.rot += o.vr*dt; }
+  v.drift = v.drift.filter(o => o.y < H + o.s*2);
+  if (v.drift.length > 80) v.drift.splice(0, v.drift.length - 80);
+}
+function levelDrawBack(now){
+  const v = S.lvl, Z = ZONES[v.zone], calm = calmFx();
+  if (v.swap && v.swap.k < 1.2){                                    // the previous zone's colours fade out
+    ctx.globalAlpha = 1 - v.swap.k/1.2; ctx.fillStyle = ZONES[v.swap.from].bg[1]; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  }
+  ctx.strokeStyle = '#E8ECFF'; ctx.lineCap = 'round';
+  for (const s of v.far){                                           // far stars, streaking with the speed
+    const x = s.x*W, y = s.y*H, len = Math.min(60, 1 + s.d*(v.speed < 1.6 ? v.speed*2 : v.speed*(calm ? 2 : 7)));
+    ctx.globalAlpha = .25 + .35*s.d/1.5; ctx.lineWidth = s.d*1.2; ctx.beginPath(); ctx.moveTo(x, y - len); ctx.lineTo(x, y); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  for (const o of v.drift){
+    const sp = driftSprite(o), k = o.s/(sp.half*.6);
+    ctx.globalAlpha = (o.k === 'cloud' ? .9 : o.k === 'ember' ? .5 + .5*v.beat : .5)*(o.zone === v.zone ? 1 : .6);   // scenery stays discreet: the rocks must read first
+    if (o.rot){ ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot); ctx.drawImage(sp.img, -sp.half*k, -sp.half*k, sp.half*2*k, sp.half*2*k); ctx.restore(); }
+    else ctx.drawImage(sp.img, o.x - sp.half*k, o.y - sp.half*k, sp.half*2*k, sp.half*2*k);
+  }
+  ctx.globalAlpha = 1;
+  // the central body: it pulses with the beat; at a zone portal the old one shrinks away and the new one grows in
+  if (v.boom > .35) return;
+  const pulse = 1 + (calm ? .01 : .045)*v.beat;
+  if (v.swap && v.swap.k < .6){ const k = v.swap.k/.6; ctx.globalAlpha = 1 - k; blit(bodySprite(ZONES[v.swap.from].body), cx, cy, 1 - .6*k); ctx.globalAlpha = 1; }
+  const grow = v.swap ? Math.min(1, Math.max(0, (v.swap.k - .2)/.6)) : 1, g2 = grow < 1 ? (1 - Math.pow(1 - grow, 3))*(1 + .15*Math.sin(grow*Math.PI)) : 1;
+  if (g2 > 0) blit(bodySprite(Z.body), cx, cy, pulse*g2);
+  if (Z.body === 'pulsar' && g2 > 0){                               // the pulsar's two beams turn
+    const a = now/900, L = Math.max(W, H);
+    ctx.strokeStyle = '#F2D6FF'; ctx.lineCap = 'round';
+    for (const [w, al] of [[10, .08], [4, .18]]){ ctx.lineWidth = w*unit; ctx.globalAlpha = al*g2*(calm ? .5 : 1);
+      ctx.beginPath(); ctx.moveTo(cx - Math.cos(a)*L, cy - Math.sin(a)*L); ctx.lineTo(cx + Math.cos(a)*L, cy + Math.sin(a)*L); ctx.stroke(); }
+    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+  }
 }
 function levelDraw(now){
   const v = S.lvl; if (!v) return;
-  const calm = calmFx();
+  const calm = calmFx(), Z = ZONES[v.zone];
+  if (mode === 'play' && !(v.wait > 0)){                            // the orbits light up with the beat, in the zone's colour
+    ctx.strokeStyle = Z.acc;
+    for (let i = 0; i < 2; i++){ ctx.globalAlpha = (calm ? .06 : .1) + (calm ? .05 : .22)*v.beat*(v.prop && i === 1 ? 1.4 : 1); ctx.lineWidth = (1.5 + 2*v.beat)*unit;
+      ctx.beginPath(); ctx.arc(cx, cy, lanes[i], 0, TAU); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  for (const g of v.gates){                                         // portals: a gate across both orbits
+    const f = Math.min(1, (S.t - g.born)/.4)*(S.t > g.t ? Math.max(0, 1 - (S.t - g.t)/.5) : 1), r0 = lanes[0] - 16*unit, r1 = lanes[1] + 16*unit;
+    const col = g.ch === 'z' ? ZONES[v.L.zones[countUpTo(v.tl.zoneT, g.t)]].acc : g.ch === 'p' ? (propAt(v, g.t) ? '#FF5BD8' : '#19E6D2') : '#FFD66B';
+    const c = Math.cos(g.a), s = Math.sin(g.a), wob = calm ? 0 : 3*Math.sin(now/120);
+    ctx.strokeStyle = col; ctx.lineCap = 'round';
+    for (const [w, al] of [[12, .18], [5, .5], [2, 1]]){ ctx.globalAlpha = al*f; ctx.lineWidth = (w + (w > 2 ? wob : 0))*unit;
+      ctx.beginPath(); ctx.moveTo(cx + c*r0, cy + s*r0); ctx.lineTo(cx + c*r1, cy + s*r1); ctx.stroke(); }
+    ctx.globalAlpha = f; ctx.fillStyle = col; ctx.font = `800 ${Math.round(12*unit)}px Unbounded, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(g.ch === '+' ? '»' : g.ch === '-' ? '«' : g.ch === 'p' ? (propAt(v, g.t) ? '▲' : '●') : '✦', cx + c*(r1 + 12*unit), cy + s*(r1 + 12*unit));
+    ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+  }
+  for (const o of S.rocks) if (o.jump && o.rr === undefined || o.jump && o.lane !== o.to){   // where a jumping rock will land
+    const q = pos(o.a, lanes[o.to]); ctx.strokeStyle = o.col; ctx.globalAlpha = .35 + .25*Math.sin(now/90); ctx.lineWidth = 1.5*unit; ctx.setLineDash([3*unit, 4*unit]);
+    ctx.beginPath(); ctx.arc(q.x, q.y, o.size*.8, 0, TAU); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+  }
   for (const c of v.cm){                           // comets: an icy head, its tail pointing away from the planet
     const p = pos(c.a, lanes[c.lane]), f = Math.min(1, (S.t - c.born)/.4), dx = Math.cos(c.a), dy = Math.sin(c.a);
     for (let i = 4; i >= 1; i--){ ctx.globalAlpha = f*(.5 - i*.1); ctx.fillStyle = '#8FE9FF'; ctx.beginPath(); ctx.arc(p.x + dx*i*6*unit, p.y + dy*i*6*unit, (6 - i)*unit, 0, TAU); ctx.fill(); }
@@ -264,16 +429,17 @@ function levelDraw(now){
   if (v.train && mode === 'play'){                 // checkpoints: ours (small marks across the orbits), the player's (green)
     const mark = (t, col, lane) => { const a = angleAt(v.tl, t).a, r0 = lane === undefined ? lanes[0] - 8*unit : lanes[lane] - 9*unit, r1 = lane === undefined ? lanes[1] + 8*unit : lanes[lane] + 9*unit;
       ctx.strokeStyle = col; ctx.lineWidth = 2.5*unit; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a)*r0, cy + Math.sin(a)*r0); ctx.lineTo(cx + Math.cos(a)*r1, cy + Math.sin(a)*r1); ctx.stroke(); };
-    for (const t of v.tl.cps) if (Math.abs(t - S.t) < v.tl.lapT*.45) mark(t, 'rgba(191,243,255,.35)');
-    for (const c of v.cps) if (Math.abs(c.t - S.t) < v.tl.lapT*.45) mark(c.t, '#5BE38A', c.lane);
+    const lap = TAU/S.omega;
+    for (const t of v.tl.cps) if (Math.abs(t - S.t) < lap*.45) mark(t, 'rgba(191,243,255,.35)');
+    for (const c of v.cps) if (Math.abs(c.t - S.t) < lap*.45) mark(c.t, '#5BE38A', c.lane);
   }
   if (v.boom > 0){
     const k = v.boom;
-    if (k < .35){                                   // the planet swells and turns white
+    if (k < .35){                                   // the body swells and turns white
       ctx.globalAlpha = k/.35*.85; ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(cx, cy, R0*(1 + k*.7), 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
     } else {
       const q = k - .35;
-      for (const [sp, w, col] of [[1, 5, '#FFFFFF'], [.62, 3, COL.shard]]){   // shock waves
+      for (const [sp, w, col] of [[1, 5, '#FFFFFF'], [.62, 3, Z.acc]]){   // shock waves
         const a = Math.max(0, 1 - q*sp*.75); if (a <= 0) continue;
         ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w*unit*a + .5;
         ctx.beginPath(); ctx.arc(cx, cy, R0 + q*sp*Math.max(W, H)*.55, 0, TAU); ctx.stroke();

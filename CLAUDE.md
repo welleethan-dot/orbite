@@ -318,20 +318,30 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
 - **Accueil en deux écrans** : mode infini / Multivers, en glissant sur le titre ORBITE (dans un sens ou l'autre), avec les flèches ‹ › de
   part et d'autre du titre, les points dessous ou les flèches du clavier (`homeShow`, `homePage` mémorisé). Sur le Multivers, le fond
   montre la Lune. Le sélecteur ne doit presque pas ajouter de hauteur (test « mise en page » sur iPhone SE).
-- **Un niveau** = une grille de texte (`LEVELS`) : une ligne par tour, un caractère par pas (croche) : `.` rien, `e`/`i` astéroïde
-  extérieur/intérieur, `C`/`c` comète, `<` inversion, `|` point de reprise. Vitesse fixe tirée du tempo (`levelTimeline`, `angleAt`) :
-  chaque essai est identique. Astéroïde placé là où sera la sonde à ce pas, visible un demi-tour avant (jamais avant la dernière
-  inversion). Contrôles (`levelProblems`) : longueur des lignes, caractères, écart minimal entre orbites (`LVL_DIFF.gap`), rien près
-  d'une inversion, 3 comètes ; un niveau invalide n'est pas proposé.
-- **Niveau 1 « Premier envol »** : Facile, 110 BPM (rythme moyen, demande du propriétaire), 16 pas par tour, 18 tours = 78,5 s, décor Lune,
-  musique `envol`. Niveaux 2 et 3 : « Bientôt ».
+- **Un voyage** (refonte demandée par le propriétaire le 17/12/2026 : « que l'utilisateur ressente un voyage », mécanique du jeu
+  d'inspiration adaptée à Orbite) : un niveau traverse des **zones** (`ZONES`), chacune avec son fond, sa couleur, la couleur des
+  astéroïdes (toujours lisible), son **astre central** (`BODIES` : Lune, géante à anneaux, pulsar à faisceaux, Soleil) et son
+  **décor qui défile** vers le bas (`DRIFT` : petites planètes, débris, nuages, braises ; étoiles en traits qui s'allongent avec la
+  vitesse). Au portail de zone : titre, astre qui s'efface puis le nouveau qui grandit, accélération des étoiles, son. L'astre, les
+  orbites et les braises **pulsent au rythme** (`v.beat`). Décor discret : la lisibilité des astéroïdes passe avant.
+- **Grille** (`LEVELS`) : une ligne par mesure (16 pas = croches) : `.` rien, `e`/`i` astéroïde extérieur/intérieur, `E`/`I` **rapide**
+  (fonce vers la sonde, la croise à son pas), `x`/`y` **sauteur** (finit sur l'orbite extérieure/intérieure, saute depuis l'autre 0,75 s
+  avant ; cercle pointillé là où il va atterrir), `C`/`c` comète, `<` inversion, `|` point de reprise, `z` portail de zone,
+  `p` portail **Saut ↔ Propulsion**, `+` portail de vitesse ×1,25, `-` vitesse normale. Vitesse fixe tirée du tempo et des portails
+  (`levelTimeline` : `segs`, `angleAt`) : chaque essai est identique. Contrôles (`levelProblems`) : longueur des lignes, caractères,
+  écart minimal entre orbites (`LVL_DIFF.gap`), rien près d'une inversion ou d'un portail z/p, 3 comètes, un portail z par zone.
+- **Propulsion** (proposée le 17/12/2026, choix soumis au propriétaire) : maintenir = orbite extérieure, relâcher = intérieure
+  (`levelHold`, appelé par `hop()` et au relâchement du doigt ou d'Espace) ; étincelles roses derrière la sonde.
+- **Niveau 1 « Premier envol »** : Facile, 110 BPM, 20 mesures = 87 s : Départ de la Lune → Ceinture d'astéroïdes (×1,25, rapides,
+  sauteurs) → Nébuleuse (Propulsion) → Cap sur le Soleil (×1,56, inversion). Le Soleil explose à 100 %. Musique `envol` : une couleur de
+  son par zone (timbre de la mélodie, transposition). Barre de % avec un repère coloré par zone. Niveaux 2 et 3 : « Bientôt ».
 - **Horloge** : celle de l'audio quand elle tourne (musique et astéroïdes ensemble même si l'image saccade), sinon les images ;
   petits pas de 0,02 s pour ne jamais traverser un astéroïde. Pause / arrière-plan : musique coupée, reprise au même instant (`levelWatch`).
 - **Essais** : « Essai n » (cumulés entre les sessions), barre de % en haut (repère du meilleur %), choc → % affiché 0,6 s puis relance
   à 0 % (≈ 0,95 s en tout). Quitter (pause → Retour) ne compte pas l'essai. Espace saute, Échap met en pause.
 - **Entraînement** : repart du dernier point de reprise atteint (prévu dans la grille ou posé par le joueur : bouton drapeau / C, retirer
   le dernier : bouton / X ; un toucher sur ces boutons ne fait jamais sauter). Ne valide rien, ne donne rien (meilleur % à part, barre verte).
-- **Fin** : la Lune explose (flash, ondes de choc, débris, son ; sans flash avec « Réduire les effets lumineux »), puis écran « Niveau
+- **Fin** : l'astre de la dernière zone explose (flash, ondes de choc, débris, son ; sans flash avec « Réduire les effets lumineux »), puis écran « Niveau
   terminé » (essais, comètes de l'essai, progression du monde).
 - **Récompenses** (décision du 16/12/2026) : **aucun éclat**. Skin exclusif par monde terminé (Lune : « Sélène ») et variante dorée avec
   toutes les comètes du monde (« Sélène dorée ») : **noms provisoires à faire valider**, affichés en aperçu seulement (pas encore dans
@@ -341,8 +351,9 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
 - **Musique** (`SONGS`, `DRUMS`, `MELODY`) : séquenceur Web Audio, notes programmées 0,15 s à l'avance sur un bus coupé à l'arrêt.
   Réglage **Musique** séparé du **Son** (chacun ne coupe que sa partie, le bouton haut-parleur du jeu = Son).
 - Tests : pilote automatique (`levelPilot` dans `tests/run.js`, horloge des images, sans attendre) qui termine le niveau 1 avec les 3
-  comètes ; essais identiques ; entraînement et points C/X ; accueil ; musique/pause ; sceau 6 ; dessin allégé (explosion comprise).
-- **Poids** : + 39 Ko non compressés (+ 13 Ko compressés) pour le lien Claude, au-dessus du budget estimé de 25 Ko (commentaires compris).
+  comètes ; voyage (4 zones, vitesse, Propulsion au doigt et à Espace, rapides, sauteurs) ; essais identiques ; entraînement et points C/X ; accueil ;
+  musique/pause ; sceau 6 ; dessin allégé (explosion comprise).
+- **Poids** : ≈ + 55 Ko non compressés (≈ + 18 Ko compressés) pour le lien Claude depuis le voyage (17/12/2026), au-dessus du budget estimé de 25 Ko (commentaires compris).
 - **Reste à faire (étape 3)** : mondes et grades, niveaux 2-3 (Mars, tempête solaire), skins de monde dans la boutique, éditeur sur
   /beta/, section « Niveaux » du mode de test, réglage de décalage audio si besoin, vérification sur vrai téléphone (son iPhone, Bluetooth).
 
