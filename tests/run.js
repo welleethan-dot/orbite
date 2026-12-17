@@ -147,18 +147,26 @@ const ls = (page, pre, k) => page.evaluate(([pre, k]) => JSON.parse(localStorage
 async function levelPilot(page, opts = {}){
   return page.evaluate(o => {
     const v = S.lvl; v.frameClock = true; settings.music = false;
-    const need = v.tl.items.filter(it => o.comets !== false || !it.comet).map(it => ({t: it.t, lane: it.comet ? it.lane : 1 - it.lane}));
-    const crashes = [], seen = new Set(), zones = new Set(), speeds = new Set(), kinds = new Set(); let wasDead = false;
+    const fixed = v.tl.items.filter(it => !it.chase && (o.comets !== false || !it.comet)).map(it => ({t: it.t, lane: it.comet ? it.lane : 1 - it.lane}));
+    let need = fixed;
+    const kinds = new Set();
+    const crashes = [], seen = new Set(), zones = new Set(), speeds = new Set(); let wasDead = false;
     for (let i = 0; i < 60*(o.secs || 200); i++){
       if (mode !== 'play' && mode !== 'lvlwin') break;
       if (mode === 'lvlwin' && !document.getElementById('lvlEnd').hidden) break;
+      // a chaser, once it has locked an orbit, must find the probe on the other one
+      const ch = S.rocks.filter(r => r.chase && r.locked && !r.passed).map(r => ({t: r.lt, lane: 1 - r.lane}));
+      need = ch.length ? [...fixed, ...ch].sort((a, b) => a.t - b.t) : fixed;
       if (mode === 'play' && !(v.wait > 0) && !(v.dead > 0) && o.hops !== false && !(o.until && v.t >= o.until)){
         const t = v.t, next = need.find(n => n.t > t - .03), prev = [...need].reverse().find(n => n.t <= t - .03);
         if (next && S.lane !== next.lane && (!prev || prev.lane === next.lane || t > prev.t + .22)){ if (v.prop) levelHold(next.lane === 1); else hop(); }
       }
       update(1/60);
       for (const r of S.rocks){ seen.add(r.lt.toFixed(3) + '|' + r.lane + '|' + r.a.toFixed(4) + '|' + r.size.toFixed(2)); if (r.w && r.a !== r.A) kinds.add('rapide'); if (r.jump && r.lane === r.to && r.rr) kinds.add('sauteur'); }
-      zones.add(v.zone); speeds.add(S.omega.toFixed(3)); if (v.prop) kinds.add('propulsion');
+      zones.add(v.zone); speeds.add(S.omega.toFixed(3)); if (v.prop) kinds.add('propulsion'); if (v.float) kinds.add('apesanteur');
+      for (const r of S.rocks) if (r.chase && r.locked) kinds.add('poursuivant');
+      for (const f of v.fx || []) if (f.fx === 'meteor' && f.hit) kinds.add('météore'); else if (f.fx === 'flare' && v.t > f.t - .1) kinds.add('jet');
+      if (/Double inversion/.test(document.getElementById('banner').textContent) && !document.getElementById('banner').hidden) kinds.add('double inversion');
       if (v.dead > 0 && !wasDead) crashes.push(+v.t.toFixed(4));
       wasDead = v.dead > 0;
       if (o.stopAfterCrash && crashes.length >= o.stopAfterCrash && !(v.dead > 0) && v.wait > 0) break;
@@ -984,6 +992,7 @@ const TESTS = {
     check(await t.page.evaluate(() => S.lane === 0), 'Propulsion : relâcher Espace ne redescend pas');
     const end = await levelPilot(t.page);
     check(end.end && end.crashes.length === 0 && end.zones.includes('soleil'), 'fin du voyage ' + JSON.stringify({end: end.end, c: end.crashes, z: end.zones}));
+    check(['apesanteur', 'poursuivant', 'météore'].every(k => r.kinds.includes(k)) && ['jet', 'double inversion'].every(k => end.kinds.includes(k)), 'obstacles absents : ' + r.kinds + ' / ' + end.kinds);
     check(await t.page.evaluate(() => S.lvl.zone === 'soleil' && !S.lvl.prop), 'arrivée : pas au Soleil, ou encore en Propulsion');
     check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
@@ -1091,6 +1100,43 @@ const TESTS = {
     check((await ls(t.page, t.pre, 'v2.levels')) === null, 'niveaux modifiés à la main : non effacés');
     check((await ls(t.page, t.pre, 'v2.best')) === 40, 'le record a été effacé avec les niveaux');
     await t.close();
+  },
+  async 'multivers : nouveaux obstacles (poursuivant, météore, jet de feu, apesanteur, double inversion)'(){
+    const t = await open('app');
+    await openLevel(t);
+    const tl = await t.page.evaluate(() => { const tl = S.lvl.tl; return {h: tl.items.filter(i => i.chase).map(i => i.t), m: tl.items.filter(i => i.fx === 'meteor').map(i => [i.t, i.lane]),
+      f: tl.items.filter(i => i.fx === 'flare').map(i => i.t), flips: tl.flips}; });
+    check(tl.h.length === 2 && tl.m.length === 4 && tl.f.length === 3 && tl.flips.length === 2 && tl.flips[1] - tl.flips[0] < 1, 'grille : ' + JSON.stringify(tl));
+    // a broken grid is refused: something right next to a chaser
+    const bad = await t.page.evaluate(() => levelProblems({...LEVELS[0], grille: LEVELS[0].grille.map((l, i) => i === 6 ? '....y......eh...' : l)}));
+    check(bad.some(x => x.includes('poursuivant')), 'grille fautive acceptée : ' + bad);
+    // apesanteur: a hop takes longer than elsewhere, with a little overshoot
+    const fl = await t.page.evaluate(() => { const v = S.lvl; v.frameClock = true; while (v.wait > 0) update(1/60);
+      const from = S.r, to = lanes[1 - S.lane]; hop(); let n = 0, over = 0; while (Math.abs(S.r - to) > Math.abs(to - from)*.1 && n < 120){ update(1/60); n++; }
+      for (let i = 0; i < 30; i++){ update(1/60); over = Math.max(over, (S.r - to)*Math.sign(to - from)); }
+      return {float: v.float, secs: n/60, over}; });
+    check(fl.float && fl.secs > .15 && fl.secs < .5 && fl.over > 0, 'apesanteur : ' + JSON.stringify(fl));
+    // chaser: follows the probe's orbit until it locks, then keeps it; staying on it is a crash, leaving it is safe
+    const ch = await t.page.evaluate(h => { const v = S.lvl; levelSeek(h - 2.6); v.wait = 0; S.lane = 1; S.r = lanes[1];
+      let seen = null; while (v.t < h - 1.6){ update(1/60); seen = S.rocks.find(r => r.chase) || seen; }
+      const before = seen && seen.lane; hop(); update(1/60); update(1/60); const follow = seen && seen.lane;   // it follows
+      while (v.t < h - .9) update(1/60); const locked = seen.locked, lane = seen.lane;
+      hop(); while (v.t < h - .5) update(1/60); const kept = seen.lane;                                      // it keeps its orbit
+      return {before, follow, locked, lane, kept, probe: S.lane}; }, tl.h[0]);
+    check(ch.before === 1 && ch.follow === 0 && ch.locked && ch.kept === ch.lane && ch.probe !== ch.lane, 'poursuivant : ' + JSON.stringify(ch));
+    const hit = await t.page.evaluate(h => { const v = S.lvl; levelSeek(h - 2.6); v.wait = 0;
+      while (!(v.dead > 0) && v.t < h + .5) update(1/60); return {dead: v.dead > 0, t: v.t}; }, tl.h[0]);
+    check(hit.dead && Math.abs(hit.t - tl.h[0]) < .35, 'poursuivant sans esquive : ' + JSON.stringify(hit));
+    // meteor and flare: a crash on their orbit at their step, nothing on the other one
+    for (const [k, lane, ok] of [['m', tl.m[0][1], 1 - tl.m[0][1]], ['f', 0, 1]]){
+      const at = k === 'm' ? tl.m[0][0] : tl.f[0];
+      for (const l of [lane, ok]){
+        const r = await t.page.evaluate(([at, l]) => { const v = S.lvl; levelSeek(at - 1.3); v.wait = 0; S.lane = l; S.r = lanes[l]; S.vr = 0;
+          while (!(v.dead > 0) && v.t < at + .3){ S.lane = l; S.rocks = []; update(1/60); }   return {dead: v.dead > 0, t: v.t}; }, [at, l]);
+        check(r.dead === (l === lane) && (!r.dead || Math.abs(r.t - at) < .15), `${k === 'm' ? 'météore' : 'jet de feu'} orbite ${l} : ${JSON.stringify(r)}`);
+      }
+    }
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
   async 'multivers : caméra (le système tourne et avance vers la droite, pareil à chaque essai)'(){
     const t = await open('app', {device: 'iPhone SE'});
