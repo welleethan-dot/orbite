@@ -1092,6 +1092,68 @@ const TESTS = {
     check((await ls(t.page, t.pre, 'v2.best')) === 40, 'le record a été effacé avec les niveaux');
     await t.close();
   },
+  async 'multivers : caméra (le système tourne et avance vers la droite, pareil à chaque essai)'(){
+    const t = await open('app', {device: 'iPhone SE'});
+    const before = await t.page.evaluate(() => lanes[1]);
+    await openLevel(t);
+    const r = await t.page.evaluate(() => {
+      const v = S.lvl, z = v.tl.zoneT, out = {lanes: lanes[1], W, room: camRoom(), cx};
+      const c = x => camAt(v, x);
+      out.start = c(0); out.mid1 = c(z[0]/2); out.end1 = c(z[0] - .01); out.after = c(z[0] + .01); out.back = c(z[0] + 1.3);
+      out.same = JSON.stringify(c(33.3)) === JSON.stringify(c(33.3));
+      let prev = c(0).rot, smooth = true;                               // the turn never jumps
+      for (let x = .05; x < v.tl.dur; x += .05){ const k = c(x).rot; if (Math.abs(k - prev) > .05) smooth = false; prev = k; }
+      out.smooth = smooth; out.turns = new Set(v.L.zones.map(n => Math.sign(CAM_SPIN[n]))).size;
+      return out;
+    });
+    check(r.lanes < before, `orbites pas réduites en niveau : ${r.lanes} / ${before}`);
+    check(r.room > 15 && r.cx + r.lanes + r.room < r.W, `place pour avancer : ${JSON.stringify(r)}`);
+    check(r.start.x === -1 && Math.abs(r.mid1.x) < .01 && r.end1.x > .99, `la planète n’avance pas vers la droite : ${JSON.stringify(r)}`);
+    check(r.after.x > .99 && r.back.x < -.8, `pas de retour à gauche après le portail : ${JSON.stringify([r.after, r.back])}`);
+    check(r.smooth && r.turns === 2 && r.mid1.rot !== 0, 'rotation : ' + JSON.stringify(r));
+    check(r.same, 'caméra différente au même instant');
+    // the collisions do not depend on the camera: the pilot still finishes the level, and it draws without error
+    const p = await levelPilot(t.page);
+    check(p.end && p.crashes.length === 0, 'pilote : ' + JSON.stringify(p.crashes));
+    await t.page.tap('#leBack'); await wait(200);
+    check(await t.page.evaluate(() => lanes[1]) === before, 'orbites pas rendues après le niveau');
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
+  },
+  async 'multivers : barre de progression (avancer et reculer dans le niveau, rien n’est compté)'(){
+    const t = await open('app');
+    await openLevel(t);
+    await levelPilot(t.page, {secs: 8, until: 6});
+    const box = await t.page.evaluate(() => { const r = document.querySelector('.lvltrack').getBoundingClientRect(); return {x: r.left, y: r.top + r.height/2, w: r.width}; });
+    await t.page.tap('#lvlBar .lvltrack', {position: {x: box.w*.5, y: 4}}); await wait(100);
+    let r = await t.page.evaluate(() => ({t: S.lvl.t, scrub: S.lvl.scrub, dur: S.lvl.tl.dur, mode, lane: S.lane, msg: document.getElementById('lvlMsg').textContent}));
+    check(r.mode === 'play' && Math.abs(r.t - r.dur/2) < .5 && r.scrub === r.t, 'toucher le milieu de la barre : ' + JSON.stringify(r));
+    check(r.msg.startsWith('Aperçu · 49') || r.msg.startsWith('Aperçu · 50'), 'message : ' + r.msg);
+    await t.page.keyboard.press('ArrowLeft'); await wait(50);
+    const back = await t.page.evaluate(() => S.lvl.t);
+    check(Math.abs(back - (r.t - r.dur*.05)) < .3, `← ne recule pas de 5 % : ${back}`);
+    await t.page.keyboard.press('ArrowRight'); await t.page.keyboard.press('ArrowRight'); await wait(50);
+    const fwd = await t.page.evaluate(() => S.lvl.t);
+    check(Math.abs(fwd - (r.t + r.dur*.05)) < .3, `→ n’avance pas de 5 % : ${fwd}`);
+    // drag back to the start
+    await t.page.mouse.move(box.x + box.w*.8, box.y); await t.page.mouse.down(); await t.page.mouse.move(box.x + box.w*.1, box.y, {steps: 5}); await t.page.mouse.up(); await wait(50);
+    const drag = await t.page.evaluate(() => S.lvl.t/S.lvl.tl.dur);
+    check(Math.abs(drag - .1) < .02, `glisser sur la barre : ${drag}`);
+    check(await t.page.evaluate(() => S.lane === S.lane && !S.dead), 'un toucher sur la barre a fait sauter');
+    // a crash after a jump: back to that moment, nothing saved
+    const counts = async () => { const m = (await ls(t.page, t.pre, 'v2.levels') || {}).m1n1 || {t: 0, b: 0}; return JSON.stringify([m.t, m.b, m.d || false]); };
+    const recBefore = await counts();
+    const c = await levelPilot(t.page, {hops: false, stopAfterCrash: 1});
+    r = await t.page.evaluate(() => ({t: S.lvl.t, scrub: S.lvl.scrub}));
+    check(c.crashes.length === 1 && r.t === r.scrub, 'après un choc : ' + JSON.stringify(r));
+    { const now = await counts(); check(now === recBefore, 'essai compté après un saut dans le niveau : ' + recBefore + ' → ' + now); }
+    // the end of a scrubbed run: « Aperçu terminé », not « Niveau terminé », the level stays not done
+    await t.page.evaluate(() => levelSeek(S.lvl.tl.dur - 6));
+    await levelPilot(t.page);
+    check((await t.page.textContent('#leTitle')) === 'Aperçu terminé', 'fin : ' + await t.page.textContent('#leTitle'));
+    const rec = (await ls(t.page, t.pre, 'v2.levels') || {}).m1n1;
+    check(!rec || !rec.d, 'niveau validé par un aperçu : ' + JSON.stringify(rec));
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
+  },
   async 'multivers : dessin allégé (rien recalculé en niveau, explosion comprise)'(){
     const t = await open('app', {device: 'Pixel 7'});
     await openLevel(t);

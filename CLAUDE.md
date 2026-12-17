@@ -337,6 +337,14 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   son par zone (timbre de la mélodie, transposition). Barre de % avec un repère coloré par zone. Niveaux 2 et 3 : « Bientôt ».
 - **Horloge** : celle de l'audio quand elle tourne (musique et astéroïdes ensemble même si l'image saccade), sinon les images ;
   petits pas de 0,02 s pour ne jamais traverser un astéroïde. Pause / arrière-plan : musique coupée, reprise au même instant (`levelWatch`).
+- **Caméra** (demande du propriétaire, 17/12/2026 : plus de mouvement et de désorientation) : tout le système (astre, orbites, astéroïdes,
+  sonde) **tourne** à une vitesse propre à chaque zone (`CAM_SPIN`, sens inversé dans la Nébuleuse) et **avance de gauche à droite** pendant
+  chaque zone, puis revient à gauche en 1,2 s après un portail (`camAt`, `CAM_BACK`, fonction du seul temps du niveau : essais identiques). Le
+  décor défile donc vers la gauche. Les collisions ne dépendent pas de la caméra (simple transformation du dessin). En niveau, l'orbite
+  extérieure est un peu plus petite (≤ 33 % de la largeur, `resize`) pour laisser la place d'avancer. Atténuée avec « Réduire les effets lumineux ».
+- **Barre de progression déplaçable (PROTOTYPE seulement, `LVL_SCRUB`)** : toucher ou glisser la barre, ou ← / → (5 %), saute à n'importe
+  quel moment du niveau (`levelSeek`, calé sur un pas de la grille). Ensuite rien n'est compté (ni essai, ni meilleur %, ni comètes, ni
+  statistique), un choc ramène à ce moment, la fin affiche « Aperçu terminé ». À retirer (ou garder pour /beta/) dans la vraie version.
 - **Essais** : « Essai n » (cumulés entre les sessions), barre de % en haut (repère du meilleur %), choc → % affiché 0,6 s puis relance
   à 0 % (≈ 0,95 s en tout). Quitter (pause → Retour) ne compte pas l'essai. Espace saute, Échap met en pause.
 - **Entraînement** : repart du dernier point de reprise atteint (prévu dans la grille ou posé par le joueur : bouton drapeau / C, retirer
@@ -351,7 +359,7 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
 - **Musique** (`SONGS`, `DRUMS`, `MELODY`) : séquenceur Web Audio, notes programmées 0,15 s à l'avance sur un bus coupé à l'arrêt.
   Réglage **Musique** séparé du **Son** (chacun ne coupe que sa partie, le bouton haut-parleur du jeu = Son).
 - Tests : pilote automatique (`levelPilot` dans `tests/run.js`, horloge des images, sans attendre) qui termine le niveau 1 avec les 3
-  comètes ; voyage (4 zones, vitesse, Propulsion au doigt et à Espace, rapides, sauteurs) ; essais identiques ; entraînement et points C/X ; accueil ;
+  comètes ; caméra (rotation, avancée, place à l'écran) ; barre de progression (toucher, glisser, flèches, rien compté) ; voyage (4 zones, vitesse, Propulsion au doigt et à Espace, rapides, sauteurs) ; essais identiques ; entraînement et points C/X ; accueil ;
   musique/pause ; sceau 6 ; dessin allégé (explosion comprise).
 - **Poids** : ≈ + 55 Ko non compressés (≈ + 18 Ko compressés) pour le lien Claude depuis le voyage (17/12/2026), au-dessus du budget estimé de 25 Ko (commentaires compris).
 - **Reste à faire (étape 3)** : mondes et grades, niveaux 2-3 (Mars, tempête solaire), skins de monde dans la boutique, éditeur sur

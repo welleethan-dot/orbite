@@ -165,13 +165,32 @@ const zoneAt = (v, t) => v.L.zones[countUpTo(v.tl.zoneT, t)];
 const propAt = (v, t) => countUpTo(v.tl.propT, t) % 2 === 1;
 function seeded(n){ return () => { n = (n + 0x6D2B79F5) | 0; let x = Math.imul(n ^ (n >>> 15), 1 | n); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0)/4294967296; }; }
 
+// ---------- camera (owner's wish, 17/12/2026: more motion, a little disorientation) ----------
+// The whole system (body, orbits, rocks, probe) turns, at a speed of its own in each zone, and travels from left to right across
+// each zone; after a zone portal it glides back to the left. A function of the level time only: every attempt is the same.
+const CAM_SPIN = {lune: .06, ceinture: .16, nebuleuse: -.28, soleil: .4};   // rad/s, sign = direction
+const CAM_BACK = 1.2;                                                         // s to glide back after a zone portal
+function camAt(v, t){
+  const zt = [0, ...v.tl.zoneT, v.tl.dur], zs = v.L.zones; let rot = 0, i = 0;
+  for (; i < zs.length; i++){ rot += (CAM_SPIN[zs[i]] || 0)*(Math.min(t, zt[i + 1]) - zt[i]); if (t < zt[i + 1]) break; }
+  i = Math.min(i, zs.length - 1);
+  if (t > v.tl.dur) rot += (CAM_SPIN[zs[i]] || 0)*(t - v.tl.dur);
+  const a = zt[i], b = zt[i + 1], k = Math.max(0, Math.min(1, (t - a)/(b - a)));
+  let x = -1 + 2*k;                                                           // -1 = left, 1 = right
+  if (i > 0 && t - a < CAM_BACK){ const e = (t - a)/CAM_BACK; x = 1 + (x - 1)*e*e*(3 - 2*e); }
+  return {rot, x};
+}
+// Room left on each side of the outer orbit (levels draw it a little smaller: js/03-world.js).
+const camRoom = () => Math.max(0, Math.min(W/2 - lanes[1] - 24*unit, 70*unit));
+
 // ---------- a level run ----------
 // S.lvl = {L, tl, train, t (level time, s), wait, dead, boom, base (audio time of t = 0, or null), got (comets, this attempt), zone, prop, held, …}
 function levelStart(id, train = false){
   const L = LEVELS_OK.find(x => x.id === id); if (!L) return;
-  clearEvent(); $('tuto').hidden = true; resize(); audio(); testRun = null;
+  clearEvent(); $('tuto').hidden = true; audio(); testRun = null;
   S = fresh(); mode = 'play';
-  S.lvl = {L, tl: levelTimeline(L), train, cps: [], reached: [], attempts: 0, held: false, drift: [], far: [], beat: 0};
+  S.lvl = {L, tl: levelTimeline(L), train, cps: [], reached: [], attempts: 0, held: false, drift: [], far: [], beat: 0, scrub: null};
+  resize();                                                                   // after S.lvl: the orbits leave room to travel
   ui.show(null); ui.hud(true); document.body.classList.add('inlvl');
   $('hint').hidden = true; $('testTag').hidden = true; $('mHud').hidden = true;
   $('lvlBar').hidden = false; $('lvlFlags').hidden = !train;
@@ -195,7 +214,7 @@ function levelRetry(from = 0, wait = .35){
   S.lane = v.prop ? (v.held ? 1 : 0) : mine ? mine.lane : from > 0 && next ? 1 - next.lane : 1; S.r = lanes[S.lane];
   const p = angleAt(tl, from); S.a = p.a; S.dir = p.dir; S.omega = p.omega;
   v.attempts++; bgCache = null;
-  levelMsg(v.train ? 'Entraînement' : 'Essai ' + (lvlRec(v.L.id).t + 1), wait > .5 ? 1.1 : .9);
+  levelMsg(v.scrub !== null ? 'Aperçu · ' + Math.floor(from/tl.dur*100) + ' %' : v.train ? 'Entraînement' : 'Essai ' + (lvlRec(v.L.id).t + 1), wait > .5 ? 1.1 : .9);
   levelBar();
 }
 function levelMsg(text, secs){
@@ -243,7 +262,7 @@ function levelWatch(dt){
 }
 function levelUpdate(dt){
   const v = S.lvl, tl = v.tl;
-  if (v.dead > 0){ v.dead -= dt; if (v.dead <= 0) levelRetry(v.train ? null : 0); return; }
+  if (v.dead > 0){ v.dead -= dt; if (v.dead <= 0) levelRetry(v.scrub !== null ? v.scrub : v.train ? null : 0); return; }
   if (v.wait > 0){ v.wait -= dt; S.r += (lanes[S.lane] - S.r)*Math.min(1, dt*40); if (v.wait <= 0 && v.prop) levelHold(v.held); return; }
   // Level clock: the audio clock when it runs (music and rocks stay together even if the display stutters), else the frames.
   let t = v.t + dt;
@@ -313,7 +332,8 @@ function levelCrash(){
   const v = S.lvl, p = pos(), rec = lvlRec(v.L.id), pct = Math.min(99, Math.floor(v.t/v.tl.dur*100));
   musStop(); sfx.crash(); buzz([40, 30, 60]);
   burst(p.x, p.y, COL.rock, 40, 260); burst(p.x, p.y, COL.ion, 20, 180); S.shake = calmFx() ? 0 : .6; S.dead = true;
-  if (v.train) rec.p = Math.max(rec.p, pct);
+  if (v.scrub !== null){}                                         // scrubbed run (prototype): nothing is saved
+  else if (v.train) rec.p = Math.max(rec.p, pct);
   else { rec.t++; rec.b = Math.max(rec.b, pct); }
   lvlStore(); v.dead = .6; levelMsg(pct + ' %', .6);
 }
@@ -323,14 +343,15 @@ function levelWin(){
   $('banner').hidden = true; $('lvlFlags').hidden = true;
   for (const o of S.rocks){ const q = pos(o.a, lanes[o.lane]); burst(q.x, q.y, o.col || COL.rock, 6, 90); }
   S.rocks = []; v.cm = []; v.gates = [];
-  if (v.train) rec.p = 100;
+  if (v.scrub !== null){}
+  else if (v.train) rec.p = 100;
   else {
     rec.t++; rec.b = 100;
     if (!rec.d){ rec.d = true; rec.f = rec.t; v.first = true; }
     for (const n of v.got) rec.c[n] = 1;
   }
   lvlStore();
-  if (!v.train && typeof track === 'function') track('view', {s: 'niveau', id: v.L.id, pct: 100, essais: rec.t, fini: true});
+  if (!v.train && v.scrub === null && typeof track === 'function') track('view', {s: 'niveau', id: v.L.id, pct: 100, essais: rec.t, fini: true});
 }
 // The central body explodes (owner's wish, 16/12/2026): flash, shock wave, debris. Softer with « Réduire les effets lumineux ».
 function levelBlast(){
@@ -353,12 +374,13 @@ function levelDriftUpdate(dt){
   const speed = (S.omega/v.tl.base)*(1 + 5*Math.min(1, v.warp))*(mode === 'play' && !(v.wait > 0) && !(v.dead > 0) || mode === 'lvlwin' ? 1 : .15);
   v.speed = speed;
   if (!v.far.length) v.far = Array.from({length: 45}, () => ({x: Math.random(), y: Math.random(), d: .3 + Math.random()*1.2}));
-  for (const s of v.far){ s.y += s.d*speed*dt*.18; if (s.y > 1.05){ s.y -= 1.1; s.x = Math.random(); } }
+  // the system travels to the right: the scenery streams to the left
+  for (const s of v.far){ s.x -= s.d*speed*dt*.18*H/W; if (s.x < -.05){ s.x += 1.1; s.y = Math.random(); } }
   if (!v.filled){ v.filled = true; for (let i = 0; i < D.rate*8; i++){ const o = D.make(); o.zone = v.zone; o.x = Math.random()*W; o.y = Math.random()*H; v.drift.push(o); } }
-  v.emit = (v.emit || 0) + D.rate*dt*Math.min(3, speed);
-  while (v.emit >= 1){ v.emit--; const o = D.make(); o.zone = v.zone; o.x = Math.random()*W; o.y = -o.s*2; v.drift.push(o); }
-  for (const o of v.drift){ o.y += o.d*speed*70*unit*dt; if (o.vr) o.rot += o.vr*dt; }
-  v.drift = v.drift.filter(o => o.y < H + o.s*2);
+  v.emit = (v.emit || 0) + D.rate*dt*Math.min(3, speed)*W/H;
+  while (v.emit >= 1){ v.emit--; const o = D.make(); o.zone = v.zone; o.x = W + o.s*2; o.y = Math.random()*H; v.drift.push(o); }
+  for (const o of v.drift){ o.x -= o.d*speed*70*unit*dt; if (o.vr) o.rot += o.vr*dt; }
+  v.drift = v.drift.filter(o => o.x > -o.s*2);
   if (v.drift.length > 80) v.drift.splice(0, v.drift.length - 80);
 }
 function levelDrawBack(now){
@@ -369,7 +391,7 @@ function levelDrawBack(now){
   ctx.strokeStyle = '#E8ECFF'; ctx.lineCap = 'round';
   for (const s of v.far){                                           // far stars, streaking with the speed
     const x = s.x*W, y = s.y*H, len = Math.min(60, 1 + s.d*(v.speed < 1.6 ? v.speed*2 : v.speed*(calm ? 2 : 7)));
-    ctx.globalAlpha = .25 + .35*s.d/1.5; ctx.lineWidth = s.d*1.2; ctx.beginPath(); ctx.moveTo(x, y - len); ctx.lineTo(x, y); ctx.stroke();
+    ctx.globalAlpha = .25 + .35*s.d/1.5; ctx.lineWidth = s.d*1.2; ctx.beginPath(); ctx.moveTo(x + len, y); ctx.lineTo(x, y); ctx.stroke();
   }
   ctx.lineCap = 'butt';
   for (const o of v.drift){
@@ -379,6 +401,9 @@ function levelDrawBack(now){
     else ctx.drawImage(sp.img, o.x - sp.half*k, o.y - sp.half*k, sp.half*2*k, sp.half*2*k);
   }
   ctx.globalAlpha = 1;
+  // camera: everything drawn from here on (body, orbits, rocks, probe, particles) turns and travels; draw() restores it
+  const cam = camAt(v, S.t), calmK = calm ? .25 : 1; v.cam = cam;
+  ctx.translate(cx + cam.x*camRoom()*(calm ? .5 : 1), cy); ctx.rotate(cam.rot*calmK); ctx.translate(-cx, -cy);
   // the central body: it pulses with the beat; at a zone portal the old one shrinks away and the new one grows in
   if (v.boom > .35) return;
   const pulse = 1 + (calm ? .01 : .045)*v.beat;
@@ -444,7 +469,7 @@ function levelDraw(now){
         ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w*unit*a + .5;
         ctx.beginPath(); ctx.arc(cx, cy, R0 + q*sp*Math.max(W, H)*.55, 0, TAU); ctx.stroke();
       }
-      if (!calm && q < .4){ ctx.globalAlpha = (1 - q/.4)*.55; ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H); }   // flash (none in reduced effects)
+      if (!calm && q < .4){ ctx.globalAlpha = (1 - q/.4)*.55; ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-W, -H, W*3, H*3); }   // flash (larger: the camera may have turned) (none in reduced effects)
       ctx.globalAlpha = 1;
     }
   }
@@ -455,11 +480,12 @@ function levelEndScreen(){
   const v = S.lvl, L = v.L, rec = lvlRec(L.id), w = WORLDS.find(x => x.n === L.monde);
   const inWorld = LEVELS.filter(x => x.monde === L.monde), doneN = inWorld.filter(x => lvlSave[x.id] && lvlSave[x.id].d).length;
   $('leEye').textContent = 'Multivers · ' + w.nom;
-  $('leTitle').textContent = v.train ? 'Entraînement terminé' : 'Niveau terminé';
+  $('leTitle').textContent = v.scrub !== null ? 'Aperçu terminé' : v.train ? 'Entraînement terminé' : 'Niveau terminé';
   $('leTries').textContent = v.train ? '—' : String(rec.t);
   $('leComets').innerHTML = [0, 1, 2].map(n => `<i class="${v.got.includes(n) ? 'now' : rec.c[n] ? 'had' : ''}" aria-hidden="true"></i>`).join('');
   $('leComets').setAttribute('aria-label', `${v.got.length} comète${v.got.length > 1 ? 's' : ''} sur 3 dans cet essai`);
-  $('leReward').textContent = v.train ? 'L’entraînement ne valide pas le niveau : réussissez-le d’une traite.'
+  $('leReward').textContent = v.scrub !== null ? 'Aperçu du prototype : rien n’est compté. Réussissez le niveau d’une traite.'
+    : v.train ? 'L’entraînement ne valide pas le niveau : réussissez-le d’une traite.'
     : (v.first ? 'Niveau réussi pour la première fois. ' : '') + `${w.nom} : ${doneN} / ${inWorld.length} niveaux. Terminez-les tous pour gagner le skin ${w.skin.name}.`;
   $('lvlBar').hidden = true; ui.hud(false); ui.show('lvlEnd');
 }
@@ -470,7 +496,24 @@ function levelQuit(){
   musStop(); clearEvent(); clearTimeout(levelMsg.timer);
   for (const id of ['lvlBar', 'lvlFlags', 'lvlMsg']) $(id).hidden = true;
   document.body.classList.remove('inlvl');
-  mode = 'menu'; S = fresh(); ui.hud(false); ui.show('menu'); homeShow(1); ui.stats();
+  mode = 'menu'; S = fresh(); resize(); ui.hud(false); ui.show('menu'); homeShow(1); ui.stats();
+}
+
+// ---------- prototype: move through the level with the progress bar (owner's wish, 17/12/2026) ----------
+// Touch or drag the bar (or ← → on a keyboard) to jump to any moment. From then on nothing of this run is saved (no attempt, no
+// best %, no comets, no statistic) and a crash goes back to that moment. To be removed (or kept for /beta/) in the real version.
+const LVL_SCRUB = true;
+function levelSeek(t){
+  const v = S.lvl; if (!LVL_SCRUB || !v || mode !== 'play') return;
+  t = Math.max(0, Math.min(v.tl.dur - 1, Math.round(t/v.tl.step)*v.tl.step));     // on a step of the grid
+  if (t === v.scrub && v.wait > 0) return;
+  v.scrub = t; musStop(); levelRetry(t, .6);
+}
+{
+  const track = $('lvlBar').querySelector('.lvltrack');
+  const at = e => { const r = track.getBoundingClientRect(); return (e.clientX - r.left)/r.width*S.lvl.tl.dur; };
+  track.addEventListener('pointerdown', e => { if (!S.lvl) return; e.stopPropagation(); e.preventDefault(); try { track.setPointerCapture(e.pointerId); } catch(_){} levelSeek(at(e)); });
+  track.addEventListener('pointermove', e => { if (S.lvl && track.hasPointerCapture && track.hasPointerCapture(e.pointerId)) levelSeek(at(e)); });
 }
 
 // ---------- training: the player's own checkpoints (flag button / C, remove the last one / X) ----------
@@ -544,6 +587,8 @@ $('homeFromPause').addEventListener('click', e => { if (S.lvl){ e.stopImmediateP
 addEventListener('keydown', e => {
   if (S.lvl && mode === 'play' && e.code === 'KeyC'){ flagPut(); return; }
   if (S.lvl && mode === 'play' && e.code === 'KeyX'){ flagDrop(); return; }
+  if (S.lvl && mode === 'play' && LVL_SCRUB && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')){   // prototype: 5 % back or forward
+    e.preventDefault(); levelSeek((S.lvl.scrub !== null && S.lvl.wait > 0 ? S.lvl.scrub : S.t) + (e.code === 'ArrowRight' ? 1 : -1)*S.lvl.tl.dur*.05); return; }
   if (mode === 'lvlwin' && !$('lvlEnd').hidden && (e.code === 'Space' || e.code === 'Escape')){ e.preventDefault(); (e.code === 'Space' ? $('leAgain') : $('leBack')).click(); return; }
   if (mode === 'menu' && !$('menu').hidden && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')){ homeShow(e.code === 'ArrowRight' ? 1 : 0); return; }
   if (mode === 'menu' && !$('menu').hidden && homePage === 1 && e.code === 'Space'){   // Multivers screen: Space plays level 1 (or the focused button)

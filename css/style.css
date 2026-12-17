@@ -399,7 +399,8 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
 .lvbtns .cta.ghost{padding:10px 14px;font-size:.78rem;}
 body.inlvl .hud .score,body.inlvl .hud .chrono{visibility:hidden;}
 .lvlbar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 30px);left:max(18px, env(safe-area-inset-left,0px));right:calc(max(16px, env(safe-area-inset-right,0px)) + 128px);display:flex;align-items:center;gap:10px;pointer-events:none;}
-.lvltrack{position:relative;flex:1;height:8px;border-radius:4px;background:rgba(191,243,255,.14);}
+.lvltrack{position:relative;flex:1;height:8px;border-radius:4px;background:rgba(191,243,255,.14);pointer-events:auto;cursor:pointer;touch-action:none;}
+.lvltrack::before{content:"";position:absolute;inset:-14px -6px;}  /* prototype: a bigger area to touch and drag (4.0) */
 .lvltrack i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;}
 .lvltrack span{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ion);opacity:.7;}
 .lvlbar b{font-family:var(--mono);font-size:.85rem;color:var(--ion);min-width:4.2ch;text-align:right;font-variant-numeric:tabular-nums;}
