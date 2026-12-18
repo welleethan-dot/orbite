@@ -255,7 +255,7 @@ function levelStart(id, train = false){
   const L = LEVELS_OK.find(x => x.id === id); if (!L) return;
   clearEvent(); $('tuto').hidden = true; audio(); testRun = null;
   S = fresh(); mode = 'play';
-  S.lvl = {L, tl: levelTimeline(L), train, cps: [], reached: [], attempts: 0, held: false, drift: [], far: [], beat: 0, seekT: null, seeked: false};
+  S.lvl = {L, tl: levelTimeline(L), train, cps: [], reached: [], attempts: 0, tries: 1, held: false, drift: [], far: [], beat: 0, seekT: null, seeked: false};
   resize();                                                                   // after S.lvl: the orbits leave room to travel
   ui.show(null); ui.hud(true); document.body.classList.add('inlvl');
   $('hint').hidden = true; $('testTag').hidden = true; $('mHud').hidden = true;
@@ -287,7 +287,9 @@ function levelRetry(from = 0, wait = .35){
   if (v.onde){ const w = tl.items.find(it => it.wall !== undefined && it.t >= from); S.r = mine && mine.r !== undefined ? mine.r : w ? wallR(w.wall) : S.r; }
   const p = angleAt(tl, from); S.a = p.a; S.dir = p.dir; S.omega = p.omega;
   v.attempts++; bgCache = null;
-  levelMsg(v.train ? 'Entraînement' + (from > 0 ? ' · ' + Math.floor(from/tl.dur*100) + ' %' : '') : 'Essai ' + (lvlRec(v.L.id).t + 1), wait > .5 ? 1.1 : .9);
+  // attempt counter of this visit (owner, 18/12/2026): 1 on entering the level, +1 after each crash, in training too; a jump on the bar is not one
+  $('lvlTry').textContent = 'Essai ' + v.tries;
+  levelMsg(v.train ? 'Entraînement' + (from > 0 ? ' · ' + Math.floor(from/tl.dur*100) + ' %' : '') : 'Essai ' + v.tries, wait > .5 ? 1.1 : .9);
   levelBar();
 }
 function levelMsg(text, secs){
@@ -473,7 +475,7 @@ function levelCrash(){
   burst(p.x, p.y, COL.rock, 40, 260); burst(p.x, p.y, COL.ion, 20, 180); S.shake = calmFx() ? 0 : .6; S.dead = true;
   if (v.train){ if (!v.seeked) rec.p = Math.max(rec.p, pct); }   // after a jump on the bar, the training best is not kept
   else { rec.t++; rec.b = Math.max(rec.b, pct); }
-  lvlStore(); v.dead = .6; levelMsg(pct + ' %', .6);
+  lvlStore(); v.dead = .6; v.tries++; levelMsg(pct + ' %', .6);
 }
 function levelWin(){
   const v = S.lvl, rec = lvlRec(v.L.id);

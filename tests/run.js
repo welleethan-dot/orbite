@@ -1053,6 +1053,7 @@ const TESTS = {
     check(rec.t === 2 && !rec.d && rec.b > 0 && rec.b < 20, 'essais / meilleur % ' + JSON.stringify(rec));
     const r = await t.page.evaluate(() => ({msg: document.getElementById('lvlMsg').textContent, t: S.lvl.t, wait: S.lvl.wait}));
     check(r.msg === 'Essai 3' && r.t === 0, 'relance : ' + JSON.stringify(r));
+    check(await t.page.evaluate(() => { const e = document.getElementById('lvlTry'), b = e.getBoundingClientRect(); return e.textContent === 'Essai 3' && b.height > 0 && b.top > document.querySelector('.lvltrack').getBoundingClientRect().bottom; }), 'compteur d’essais absent sous la barre');
     check(await t.page.evaluate(() => { let n = 0; while (S.lvl.wait > 0 && n < 120){ update(1/60); n++; } return n/60 + .6 < 1; }), 'relance en plus d’une seconde');
     // a third attempt, played well up to 30 s, then left from the pause screen: not counted as a failure
     await levelPilot(t.page, {secs: 32, until: 30, stopAfterCrash: 1});
@@ -1061,6 +1062,9 @@ const TESTS = {
     await t.page.tap('#homeFromPause'); await wait(200);
     check(await t.page.isVisible('#home2'), 'Quitter : pas de retour au Multivers');
     check((await ls(t.page, t.pre, 'v2.games')) === null, 'un niveau a été compté comme partie');
+    // coming back: the counter starts again at 1 (attempts of this visit), the total stays saved
+    await t.page.tap('[data-go=m1n1]'); await wait(200);
+    check(await t.page.evaluate(() => document.getElementById('lvlTry').textContent === 'Essai 1' && document.getElementById('lvlMsg').textContent === 'Essai 1'), 'compteur pas remis à 1 en revenant');
     check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
   async 'multivers : entraînement, points de reprise prévus et posés (C / X)'(){
@@ -1069,6 +1073,7 @@ const TESTS = {
     check(await t.page.isVisible('#flagPut') && await t.page.isVisible('#flagDrop'), 'boutons de points de reprise absents');
     const cps = await t.page.evaluate(() => S.lvl.tl.cps);
     const a = await levelPilot(t.page, {until: 30, stopAfterCrash: 1});      // plays well until 30 s, then lets go
+    check(await t.page.evaluate(() => document.getElementById('lvlTry').textContent) === 'Essai 2', 'compteur d’essais de l’entraînement');
     const from = await t.page.evaluate(() => S.lvl.t);
     check(a.crashes.length === 1 && Math.abs(from - Math.max(...cps.filter(c => c <= a.crashes[0]))) < 1e-6, `reprise à ${from} s au lieu du dernier point prévu`);
     await t.page.evaluate(() => { while (S.lvl.wait > 0) update(1/60); });

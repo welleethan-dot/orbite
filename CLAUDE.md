@@ -376,7 +376,7 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   qu'afficher, classe `.lvlbar.seek`) : toucher ou glisser la barre, ou ← / → (5 %), saute à n'importe quel moment (`levelSeek`, calé sur un pas
   de la grille ; la fonction marche dans tous les modes pour les tests). Ce moment devient le point de reprise (`v.seekT`), les drapeaux posés
   après sont retirés, et le meilleur % d'entraînement n'est plus gardé pour cette séance (`v.seeked`).
-- **Essais** : « Essai n » (cumulés entre les sessions), barre de % en haut (repère du meilleur %), choc → % affiché 0,6 s puis relance
+- **Essais** : **compteur de la visite** (demande du propriétaire, 18/12/2026) : « Essai n » en petit sous la barre (`#lvlTry`) et en grand à chaque relance, 1 en entrant dans le niveau, +1 après chaque choc, en essai comme en entraînement (un saut sur la barre ne compte pas), remis à 1 en revenant ; le total des essais (`v2.levels`, `t`) reste sur l'écran de fin. Barre de % en haut (repère du meilleur %), choc → % affiché 0,6 s puis relance
   à 0 % (≈ 0,95 s en tout). Quitter (pause → Retour) ne compte pas l'essai. Espace saute, Échap met en pause.
 - **Entraînement** : drapeaux posés par le joueur (bouton drapeau / C, retirer le dernier : bouton / X ; un toucher sur ces boutons ne fait
   jamais sauter). **Reprise** (`levelRespawn`, correction du 18/12/2026 : un point prévu passé ensuite l'emportait sur le drapeau) : dès que le
