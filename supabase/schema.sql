@@ -573,20 +573,22 @@ revoke all on all tables in schema stats from public, anon, authenticated;
 -- Une ligne par mission : réussites, appareils, jours où elle était proposée, et taux de réussite = appareils qui l'ont
 -- réussie ce jour-là / appareils qui ont joué ce jour-là avec les missions débloquées (grade ≥ 1 ; les parties de la 3.0,
 -- sans grade, comptent toutes). Missions de la semaine : jours = jours où elle a été réussie au moins une fois.
+-- 3.2 : les missions du parcours d'accueil (différentes pour chaque joueur) sont à part (« Accueil »), sans %.
 create or replace view stats.missions as
-  with ok as (select aid, (at at time zone 'Europe/Paris')::date jour, data->>'txt' txt, data->>'lvl' lvl, coalesce((data->>'week')::boolean, false) semaine
+  with ok as (select aid, (at at time zone 'Europe/Paris')::date jour, data->>'txt' txt, data->>'lvl' lvl, coalesce((data->>'week')::boolean, false) semaine,
+                     coalesce((data->>'acc')::boolean, false) accueil
               from public.events where kind = 'view' and data->>'s' = 'mission' and version not like '%-test'),
   joue as (select (at at time zone 'Europe/Paris')::date jour, count(distinct aid) n from public.events
            where kind = 'game' and data->>'train' is null and version not like '%-test' and coalesce((data->>'grade')::int, 1) >= 1 group by 1),
-  par_jour as (select txt, lvl, semaine, jour, count(distinct aid) reussi from ok group by 1, 2, 3, 4)
-  select case when d.semaine then 'Semaine' else 'Jour' end as type,
+  par_jour as (select txt, lvl, semaine, accueil, jour, count(distinct aid) reussi from ok group by 1, 2, 3, 4, 5)
+  select case when d.accueil then (case when d.semaine then 'Accueil (semaine)' else 'Accueil' end) when d.semaine then 'Semaine' else 'Jour' end as type,
     case d.lvl when 'F' then 'Facile' when 'M' then 'Moyen' when 'D' then 'Difficile' when 'T' then 'Très difficile' when 'L' then 'Légendaire' else d.lvl end as niveau,
     d.txt as mission, sum(d.reussi) as reussites, count(*) as jours,
-    case when d.semaine then null else round(100.0 * sum(d.reussi) / nullif(sum(j.n), 0), 1) end as pct_reussite,
+    case when d.semaine or d.accueil then null else round(100.0 * sum(d.reussi) / nullif(sum(j.n), 0), 1) end as pct_reussite,
     max(d.jour) as derniere_fois
   from par_jour d left join joue j on j.jour = d.jour
-  group by d.semaine, d.lvl, d.txt
-  order by d.semaine, pct_reussite desc nulls last, reussites desc;
+  group by d.accueil, d.semaine, d.lvl, d.txt
+  order by d.accueil, d.semaine, pct_reussite desc nulls last, reussites desc;
 revoke all on all tables in schema stats from public, anon, authenticated;
 
 -- Tableau de bord du propriétaire (2.6) : tous les chiffres clés en une seule requête.

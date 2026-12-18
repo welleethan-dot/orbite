@@ -169,3 +169,24 @@ Règle : chaque jour au moins une mission Facile ou Moyenne (sauf le dimanche �
 - S2 Ven : 33 frôlements en une partie. S2 Dim : « Série de frôlements x30 » (au lieu de x15 dans 3 parties).
 - S3 et S4 validées, missions remplacées (✎) validées.
 - **Construit dans le jeu** : `js/16-missions.js` (calendrier `MISSION_WEEKS`, la source de vérité ; ce document est l'historique).
+
+## Calendrier de l'année (proposition du 13/12/2026, à corriger mois par mois)
+52 semaines à partir du lundi 07/12/2026 (semaines 1 à 4 = les 4 semaines en jeu depuis la 3.0), puis on écrit l'année suivante.
+Chaque jour : une mission Facile ou Moyenne + une Difficile ou plus ; dimanche ⭐ un cran au-dessus. Un thème par semaine.
+Thèmes proposés (cycle de 8, avec des variantes à chaque passage) : Découverte · Frôlements · Éclats · Endurance · Précision ·
+Paliers · Collection · Maîtrise. Semaines spéciales possibles : Noël, Nouvel an, été, anniversaire du jeu.
+
+### Janvier (semaines 5 à 8, du 04/01 au 31/01/2027) — brouillon
+(voir la réponse du 13/12 ; ★ = nouveau type de mission à programmer)
+
+## Calendrier mixte (décision du propriétaire, 13/12/2026)
+- Au lancement public, tout repart de zéro.
+- Dès qu'un joueur devient Cadet : **parcours d'accueil personnel de 4 semaines** (28 jours, surtout F et M), puis il rejoint le
+  **calendrier commun** de l'année (mêmes missions le même jour pour tout le monde, événements datés).
+- Les joueurs déjà Cadets passent directement au calendrier commun.
+- Proposition des 4 semaines d'accueil : voir la réponse du 13/12 (Premiers tours · Frôlements · Éclats · Vers Pilote).
+
+### Parcours d'accueil — version corrigée et construite (3.2)
+Corrections du propriétaire : S1 J3 « Série x5 », S2 J9 « Série x13 », S2 J14 « Série x20 avant le tour 20 ».
+Avancée : jour par jour du calendrier. Source de vérité : `WELCOME_WEEKS` dans `js/16-missions.js`.
+Simulation « x20 avant le tour 20 » : 9 / 20 pour un pilote parfait, médiane x18.

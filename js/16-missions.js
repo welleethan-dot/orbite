@@ -86,46 +86,111 @@ const MISSION_WEEKS = [
   ]},
 ];
 
+// ---------- welcome route (3.2) ----------
+// The owner's « mélange » (13/12/2026): from the day a player becomes « Cadet de l'espace », 28 days of gentle missions
+// (one day of the route per calendar day, played or not), then the common calendar above, the same for everyone.
+const WELCOME_DAYS = 28;
+const WELCOME_WEEKS = [
+  {theme: 'Premiers tours', week: M_('M', 'Jouer 4 jours sur 7', (runs, w) => [w.days, 4], 'Un jour compte dès qu’une partie y est jouée.'),
+   days: [
+    [M_('F', 'Jouer 3 parties', countOf(() => true, 3)), M_('F', 'Atteindre 20 tours', bestOf(r => r.l, 20))],
+    [M_('F', 'Passer la pluie d’astéroïdes (tour 30)', bestOf(r => r.l, 30)), M_('M', '100 tours dans la journée', sumOf(r => r.l, 100))],
+    [M_('F', 'Série de frôlements x5', bestOf(r => r.c, 5), 'Plusieurs frôlements à moins de 2,5 secondes d’écart forment une série.'), M_('M', 'Atteindre les astéroïdes rapides (tour 40)', bestOf(r => r.l, 40))],
+    [M_('F', 'Tenir 1 minute en une partie', timeOf(60)), M_('M', '3 parties de 20 tours ou plus', countOf(r => r.l >= 20, 3))],
+    [M_('F', '5 éclats dans la journée', sumOf(r => r.s, 5), 'Un éclat rare compte pour 3.'), M_('M', 'Atteindre 30 tours 2 parties d’affilée', rowOf(r => r.l >= 30, 2))],
+    [M_('F', 'Battre le score de sa partie précédente', runs => [runs.some(r => r.l > r.prev) ? 1 : 0, 1]), M_('M', '150 tours dans la journée', sumOf(r => r.l, 150))],
+    [M_('M', 'Atteindre 50 tours (la première inversion)', bestOf(r => r.l, 50)), M_('D', 'Atteindre 60 tours', bestOf(r => r.l, 60))],
+  ]},
+  {theme: 'Frôlements', week: M_('M', '100 frôlements dans la semaine', (runs, w) => [w.n, 100], 'Tous les frôlements de la semaine s’additionnent.'),
+   days: [
+    [M_('F', 'Série de frôlements x3', bestOf(r => r.c, 3)), M_('F', '10 frôlements dans la journée', sumOf(r => r.n, 10))],
+    [M_('M', 'Série de frôlements x13', bestOf(r => r.c, 13)), M_('M', '10 frôlements en une partie', bestOf(r => r.n, 10))],
+    [M_('F', 'Un frôlement avant le tour 5', bestOf(r => r.n5, 1)), M_('M', 'Série de frôlements x8', bestOf(r => r.c, 8))],
+    [M_('F', 'Atteindre 15 tours sans aucun frôlement', bestOf(r => r.nn, 15)), M_('M', '30 frôlements dans la journée', sumOf(r => r.n, 30))],
+    [M_('M', 'Série de frôlements x10', bestOf(r => r.c, 10)), M_('M', 'Frôler un astéroïde rapide', sumOf(r => r.fn, 1), 'Les astéroïdes rapides arrivent au tour 40 : on les reconnaît à leur traînée.')],
+    [M_('F', '2 séries d’au moins x3 dans la même partie', bestOf(r => r.c3, 2)), M_('M', '20 frôlements en une partie', bestOf(r => r.n, 20))],
+    [M_('M', 'Série de frôlements x15', bestOf(r => r.c, 15)), M_('D', 'Série x20 avant le tour 30', bestOf(r => r.b30, 20), 'La série doit atteindre x20 avant que vous ayez fait 30 tours.')],
+  ]},
+  {theme: 'Éclats', week: M_('M', '100 éclats dans la semaine', (runs, w) => [w.s, 100], 'Tous les éclats de la semaine s’additionnent. Un éclat rare compte pour 3.'),
+   days: [
+    [M_('F', '10 éclats dans la journée', sumOf(r => r.s, 10), 'Un éclat rare compte pour 3.'), M_('F', 'Un éclat rare avant le tour 15', bestOf(r => r.r15, 1), 'Les éclats rares sont collés à un astéroïde.')],
+    [M_('F', '5 éclats en une partie', bestOf(r => r.s, 5)), M_('M', '2 éclats rares en une partie', bestOf(r => r.r, 2))],
+    [M_('F', 'Atteindre 20 tours sans aucun éclat', bestOf(r => r.l0, 20)), M_('M', '15 éclats en une partie', bestOf(r => r.s, 15), 'Un éclat rare compte pour 3.')],
+    [M_('F', '3 éclats rares dans la journée', sumOf(r => r.r, 3)), M_('M', '30 éclats dans la journée', sumOf(r => r.s, 30))],
+    [M_('M', 'Atteindre 40 tours avec moins de 5 éclats', bestOf(r => r.l5, 40), 'Au tour 40, vous devez avoir 4 éclats au plus. Un éclat rare compte pour 3.'), M_('M', '3 éclats rares en une partie', bestOf(r => r.r, 3))],
+    [M_('F', '2 parties avec au moins 5 éclats', countOf(r => r.s >= 5, 2)), M_('M', '20 éclats en une partie', bestOf(r => r.s, 20))],
+    [M_('M', '5 éclats normaux sans aucun éclat rare', bestOf(r => r.no, 5), 'Ramassez 5 éclats normaux sans toucher un seul éclat rare.'), M_('D', '25 éclats en une partie', bestOf(r => r.s, 25))],
+  ]},
+  {theme: 'Vers Pilote', week: M_('D', 'Réussir les 2 missions du jour 4 jours sur 7', (runs, w) => [w.full, 4]),
+   days: [
+    [M_('F', 'Atteindre 40 tours dans 2 parties', countOf(r => r.l >= 40, 2)), M_('M', '200 tours dans la journée', sumOf(r => r.l, 200))],
+    [M_('F', 'Passer une inversion', bestOf(r => r.f, 1), 'La première inversion arrive au tour 50.'), M_('M', 'Série de frôlements x12', bestOf(r => r.c, 12))],
+    [M_('M', '3 parties de 30 tours ou plus', countOf(r => r.l >= 30, 3)), M_('M', '2 inversions dans la même partie', bestOf(r => r.f, 2), 'Les inversions arrivent au tour 50, puis tous les 8 tours.')],
+    [M_('F', '150 sauts dans la journée', sumOf(r => r.h, 150), 'Chaque changement d’orbite compte pour un saut.'), M_('M', 'Tenir 2 minutes en une partie', timeOf(120))],
+    [M_('M', '3 parties d’affilée, chacune plus longue que la précédente', growing(3, 1, 10), 'La première partie doit faire au moins 10 tours ; une partie plus courte fait repartir à zéro.'), M_('M', '4 éclats rares en une partie', bestOf(r => r.r, 4))],
+    [M_('M', 'Atteindre 50 tours 2 parties d’affilée', rowOf(r => r.l >= 50, 2)), M_('D', '300 tours dans la journée', sumOf(r => r.l, 300))],
+    [M_('D', 'Atteindre 80 tours', bestOf(r => r.l, 80)), M_('D', 'Série de frôlements x25', bestOf(r => r.c, 25))],
+  ]},
+];
+
 // ---------- the save ----------
 // day: runs of the day, missions done ('a', 'b', 'bonus'); week (Monday): totals, weekly mission done, full days;
 // full / fullN: last full day and full days in a row; wlast / weekN: same for weekly missions (grade Légende).
-const freshMissions = () => ({day: null, runs: [], done: [], wk: null, w: {l: 0, n: 0, s: 0, full: 0}, wdone: false,
+const freshMissions = () => ({day: null, runs: [], done: [], wk: null, w: {l: 0, n: 0, s: 0, full: 0, days: 0}, wdone: false,
   full: null, fullN: 0, wlast: null, weekN: 0, lastLaps: null, top3: null});
 let missions = Object.assign(freshMissions(), store.get('v2.missions', {}));
+// start: the day the welcome route began; 'wait' while not a Cadet yet; 'skip' for players who were already Cadets (3.2).
+if (missions.start === undefined) missions.start = ranks.rank >= 1 ? 'skip' : 'wait';
 const saveMissions = () => { missions.runs = missions.runs.slice(-120); store.set('v2.missions', missions); };
 const mondayKey = (offset = 0) => { const d = new Date(Date.now() + dayShift*864e5); return dayKey(offset - (d.getDay() + 6) % 7); };
 let missionTestDay = TEST_TOOLS ? store.get('missionDay', null) : null;   // /beta/ only: {wi, d} chosen in the test mode
+const welcomeDay = () => /^\d{4}-/.test(missions.start || '') && dayNum(dayKey()) - dayNum(missions.start) < WELCOME_DAYS
+  ? Math.max(0, dayNum(dayKey()) - dayNum(missions.start)) : null;   // 0 to 27 on the welcome route, else null
 function calendarDay(){
+  const t = missionTestDay, n = t ? (t.acc ? t.wi*7 + t.d : null) : welcomeDay();
+  if (n !== null){                                // the welcome route
+    const W = WELCOME_WEEKS[Math.floor(n/7)];
+    return {theme: W.theme, week: W.week, wi: Math.floor(n/7), d: n % 7, today: W.days[n % 7], welcome: true, n};
+  }
   const mon = mondayKey(), w = Math.floor((dayNum(mon) - dayNum(MISSION_START))/7);
   let d = (new Date(Date.now() + dayShift*864e5).getDay() + 6) % 7;
   let wi = ((w % MISSION_WEEKS.length) + MISSION_WEEKS.length) % MISSION_WEEKS.length;
-  if (missionTestDay){ wi = missionTestDay.wi; d = missionTestDay.d; }
+  if (t){ wi = t.wi; d = t.d; }
   const W = MISSION_WEEKS[wi];
   return {theme: W.theme, week: W.week, wi, d, today: W.days[d]};
 }
+// First day of the current mission week: Monday, or every 7 days from the start of the welcome route.
+function weekStart(){
+  const n = welcomeDay();
+  return n === null ? mondayKey() : dayKey(-(n % 7));
+}
 function missionsRoll(){                          // a new day (and maybe a new week)
-  const today = dayKey(), mon = mondayKey();
-  if (missions.wk !== mon){ missions.wk = mon; missions.w = {l: 0, n: 0, s: 0, full: 0}; missions.wdone = false; }
+  if (missions.start === 'wait' && missionsOpen()) missions.start = dayKey();   // just became a Cadet: the welcome route begins
+  const today = dayKey(), mon = weekStart();
+  if (missions.wk !== mon){ missions.wk = mon; missions.w = {l: 0, n: 0, s: 0, full: 0, days: 0}; missions.wdone = false; }
   if (missions.day !== today){ missions.day = today; missions.runs = []; missions.done = []; }
 }
 const missionsShown = () => !window.__noMissions;
 const missionsOpen = () => ranks.rank >= 1;          // 3.1: unlocked at the grade « Cadet de l'espace » (owner's decision)
 const missionsOn = () => missionsShown() && missionsOpen();
 const fullStreak = () => missions.full && dayNum(dayKey()) - dayNum(missions.full) <= 1 ? missions.fullN : 0;
-const weekStreak = () => missions.wlast && (dayNum(mondayKey()) - dayNum(missions.wlast))/7 <= 1 ? missions.weekN : 0;
+const weekStreak = () => missions.wlast && dayNum(weekStart()) - dayNum(missions.wlast) <= 13 ? missions.weekN : 0;
 
 // ---------- the run being played ----------
 // S.m: what the missions need to know about this run, kept up to date during it.
-function mRun(){ return S.m || (S.m = {r: 0, g: 0, no: 0, ro: 0, sl: 0, c5: 0, c15: 0, fn: 0, nn: 0, l5: 0, h90: 0, x15: false, cs: false, lap: 0, tick: 0}); }
+function mRun(){ return S.m || (S.m = {r: 0, g: 0, no: 0, ro: 0, sl: 0, c3: 0, c5: 0, c15: 0, fn: 0, nn: 0, l5: 0, l0: 0, h90: 0, n5: 0, r15: 0, b30: 0, x15: false, cs: false, lap: 0, tick: 0}); }
 const mActive = () => missionsOn() && !testRun && !S.tuto && mode === 'play';
 function missionGem(hard){                        // a crystal picked up
   if (!mActive()) return; const m = mRun();
-  if (hard){ m.r++; if (m.g === 0) m.ro = m.r; } else { m.g++; if (m.r === 0) m.no = m.g; }
+  if (hard){ m.r++; if (m.g === 0) m.ro = m.r; if (S.laps < 15) m.r15++; } else { m.g++; if (m.r === 0) m.no = m.g; }
   missionsLive();
 }
 function missionNear(o){                          // a near miss (after the chain was updated)
   if (!mActive()) return; const m = mRun();
+  if (S.nearChain === 3) m.c3++;
   if (S.nearChain === 5) m.c5++;
+  if (S.laps < 5) m.n5++;                       // before lap 5 (3.2)
+  if (S.laps < 30) m.b30 = Math.max(m.b30, S.nearChain);   // chain reached before lap 30 (3.2)
   if (S.nearChain === 15) m.c15++;
   if (o && o.w) m.fn++;
   if ((S.bestChain || 0) < 2) m.sl = S.near;
@@ -138,6 +203,7 @@ function missionTick(dt){                         // every frame of a real run
     m.lap = S.laps;
     if (!S.near) m.nn = S.laps;
     if (S.shards < 5) m.l5 = S.laps;
+    if (S.shards === 0) m.l0 = S.laps;
     if ((S.hops || 0) <= 90) m.h90 = S.laps;
   }
   if (!m.x15 && S.nearChain === 15 && S.ct - S.lastNear >= 2.5){ m.x15 = true; m.tick = 1; }   // the chain stopped right at x15
@@ -147,10 +213,11 @@ function missionTick(dt){                         // every frame of a real run
 function runSummary(live){
   const m = mRun();
   return {l: S.laps, t: Math.round(S.t*10)/10, n: S.near || 0, c: S.bestChain || 0, s: S.shards, r: m.r, g: m.g, f: S.flips || 0,
-    h: S.hops || 0, no: m.no, ro: m.ro, sl: m.sl, c5: m.c5, c15: m.c15, fn: m.fn, nn: m.nn, l5: m.l5, h90: m.h90,
+    h: S.hops || 0, no: m.no, ro: m.ro, sl: m.sl, c3: m.c3, c5: m.c5, c15: m.c15, fn: m.fn, nn: m.nn, l5: m.l5, l0: m.l0, h90: m.h90, n5: m.n5, r15: m.r15, b30: m.b30,
     x15: m.x15 || (!live && S.nearChain === 15), cs: m.cs, prev: missions.lastLaps ?? 0, live: !!live};
 }
-const weekTotals = (live) => ({l: missions.w.l + (live ? live.l : 0), n: missions.w.n + (live ? live.n : 0), s: missions.w.s + (live ? live.s : 0), full: missions.w.full});
+const weekTotals = (live) => ({l: missions.w.l + (live ? live.l : 0), n: missions.w.n + (live ? live.n : 0), s: missions.w.s + (live ? live.s : 0), full: missions.w.full,
+  days: (missions.w.days || 0) + (live && !missions.runs.length ? 1 : 0)});
 
 // ---------- checking ----------
 let mJustDone = [];                               // completed during this run: shown after it
@@ -173,7 +240,7 @@ function missionsCheck(live, final){
     const ms = cal.week, [v, g] = ms.p(runs, weekTotals(live));
     if (v >= g){
       missions.wdone = true; missionReward(ms, WEEK_GEMS[ms.lvl], true);
-      missions.weekN = missions.wlast === mondayKey(-7) ? missions.weekN + 1 : 1; missions.wlast = mondayKey();
+      missions.weekN = missions.wlast && dayNum(weekStart()) - dayNum(missions.wlast) <= 13 ? missions.weekN + 1 : 1; missions.wlast = weekStart();
     }
   }
   saveMissions();
@@ -182,7 +249,7 @@ function missionsCheck(live, final){
 function missionReward(ms, gems, week){
   giveGems(gems);
   const item = {ms, gems, week}; mJustDone.push(item);
-  track('view', {s: 'mission', lvl: ms.lvl, week, txt: ms.text.slice(0, 90)});
+  track('view', {s: 'mission', lvl: ms.lvl, week, txt: ms.text.slice(0, 90), acc: !!calendarDay().welcome});
   if (mode === 'play') missionToast(item);
 }
 function missionsLive(){ if (!mActive()) return; const live = runSummary(true); missionsCheck(live, false); missionHud(live); }
@@ -212,6 +279,7 @@ function missionsRunEnd(){
   if (!missionsOn() || testRun || S.tuto){ mJustDone = []; return null; }
   missionsRoll();
   const r = runSummary(false); r.live = false;
+  if (!missions.runs.length) missions.w.days = (missions.w.days || 0) + 1;   // a day played this week
   missions.runs.push(r); missions.lastLaps = S.laps;
   missions.w.l += r.l; missions.w.n += r.n; missions.w.s += r.s;
   missionsCheck(null, true);
@@ -289,7 +357,7 @@ function renderMissions(){
   if (!missionsOn()) return;
   missionsRoll();
   const cal = calendarDay(), runs = missions.runs, w = weekTotals(null);
-  $('msWeekNum').textContent = `Missions · semaine ${cal.wi + 1}`; $('msTheme').textContent = cal.theme;
+  $('msWeekNum').textContent = cal.welcome ? `Missions d’accueil · jour ${cal.n + 1} / ${WELCOME_DAYS}` : `Missions · semaine ${cal.wi + 1}`; $('msTheme').textContent = cal.theme;
   const now = new Date(Date.now() + dayShift*864e5), midnight = new Date(now); midnight.setHours(24, 0, 0, 0);
   $('msTime').textContent = `Nouvelles missions dans ${untilText(midnight - now)}`;
   const day = $('msDay'); day.replaceChildren();
@@ -367,10 +435,11 @@ $('overMissions').addEventListener('click', () => openMissions('over'));
 // ---------- test mode (/beta/ only): choose the day of the calendar ----------
 function missionTestUI(){
   const auto = !missionTestDay;
-  for (const b of document.querySelectorAll('#mtWeek .chip')) b.setAttribute('aria-pressed', String(auto ? b.dataset.w === 'auto' : +b.dataset.w === missionTestDay.wi));
+  const key = auto ? 'auto' : (missionTestDay.acc ? 'a' : '') + missionTestDay.wi;
+  for (const b of document.querySelectorAll('#mtWeek .chip')) b.setAttribute('aria-pressed', String(b.dataset.w === key));
   for (const b of document.querySelectorAll('#mtDay .chip')) b.setAttribute('aria-pressed', String(!auto && +b.dataset.d === missionTestDay.d));
   const cal = calendarDay();
-  $('mtNow').textContent = `Semaine ${cal.wi + 1} (${cal.theme}), ${['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][cal.d]} : ` + cal.today.map(ms => ms.text).join(' · ');
+  $('mtNow').textContent = (cal.welcome ? `Accueil, jour ${cal.n + 1} (${cal.theme}) : ` : `Semaine ${cal.wi + 1} (${cal.theme}), ${['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][cal.d]} : `) + cal.today.map(ms => ms.text).join(' · ');
 }
 function missionTestSet(v){
   missionTestDay = v; store.set('missionDay', v);
@@ -378,9 +447,10 @@ function missionTestSet(v){
 }
 if (TEST_TOOLS){
   $('mtWeek').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return;
-    missionTestSet(b.dataset.w === 'auto' ? null : {wi: +b.dataset.w, d: missionTestDay ? missionTestDay.d : calendarDay().d}); });
+    const w = b.dataset.w, d = missionTestDay ? missionTestDay.d : calendarDay().d;
+    missionTestSet(w === 'auto' ? null : w[0] === 'a' ? {wi: +w.slice(1), d, acc: true} : {wi: +w, d}); });
   $('mtDay').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return;
-    missionTestSet({wi: missionTestDay ? missionTestDay.wi : calendarDay().wi, d: +b.dataset.d}); });
+    const c = calendarDay(); missionTestSet({wi: missionTestDay ? missionTestDay.wi : c.wi, d: +b.dataset.d, acc: missionTestDay ? !!missionTestDay.acc : !!c.welcome}); });
   $('mtReset').addEventListener('click', () => { missions.runs = []; missions.done = []; saveMissions(); missionsBadge(); $('mtReset').textContent = 'Missions du jour remises à zéro'; });
   new MutationObserver(() => { if (!$('test').hidden){ missionTestUI(); $('mtReset').textContent = 'Missions du jour à zéro'; } }).observe($('test'), {attributes: true, attributeFilter: ['hidden']});
 }

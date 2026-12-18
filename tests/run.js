@@ -614,6 +614,43 @@ const TESTS = {
     check(await P.isHidden('#msLock') && await P.isVisible('#msBody'), 'écran des missions toujours verrouillé');
     check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
   },
+  async 'missions : parcours d’accueil de 28 jours'(){
+    const t = await open('app', {missions: true, store: {'v2.ranks': {rank: 0, done: [], inv3: 0}}}), P = t.page;
+    const st = () => P.evaluate(() => ({start: missions.start, done: [...missions.done], wdone: missions.wdone, days: missions.w.days}));
+    check((await st()).start === 'wait', 'parcours pas en attente avant le grade Cadet');
+    await P.evaluate(() => { ranks.rank = 1; saveRanks(); missionsBadge(); });
+    check((await st()).start === await P.evaluate(() => dayKey()), 'parcours pas lancé le jour de la promotion');
+    await P.tap('#missBtn'); await wait(150);
+    check((await P.textContent('#msWeekNum')).includes('jour 1 / 28') && (await P.textContent('#msTheme')) === 'Premiers tours'
+      && (await P.textContent('#msDay')).includes('Jouer 3 parties') && (await P.textContent('#msWeek')).includes('Jouer 4 jours sur 7'), 'premier jour du parcours faux');
+    await P.tap('#msClose');
+    const run = async (shift, setup) => {
+      await P.evaluate(x => { dayShift = x; ui.show('menu'); }, shift);
+      await P.tap('#play'); await wait(200); await P.evaluate(setup || (() => {}));
+      await P.evaluate(() => { S.rocks = []; gameOver(); });
+      for (let i = 0; i < 40 && !(await P.isVisible('#over')); i++){ await wait(120);
+        for (const b of ['#mwOk', '#swOk', '#rgOk', '#secondNo']) if (await P.isVisible(b)) await P.tap(b); }
+    };
+    // one calendar day = one day of the route; « Jouer 4 jours sur 7 » counts the days played this week
+    for (const d of [0, 1, 3, 5]) await run(d, () => { S.laps = 12; S.t = 30; });
+    let s = await st(); check(s.wdone && s.days === 4, 'mission de la semaine « 4 jours sur 7 » ratée ' + JSON.stringify(s));
+    // day 10: a near miss before lap 5
+    await run(9, () => { S.laps = 2; nearMiss({a: 0, lane: 0}); });
+    s = await st(); check(s.done.includes('a'), 'frôlement avant le tour 5 non compté ' + JSON.stringify(s));
+    // day 14: a x20 chain before lap 30 (not after)
+    await run(13, () => { S.laps = 35; for (let i = 0; i < 20; i++){ S.ct += 1; nearMiss({a: 0, lane: 0}); } });
+    s = await st(); check(!s.done.includes('b'), 'série x20 après le tour 30 comptée');
+    await run(13, () => { S.laps = 10; for (let i = 0; i < 20; i++){ S.ct += 1; nearMiss({a: 0, lane: 0}); } });
+    s = await st(); check(s.done.includes('b'), 'série x20 avant le tour 30 non comptée ' + JSON.stringify(s));
+    // day 29: the common calendar
+    await P.evaluate(() => { dayShift = 28; ui.show('menu'); }); await P.tap('#homeFromOver').catch(() => {}); await P.tap('#missBtn'); await wait(150);
+    check((await P.textContent('#msWeekNum')).startsWith('Missions · semaine'), 'pas de calendrier commun après 28 jours : ' + await P.textContent('#msWeekNum'));
+    check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
+    // a player who was already a Cadet skips the route
+    const u = await open('app', {missions: true});
+    check((await u.page.evaluate(() => missions.start)) === 'skip', 'parcours imposé à un joueur déjà Cadet');
+    await u.close();
+  },
   async 'missions : choix du jour sur /beta/'(){
     const t = await open('beta', {missions: true}), P = t.page;
     for (let i = 0; i < 5; i++) await P.tap('#title');
@@ -917,7 +954,7 @@ const TESTS = {
   // Tests run 3 at a time (WORKERS=1 for one by one). Those that measure real time (pilot, frame rate) run alone, at the end.
   const SOLO = ['équité', 'dessin allégé', 'images effacées'], isSolo = ([name]) => SOLO.some(k => name.includes(k));
   const workers = Math.max(1, +process.env.WORKERS || 3), group = chosen.filter(t => !isSolo(t)), alone = chosen.filter(isSolo);
-  const LONG = ['missions', 'didacticiel', 'série de jours', 'défi entre amis', 'grades', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
+  const LONG = ['parcours', 'missions', 'didacticiel', 'série de jours', 'défi entre amis', 'grades', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
   group.sort((a, b) => rank(a) - rank(b));                     // the longest ones start first
   let failed = 0; const t0 = Date.now();
   const runOne = async ([name, fn]) => {
