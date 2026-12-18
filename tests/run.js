@@ -1083,6 +1083,13 @@ const TESTS = {
     check(await t.page.evaluate(() => S.lvl.cps.length === 1), 'X ne retire pas le dernier point');
     await levelPilot(t.page, {hops: false, stopAfterCrash: 1});
     check(Math.abs(await t.page.evaluate(() => S.lvl.t) - flagT) < 1e-6, 'reprise pas au point posé');
+    // the flag still wins once the probe has passed a planned checkpoint further on (owner, 18/12/2026)
+    const later = await t.page.evaluate(f => S.lvl.tl.cps.find(c => c > f + .5), flagT);
+    check(later > flagT, 'pas de point prévu après le drapeau');
+    await t.page.evaluate(() => { while (S.lvl.wait > 0) update(1/60); });
+    const b = await levelPilot(t.page, {until: later + 1, stopAfterCrash: 1});
+    const back2 = await t.page.evaluate(() => ({t: S.lvl.t, reached: S.lvl.reached}));
+    check(b.crashes.length === 1 && b.crashes[0] > later && back2.reached.includes(later) && Math.abs(back2.t - flagT) < 1e-6, 'drapeau ignoré après un point prévu : ' + JSON.stringify({later, flagT, ...back2, c: b.crashes}));
     const r = await levelPilot(t.page);                                       // the end, from the flag
     check(r.end && (await t.page.textContent('#leTitle')) === 'Entraînement terminé', 'fin de l’entraînement');
     const rec = (await ls(t.page, t.pre, 'v2.levels')).m1n1;
@@ -1165,15 +1172,18 @@ const TESTS = {
       for (let i = 0; i < 30; i++){ update(1/60); over = Math.max(over, (S.r - to)*Math.sign(to - from)); }
       return {float: v.float, secs: n/60, over}; });
     check(fl.float && fl.secs > .15 && fl.secs < .5 && fl.over > 0, 'apesanteur : ' + JSON.stringify(fl));
-    // chaser: follows the probe's orbit until it locks, then keeps it; staying on it is a crash, leaving it is safe
+    // chaser (owner, 18/12/2026): slow, it stays on its orbit; its boost (last second) follows the probe from orbit to orbit, then it
+    // locks 0.4 s before its step and keeps it; staying on it is a crash, leaving it is safe
     const ch = await t.page.evaluate(h => { const v = S.lvl; levelSeek(h - 2.6); v.wait = 0; S.lane = 1; S.r = lanes[1];
       const step = () => { S.rocks = S.rocks.filter(r => r.chase); v.fx = []; update(1/60); };              // only the chaser
-      let seen = null; while (v.t < h - 1.6){ step(); seen = S.rocks.find(r => r.chase) || seen; }
-      const before = seen && seen.lane; hop(); step(); step(); const follow = seen && seen.lane;   // it follows
-      while (v.t < h - .9) step(); const locked = seen.locked, lane = seen.lane;
-      hop(); while (v.t < h - .5) step(); const kept = seen.lane;                                      // it keeps its orbit
-      return {before, follow, locked, lane, kept, probe: S.lane}; }, tl.h[0]);
-    check(ch.before === 1 && ch.follow === 0 && ch.locked && ch.kept === ch.lane && ch.probe !== ch.lane, 'poursuivant : ' + JSON.stringify(ch));
+      let seen = null; while (v.t < h - 1.8){ step(); seen = S.rocks.find(r => r.chase) || seen; }
+      const before = seen && seen.lane; hop(); for (let i = 0; i < 10; i++) step(); const slow = seen.lane, boost0 = !!seen.boost;   // slow: it stays
+      while (v.t < h - .8) step(); const boost = !!seen.boost, follow = seen.lane, r0 = seen.rr;                 // boost: it comes onto the probe's orbit
+      hop(); for (let i = 0; i < 8; i++) step(); const follow2 = seen.lane, moved = Math.abs(seen.rr - lanes[seen.lane]) < Math.abs(r0 - lanes[seen.lane]);
+      while (v.t < h - .35) step(); const locked = seen.locked, lane = seen.lane;
+      hop(); while (v.t < h - .1) step(); const kept = seen.lane;                                      // it keeps its orbit
+      return {before, slow, boost0, boost, follow, follow2, moved, locked, lane, kept, probe: S.lane}; }, tl.h[0]);
+    check(ch.before === 1 && ch.slow === 1 && !ch.boost0 && ch.boost && ch.follow === 0 && ch.follow2 === 1 && ch.moved && ch.locked && ch.kept === ch.lane && ch.probe !== ch.lane, 'poursuivant : ' + JSON.stringify(ch));
     const hit = await t.page.evaluate(h => { const v = S.lvl; levelSeek(h - 2.6); v.wait = 0;
       while (!(v.dead > 0) && v.t < h + .5){ S.rocks = S.rocks.filter(r => r.chase); v.fx = []; update(1/60); } return {dead: v.dead > 0, t: v.t}; }, tl.h[0]);
     check(hit.dead && Math.abs(hit.t - tl.h[0]) < .15, 'poursuivant sans esquive : ' + JSON.stringify(hit));
@@ -1295,39 +1305,55 @@ const TESTS = {
     check(await t.page.evaluate(() => lanes[1]) === before, 'orbites pas rendues après le niveau');
     check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
-  async 'multivers : barre de progression (avancer et reculer dans le niveau, rien n’est compté)'(){
+  async 'multivers : barre de progression (en entraînement seulement, reprise au moment choisi)'(){
     const t = await open('app');
+    // a real attempt: the bar is display only, a touch does not move the level
     await openLevel(t);
+    await levelPilot(t.page, {secs: 6, until: 5});
+    let box = await t.page.evaluate(() => { const r = document.querySelector('.lvltrack').getBoundingClientRect(); return {x: r.left, y: r.top + r.height/2, w: r.width}; });
+    const t0 = await t.page.evaluate(() => S.lvl.t);
+    await t.page.mouse.click(box.x + box.w*.5, box.y); await t.page.keyboard.press('ArrowRight'); await wait(50);
+    let r = await t.page.evaluate(() => ({t: S.lvl.t, pe: getComputedStyle(document.querySelector('.lvltrack')).pointerEvents}));
+    check(r.t < t0 + 1 && r.pe === 'none', 'barre active dans un vrai essai : ' + JSON.stringify({t0, ...r}));
+    await t.page.evaluate(() => levelQuit()); await wait(200);
+    // training: touch, ← →, drag
+    await t.page.tap('[data-train=m1n1]'); await wait(200);
     await levelPilot(t.page, {secs: 8, until: 6});
-    const box = await t.page.evaluate(() => { const r = document.querySelector('.lvltrack').getBoundingClientRect(); return {x: r.left, y: r.top + r.height/2, w: r.width}; });
+    await t.page.keyboard.press('KeyC');                                      // a flag at ≈ 6 s, kept (before the moment chosen)
+    await levelPilot(t.page, {secs: 1});
+    box = await t.page.evaluate(() => { const r = document.querySelector('.lvltrack').getBoundingClientRect(); return {x: r.left, y: r.top + r.height/2, w: r.width}; });
     await t.page.tap('#lvlBar .lvltrack', {position: {x: box.w*.5, y: 4}}); await wait(100);
-    let r = await t.page.evaluate(() => ({t: S.lvl.t, scrub: S.lvl.scrub, dur: S.lvl.tl.dur, mode, lane: S.lane, msg: document.getElementById('lvlMsg').textContent}));
-    check(r.mode === 'play' && Math.abs(r.t - r.dur/2) < .5 && r.scrub === r.t, 'toucher le milieu de la barre : ' + JSON.stringify(r));
-    check(r.msg.startsWith('Aperçu · 49') || r.msg.startsWith('Aperçu · 50'), 'message : ' + r.msg);
+    r = await t.page.evaluate(() => ({t: S.lvl.t, seekT: S.lvl.seekT, dur: S.lvl.tl.dur, mode, cps: S.lvl.cps.length, msg: document.getElementById('lvlMsg').textContent}));
+    check(r.mode === 'play' && Math.abs(r.t - r.dur/2) < .5 && r.seekT === r.t && r.cps === 1, 'toucher le milieu de la barre : ' + JSON.stringify(r));
+    check(/^Entraînement · (49|50) %$/.test(r.msg), 'message : ' + r.msg);
     await t.page.keyboard.press('ArrowLeft'); await wait(50);
     const back = await t.page.evaluate(() => S.lvl.t);
     check(Math.abs(back - (r.t - r.dur*.05)) < .3, `← ne recule pas de 5 % : ${back}`);
     await t.page.keyboard.press('ArrowRight'); await t.page.keyboard.press('ArrowRight'); await wait(50);
     const fwd = await t.page.evaluate(() => S.lvl.t);
     check(Math.abs(fwd - (r.t + r.dur*.05)) < .3, `→ n’avance pas de 5 % : ${fwd}`);
-    // drag back to the start
-    await t.page.mouse.move(box.x + box.w*.8, box.y); await t.page.mouse.down(); await t.page.mouse.move(box.x + box.w*.1, box.y, {steps: 5}); await t.page.mouse.up(); await wait(50);
-    const drag = await t.page.evaluate(() => S.lvl.t/S.lvl.tl.dur);
-    check(Math.abs(drag - .1) < .02, `glisser sur la barre : ${drag}`);
-    check(await t.page.evaluate(() => S.lane === S.lane && !S.dead), 'un toucher sur la barre a fait sauter');
-    // a crash after a jump: back to that moment, nothing saved
-    const counts = async () => { const m = (await ls(t.page, t.pre, 'v2.levels') || {}).m1n1 || {t: 0, b: 0}; return JSON.stringify([m.t, m.b, m.d || false]); };
-    const recBefore = await counts();
-    const c = await levelPilot(t.page, {hops: false, stopAfterCrash: 1});
-    r = await t.page.evaluate(() => ({t: S.lvl.t, scrub: S.lvl.scrub}));
-    check(c.crashes.length === 1 && r.t === r.scrub, 'après un choc : ' + JSON.stringify(r));
-    { const now = await counts(); check(now === recBefore, 'essai compté après un saut dans le niveau : ' + recBefore + ' → ' + now); }
-    // the end of a scrubbed run: « Aperçu terminé », not « Niveau terminé », the level stays not done
+    await t.page.mouse.move(box.x + box.w*.8, box.y); await t.page.mouse.down(); await t.page.mouse.move(box.x + box.w*.3, box.y, {steps: 5}); await t.page.mouse.up(); await wait(50);
+    const drag = await t.page.evaluate(() => ({k: S.lvl.t/S.lvl.tl.dur, t: S.lvl.t, cps: S.lvl.cps.length}));
+    check(Math.abs(drag.k - .3) < .02 && drag.cps === 1, `glisser sur la barre : ${JSON.stringify(drag)}`);
+    // a crash: back to the moment chosen (later than the flag), not to a planned checkpoint
+    await t.page.evaluate(() => { while (S.lvl.wait > 0) update(1/60); });
+    const c = await levelPilot(t.page, {until: drag.t + 6, stopAfterCrash: 1});
+    r = await t.page.evaluate(() => ({t: S.lvl.t, seekT: S.lvl.seekT}));
+    check(c.crashes.length === 1 && r.t === drag.t && r.seekT === drag.t, 'après un choc : ' + JSON.stringify({c: c.crashes, ...r}));
+    // a flag placed after it wins; going back on the bar before a flag removes that flag
+    await t.page.evaluate(() => { while (S.lvl.wait > 0) update(1/60); });
+    await levelPilot(t.page, {secs: 2}); await t.page.keyboard.press('KeyC');
+    const f = await t.page.evaluate(() => S.lvl.cps[S.lvl.cps.length - 1].t);
+    await levelPilot(t.page, {hops: false, stopAfterCrash: 1});
+    check(Math.abs(await t.page.evaluate(() => S.lvl.t) - f) < 1e-6, 'drapeau posé après la barre ignoré');
+    await t.page.evaluate(() => levelSeek(S.lvl.tl.dur*.2));
+    check(await t.page.evaluate(() => S.lvl.cps.length === 1 && S.lvl.cps[0].t < S.lvl.seekT), 'drapeaux après le moment choisi gardés');
+    // nothing is validated, and the training best is not kept after a jump
     await t.page.evaluate(() => levelSeek(S.lvl.tl.dur - 6));
     await levelPilot(t.page);
-    check((await t.page.textContent('#leTitle')) === 'Aperçu terminé', 'fin : ' + await t.page.textContent('#leTitle'));
-    const rec = (await ls(t.page, t.pre, 'v2.levels') || {}).m1n1;
-    check(!rec || !rec.d, 'niveau validé par un aperçu : ' + JSON.stringify(rec));
+    check((await t.page.textContent('#leTitle')) === 'Entraînement terminé', 'fin : ' + await t.page.textContent('#leTitle'));
+    const rec = (await ls(t.page, t.pre, 'v2.levels') || {}).m1n1 || {};
+    check(!rec.d && !rec.p, 'compté après un saut dans le niveau : ' + JSON.stringify(rec));
     check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
   async 'multivers : dessin allégé (rien recalculé en niveau, explosion comprise)'(){

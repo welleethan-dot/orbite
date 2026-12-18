@@ -331,8 +331,10 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   (`levelTimeline` : `segs`, `angleAt`) : chaque essai est identique. Contrôles (`levelProblems`) : longueur des lignes, caractères,
   écart minimal entre orbites (`LVL_DIFF.gap`), rien près d'une inversion ou d'un portail z/p, 3 comètes, un portail z par zone.
 - **Obstacles « folie »** (demande du propriétaire, 18/12/2026) : `h` **poursuivant** (orange, arrive par derrière sur l'orbite de la
-  sonde, la suit jusqu'à 1 s avant son pas puis **verrouille** cette orbite — anneau plein —, il faut alors changer d'orbite ; après son
-  pas il file devant ; `CHASE_LOCK`, `CHASE_FROM`, `chaseGap` : approche lente puis rapide la dernière seconde, pour une fenêtre de choc courte ; la grille interdit tout obstacle pendant la seconde avant et `gap` pas après) ·
+  sonde ; tant qu'il est lent il **reste sur cette orbite** ; pendant son **boost** (dernière seconde, `CHASE_BOOST`, son) il **suit la sonde
+  d'une orbite à l'autre**, puis **verrouille** son orbite 0,4 s avant son pas (`CHASE_LOCK`, anneau plein) : il faut changer d'orbite au
+  dernier moment (demande du propriétaire, 18/12/2026 soir, plus dur) ; après son pas il file devant ; `CHASE_FROM`, `chaseGap` : approche
+  lente puis rapide la dernière seconde ; la grille interdit tout obstacle pendant la seconde avant et `gap` pas après) ·
   `m` **météore** qui **vise la sonde** (demande du propriétaire, 18/12/2026) : sa cible orange apparaît 1,1 s avant, en pointillés elle
   suit l'orbite de la sonde, puis se fixe 0,7 s avant (`METEOR_LOCK`, cible pleine, son) : il faut alors changer d'orbite ; traînée de feu,
   impact, touche seulement à son pas ; même règle de grille que le poursuivant · `f` **jet de feu** du Soleil (un trou s'ouvre dans l'orbite intérieure, rayon pointillé 1,3 s avant, puis le jet : être
@@ -370,13 +372,16 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
 - **Vitesse de l'entraînement** (demande du propriétaire, 18/12/2026) : bouton « ×1 » à côté des drapeaux, ou touche V : ×0,5 · ×0,75 · ×1 ·
   ×1,25 · ×1,5 · ×2 (`LVL_RATES`, `lvlRate` mémorisé, non scellé). Le niveau et la musique (mêmes notes, tempo changé) suivent ; une vraie
   partie est toujours à ×1.
-- **Barre de progression déplaçable (PROTOTYPE seulement, `LVL_SCRUB`)** : toucher ou glisser la barre, ou ← / → (5 %), saute à n'importe
-  quel moment du niveau (`levelSeek`, calé sur un pas de la grille). Ensuite rien n'est compté (ni essai, ni meilleur %, ni comètes, ni
-  statistique), un choc ramène à ce moment, la fin affiche « Aperçu terminé ». À retirer (ou garder pour /beta/) dans la vraie version.
+- **Barre de progression déplaçable, en entraînement seulement** (demande du propriétaire, 18/12/2026 ; dans un vrai essai la barre ne fait
+  qu'afficher, classe `.lvlbar.seek`) : toucher ou glisser la barre, ou ← / → (5 %), saute à n'importe quel moment (`levelSeek`, calé sur un pas
+  de la grille ; la fonction marche dans tous les modes pour les tests). Ce moment devient le point de reprise (`v.seekT`), les drapeaux posés
+  après sont retirés, et le meilleur % d'entraînement n'est plus gardé pour cette séance (`v.seeked`).
 - **Essais** : « Essai n » (cumulés entre les sessions), barre de % en haut (repère du meilleur %), choc → % affiché 0,6 s puis relance
   à 0 % (≈ 0,95 s en tout). Quitter (pause → Retour) ne compte pas l'essai. Espace saute, Échap met en pause.
-- **Entraînement** : repart du dernier point de reprise atteint (prévu dans la grille ou posé par le joueur : bouton drapeau / C, retirer
-  le dernier : bouton / X ; un toucher sur ces boutons ne fait jamais sauter). Ne valide rien, ne donne rien (meilleur % à part, barre verte).
+- **Entraînement** : drapeaux posés par le joueur (bouton drapeau / C, retirer le dernier : bouton / X ; un toucher sur ces boutons ne fait
+  jamais sauter). **Reprise** (`levelRespawn`, correction du 18/12/2026 : un point prévu passé ensuite l'emportait sur le drapeau) : dès que le
+  joueur a posé un point (drapeau ou moment choisi sur la barre), seul le plus récent de ses points compte ; sinon le dernier point prévu
+  dans la grille atteint. Le drapeau garde l'orbite (et la hauteur en Onde). Ne valide rien, ne donne rien (meilleur % à part, barre verte).
 - **Fin** : l'astre de la dernière zone explose (flash, ondes de choc, débris, son ; sans flash avec « Réduire les effets lumineux »), puis écran « Niveau
   terminé » (essais, comètes de l'essai, progression du monde).
 - **Récompenses** (décision du 16/12/2026) : **aucun éclat**. Skin exclusif par monde terminé (Lune : « Sélène ») et variante dorée avec
@@ -387,7 +392,7 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
 - **Musique** (`SONGS`, `DRUMS`, `MELODY`) : séquenceur Web Audio, notes programmées 0,15 s à l'avance sur un bus coupé à l'arrêt.
   Réglage **Musique** séparé du **Son** (chacun ne coupe que sa partie, le bouton haut-parleur du jeu = Son).
 - Tests : pilote automatique (`levelPilot` dans `tests/run.js`, horloge des images, sans attendre) qui termine le niveau 1 avec les 3
-  comètes ; vitesse de l'entraînement et jeu remonté ; mode Onde (monter / descendre, trous des murs, grilles fautives) ; nouveaux obstacles (poursuivant qui suit puis verrouille, météore et jet sur la bonne orbite seulement, apesanteur, grille fautive refusée) ; caméra (rotation, avancée, place à l'écran) ; barre de progression (toucher, glisser, flèches, rien compté) ; voyage (4 zones, vitesse, Propulsion au doigt et à Espace, rapides, sauteurs) ; essais identiques ; entraînement et points C/X ; accueil ;
+  comètes ; vitesse de l'entraînement et jeu remonté ; mode Onde (monter / descendre, trous des murs, grilles fautives) ; nouveaux obstacles (poursuivant qui reste sur son orbite, suit la sonde pendant son boost puis verrouille, météore et jet sur la bonne orbite seulement, apesanteur, grille fautive refusée) ; caméra (rotation, avancée, place à l'écran) ; barre de progression (inactive dans un vrai essai ; en entraînement toucher, glisser, flèches, reprise au moment choisi, drapeau posé après qui l'emporte) ; voyage (4 zones, vitesse, Propulsion au doigt et à Espace, rapides, sauteurs) ; essais identiques ; entraînement et points C/X (le drapeau l'emporte sur un point prévu passé ensuite) ; accueil ;
   musique/pause ; sceau 6 ; dessin allégé (explosion comprise).
 - **Poids** : ≈ + 55 Ko non compressés (≈ + 18 Ko compressés) pour le lien Claude depuis le voyage (17/12/2026), au-dessus du budget estimé de 25 Ko (commentaires compris).
 - **Reste à faire (étape 3)** : mondes et grades, niveaux 2-3 (Mars, tempête solaire), skins de monde dans la boutique, éditeur sur
