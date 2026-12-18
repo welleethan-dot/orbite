@@ -147,7 +147,8 @@ const ls = (page, pre, k) => page.evaluate(([pre, k]) => JSON.parse(localStorage
 async function levelPilot(page, opts = {}){
   return page.evaluate(o => {
     const v = S.lvl; v.frameClock = true; settings.music = false;
-    const fixed = v.tl.items.filter(it => !it.chase && (o.comets !== false || !it.comet)).map(it => ({t: it.t, lane: it.comet ? it.lane : 1 - it.lane}));
+    const fixed = v.tl.items.filter(it => !it.chase && it.wall === undefined && (o.comets !== false || !it.comet)).map(it => ({t: it.t, lane: it.comet ? it.lane : 1 - it.lane}));
+    const walls = v.tl.items.filter(it => it.wall !== undefined);
     let need = fixed;
     const kinds = new Set();
     const crashes = [], seen = new Set(), zones = new Set(), speeds = new Set(); let wasDead = false;
@@ -157,7 +158,9 @@ async function levelPilot(page, opts = {}){
       // a chaser, once it has locked an orbit, must find the probe on the other one
       const ch = S.rocks.filter(r => r.chase && r.locked && !r.passed).map(r => ({t: r.lt, lane: 1 - r.lane}));
       need = ch.length ? [...fixed, ...ch].sort((a, b) => a.t - b.t) : fixed;
-      if (mode === 'play' && !(v.wait > 0) && !(v.dead > 0) && o.hops !== false && !(o.until && v.t >= o.until)){
+      if (mode === 'play' && !(v.wait > 0) && !(v.dead > 0) && o.hops !== false && !(o.until && v.t >= o.until) && v.onde){   // « Onde »: aim at the next gap
+        const w = walls.find(w => w.t > v.t - .01); if (w) levelHold(S.r < wallR(w.wall)); kinds.add('onde');
+      } else if (mode === 'play' && !(v.wait > 0) && !(v.dead > 0) && o.hops !== false && !(o.until && v.t >= o.until)){
         const t = v.t, next = need.find(n => n.t > t - .03), prev = [...need].reverse().find(n => n.t <= t - .03);
         if (next && S.lane !== next.lane && (!prev || prev.lane === next.lane || t > prev.t + .22)){ if (v.prop) levelHold(next.lane === 1); else hop(); }
       }
@@ -184,12 +187,16 @@ async function levelHuman(page, o = {}){
     let seed = ((o.seed || 7)*7919 + 104729) % 2147483647; const rnd = () => { seed = (seed*16807) % 2147483647; return seed/2147483647; };
     for (let i = 0; i < 5; i++) rnd();                                                  // the first values of a small seed are tiny
     const gauss = () => Math.sqrt(-2*Math.log(rnd() + 1e-9))*Math.cos(TAU*rnd());
-    const fixed = v.tl.items.filter(it => !it.chase).map(it => ({t: it.t, lane: it.comet ? it.lane : 1 - it.lane, comet: it.comet}))
+    const fixed = v.tl.items.filter(it => !it.chase && it.wall === undefined).map(it => ({t: it.t, lane: it.comet ? it.lane : 1 - it.lane, comet: it.comet}))
       .filter(n => !n.comet || o.comets);
+    const walls = v.tl.items.filter(it => it.wall !== undefined), aim = new Map();   // « Onde »: a target per wall, off by the timing error
     const seen = new Set(), pcts = []; let plan = null, wasDead = false, done = false;
     for (let i = 0; i < 60*60*(o.minutes || 20) && pcts.length < (o.tries || 30); i++){
       if (mode === 'lvlwin'){ pcts.push(100); done = true; break; }
-      if (mode === 'play' && !(v.wait > 0) && !(v.dead > 0)){
+      if (mode === 'play' && !(v.wait > 0) && !(v.dead > 0) && v.onde){
+        const w = walls.find(w => w.t > v.t - .01);
+        if (w){ if (!aim.has(w.t)) aim.set(w.t, wallR(w.wall) + gauss()*(o.sigma || .06)*ONDE_SPEED*(lanes[1] - lanes[0])*.6); levelHold(S.r < aim.get(w.t)); }
+      } else if (mode === 'play' && !(v.wait > 0) && !(v.dead > 0)){
         const t = v.t, ch = S.rocks.filter(r => r.chase && r.locked && !r.passed).map(r => ({t: r.lt, lane: 1 - r.lane}));
         const need = ch.length ? [...fixed, ...ch].sort((a, b) => a.t - b.t) : fixed;
         const next = need.find(n => n.t > t - .03), prev = [...need].reverse().find(n => n.t <= t - .03);
@@ -205,7 +212,7 @@ async function levelHuman(page, o = {}){
         for (const n of need) if (n.t < t) seen.add(n.t.toFixed(3));
       }
       update(1/60);
-      if (v.dead > 0 && !wasDead){ pcts.push(Math.floor(v.t/v.tl.dur*100)); plan = null; }
+      if (v.dead > 0 && !wasDead){ pcts.push(Math.floor(v.t/v.tl.dur*100)); plan = null; aim.clear(); }
       wasDead = v.dead > 0;
     }
     return {pcts, done, tries: pcts.length};
@@ -1028,7 +1035,7 @@ const TESTS = {
     check(await t.page.evaluate(() => S.lane === 0), 'Propulsion : relâcher Espace ne redescend pas');
     const end = await levelPilot(t.page);
     check(end.end && end.crashes.length === 0 && end.zones.includes('soleil'), 'fin du voyage ' + JSON.stringify({end: end.end, c: end.crashes, z: end.zones}));
-    check(['apesanteur', 'poursuivant', 'météore'].every(k => r.kinds.includes(k)) && ['jet', 'double inversion'].every(k => end.kinds.includes(k)), 'obstacles absents : ' + r.kinds + ' / ' + end.kinds);
+    check(['apesanteur', 'poursuivant', 'météore'].every(k => r.kinds.includes(k)) && ['onde', 'jet', 'double inversion'].every(k => end.kinds.includes(k)), 'obstacles absents : ' + r.kinds + ' / ' + end.kinds);
     check(await t.page.evaluate(() => S.lvl.zone === 'soleil' && !S.lvl.prop), 'arrivée : pas au Soleil, ou encore en Propulsion');
     check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
@@ -1146,7 +1153,7 @@ const TESTS = {
     await openLevel(t);
     const tl = await t.page.evaluate(() => { const tl = S.lvl.tl; return {h: tl.items.filter(i => i.chase).map(i => i.t), m: tl.items.filter(i => i.fx === 'meteor').map(i => [i.t, i.lane]),
       f: tl.items.filter(i => i.fx === 'flare').map(i => i.t), flips: tl.flips}; });
-    check(tl.h.length === 2 && tl.m.length === 6 && tl.f.length === 5 && tl.flips.length === 2 && tl.flips[1] - tl.flips[0] < 1, 'grille : ' + JSON.stringify(tl));
+    check(tl.h.length === 2 && tl.m.length === 3 && tl.f.length === 5 && tl.flips.length === 2 && tl.flips[1] - tl.flips[0] < 1, 'grille : ' + JSON.stringify(tl));
     // a broken grid is refused: something right next to a chaser
     const bad = await t.page.evaluate(() => levelProblems({...LEVELS[0], grille: LEVELS[0].grille.map((l, i) => i === 6 ? '....y......eh...' : l)}));
     check(bad.some(x => x.includes('poursuivant')), 'grille fautive acceptée : ' + bad);
@@ -1202,6 +1209,31 @@ const TESTS = {
     const good = runs.filter(r => r.sigma === .05), weak = runs.filter(r => r.sigma === .09), txt = JSON.stringify(runs);
     check(good.some(r => r.done) && good.every(r => r.best >= 80), 'joueur attentif : ' + txt);
     check(runs.every(r => r.first < 100) && weak.every(r => !r.done), 'trop facile : ' + txt);
+  },
+  async 'multivers : mode Onde (maintenir pour monter, passer par les trous des murs)'(){
+    const t = await open('app');
+    await openLevel(t);
+    const w = await t.page.evaluate(() => { const tl = S.lvl.tl; return {walls: tl.items.filter(i => i.wall !== undefined).map(i => [i.t, i.wall]), onde: tl.ondeT}; });
+    check(w.walls.length >= 10 && w.onde.length === 2, 'grille Onde : ' + JSON.stringify(w));
+    // broken grids are refused: a wall outside « Onde », an impossible jump between two walls
+    const bad = await t.page.evaluate(() => [levelProblems({...LEVELS[0], grille: LEVELS[0].grille.map((l, i) => i === 1 ? '....e...3...i...' : l)}),
+      levelProblems({...LEVELS[0], grille: LEVELS[0].grille.map((l, i) => i === 16 ? '|o..224344332211' : l)})]);
+    check(bad[0].some(x => x.includes('hors')) && bad[1].some(x => x.includes('impossible')), 'grilles fautives acceptées : ' + JSON.stringify(bad));
+    // holding climbs at a steady speed, letting go comes down; the banner says so
+    const m = await t.page.evaluate(o => { const v = S.lvl; v.frameClock = true; levelSeek(o - .3); v.wait = 0;
+      while (v.t < o + .05) update(1/60);
+      const on = v.onde, msg = document.getElementById('banner').textContent; levelHold(true); const r0 = S.r; for (let i = 0; i < 6; i++) update(1/60); const up = S.r - r0;
+      levelHold(false); const r1 = S.r; for (let i = 0; i < 6; i++) update(1/60); return {on, msg, up, down: r1 - S.r}; }, w.onde[0]);
+    check(m.on && /Onde/.test(m.msg) && m.up > 10 && m.down > 10 && Math.abs(m.up - m.down) < 3, 'Onde : ' + JSON.stringify(m));
+    // a wall: through the gap is safe, off the gap is a crash
+    for (const inGap of [true, false]){
+      const r = await t.page.evaluate(([wt, n, inGap]) => { const v = S.lvl; levelSeek(wt - .5); v.wait = 0;
+        const ws = v.tl.items.filter(i => i.wall !== undefined);
+        while (!(v.dead > 0) && v.t < wt + .1){ const nx = ws.find(i => i.t >= v.t - 1e-9) || ws[ws.length - 1]; v.held = false;
+          S.r = wallR(nx.wall) + (inGap || nx.t !== wt ? 0 : (n >= 2 ? -.4 : .4)*(lanes[1] - lanes[0])); update(1/60); } return {dead: v.dead > 0, t: v.t}; }, [...w.walls[2], inGap]);
+      check(r.dead === !inGap && (inGap || Math.abs(r.t - w.walls[2][0]) < .05), `mur ${inGap ? 'par le trou' : 'à côté du trou'} : ${JSON.stringify(r)}`);
+    }
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
   async 'multivers : caméra (le système tourne et avance vers la droite, pareil à chaque essai)'(){
     const t = await open('app', {device: 'iPhone SE'});

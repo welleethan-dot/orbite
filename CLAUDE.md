@@ -327,7 +327,7 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
 - **Grille** (`LEVELS`) : une ligne par mesure (16 pas = croches) : `.` rien, `e`/`i` astéroïde extérieur/intérieur, `E`/`I` **rapide**
   (fonce vers la sonde, la croise à son pas), `x`/`y` **sauteur** (finit sur l'orbite extérieure/intérieure, saute depuis l'autre 0,75 s
   avant ; cercle pointillé là où il va atterrir), `C`/`c` comète, `<` inversion, `|` point de reprise, `z` portail de zone,
-  `p` portail **Saut ↔ Propulsion**, `+` portail de vitesse ×1,25, `-` vitesse normale, `h` poursuivant, `m`/`M` météore, `f` jet de feu. Vitesse fixe tirée du tempo et des portails
+  `p` portail **Saut ↔ Propulsion**, `+` portail de vitesse ×1,25, `-` vitesse normale, `h` poursuivant, `m`/`M` météore, `f` jet de feu, `o` portail **Saut ↔ Onde**, `0`…`4` mur de l'Onde (trou au niveau 0 = orbite intérieure … 4 = extérieure). Vitesse fixe tirée du tempo et des portails
   (`levelTimeline` : `segs`, `angleAt`) : chaque essai est identique. Contrôles (`levelProblems`) : longueur des lignes, caractères,
   écart minimal entre orbites (`LVL_DIFF.gap`), rien près d'une inversion ou d'un portail z/p, 3 comètes, un portail z par zone.
 - **Obstacles « folie »** (demande du propriétaire, 18/12/2026) : `h` **poursuivant** (orange, arrive par derrière sur l'orbite de la
@@ -338,6 +338,11 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   dehors) · **double inversion** (deux `<` rapprochés, autorisés l'un près de l'autre ; titre « Double inversion ») · **apesanteur** dans une
   zone `float` (la Lune) : le saut devient une poussée, la sonde flotte vers l'autre orbite (ressort, ≈ 0,3 s, léger dépassement : il faut
   sauter plus tôt) ; titre « Apesanteur ». Météores et jets vivent dans `v.fx`. Le niveau 1 passe en difficulté **Moyen**.
+- **Mode Onde** (proposé le 18/12/2026, option recommandée de la carte « refonte ») : maintenir = la sonde **monte** à vitesse constante
+  (`ONDE_SPEED` = 2,5 écarts d'orbites / s), relâcher = elle descend, entre un peu sous l'orbite intérieure et un peu au-dessus de
+  l'extérieure ; traînée plus longue qui montre le zigzag. Les **murs** de petits astéroïdes (`v.walls`) ont un trou (`ONDE_HALF`) ; les
+  bords du tunnel sont tracés d'un trou à l'autre en suivant la courbe. Grille : murs seulement entre deux `o`, rien d'autre dedans, le
+  trou bouge d'1 niveau par pas au plus (`levelProblems`). Niveau 1 : fin de la Nébuleuse (2 mesures, un mur par pas).
 - **Propulsion** (proposée le 17/12/2026, choix soumis au propriétaire) : maintenir = orbite extérieure, relâcher = intérieure
   (`levelHold`, appelé par `hop()` et au relâchement du doigt ou d'Espace) ; étincelles roses derrière la sonde.
 - **« Orbite joue la musique »** (proposition du 18/12/2026, le propriétaire trouvait le niveau trop facile : fini en 2 essais) :
@@ -349,7 +354,7 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   **Joueur simulé** (`levelHuman` dans `tests/run.js` : erreur de timing, réaction, inattentions) : ancien niveau fini en 2 à 4 essais ;
   nouveau : joueur attentif (50 ms) 3 à 25 essais, débutant (90 ms) pas fini en 8 ; test « rythme … joueur simulé ».
 - **Niveau 1 « Premier envol »** : Moyen, 24 mesures ≈ 83 s, 120 → 132 → 145 → 160 BPM : Départ de la Lune (apesanteur, météore) → Ceinture d'astéroïdes (zigzags, rapides,
-  sauteurs, 2 poursuivants) → Nébuleuse (Propulsion, tunnels, météores) → Cap sur le Soleil (jets de feu, double inversion, zigzags). Le Soleil explose à 100 %. Musique `envol` (24 sections) : une couleur de
+  sauteurs, 2 poursuivants) → Nébuleuse (Propulsion, météores, puis tunnel en Onde) → Cap sur le Soleil (jets de feu, double inversion, zigzags). Le Soleil explose à 100 %. Musique `envol` (24 sections) : une couleur de
   son par zone (timbre de la mélodie, transposition). Barre de % avec un repère coloré par zone. Niveaux 2 et 3 : « Bientôt ».
 - **Horloge** : celle de l'audio quand elle tourne (musique et astéroïdes ensemble même si l'image saccade), sinon les images ;
   petits pas de 0,02 s pour ne jamais traverser un astéroïde. Pause / arrière-plan : musique coupée, reprise au même instant (`levelWatch`).
@@ -375,7 +380,7 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
 - **Musique** (`SONGS`, `DRUMS`, `MELODY`) : séquenceur Web Audio, notes programmées 0,15 s à l'avance sur un bus coupé à l'arrêt.
   Réglage **Musique** séparé du **Son** (chacun ne coupe que sa partie, le bouton haut-parleur du jeu = Son).
 - Tests : pilote automatique (`levelPilot` dans `tests/run.js`, horloge des images, sans attendre) qui termine le niveau 1 avec les 3
-  comètes ; nouveaux obstacles (poursuivant qui suit puis verrouille, météore et jet sur la bonne orbite seulement, apesanteur, grille fautive refusée) ; caméra (rotation, avancée, place à l'écran) ; barre de progression (toucher, glisser, flèches, rien compté) ; voyage (4 zones, vitesse, Propulsion au doigt et à Espace, rapides, sauteurs) ; essais identiques ; entraînement et points C/X ; accueil ;
+  comètes ; mode Onde (monter / descendre, trous des murs, grilles fautives) ; nouveaux obstacles (poursuivant qui suit puis verrouille, météore et jet sur la bonne orbite seulement, apesanteur, grille fautive refusée) ; caméra (rotation, avancée, place à l'écran) ; barre de progression (toucher, glisser, flèches, rien compté) ; voyage (4 zones, vitesse, Propulsion au doigt et à Espace, rapides, sauteurs) ; essais identiques ; entraînement et points C/X ; accueil ;
   musique/pause ; sceau 6 ; dessin allégé (explosion comprise).
 - **Poids** : ≈ + 55 Ko non compressés (≈ + 18 Ko compressés) pour le lien Claude depuis le voyage (17/12/2026), au-dessus du budget estimé de 25 Ko (commentaires compris).
 - **Reste à faire (étape 3)** : mondes et grades, niveaux 2-3 (Mars, tempête solaire), skins de monde dans la boutique, éditeur sur
