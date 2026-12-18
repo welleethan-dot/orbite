@@ -18,6 +18,8 @@ const DRUMS = {
   beat:  {k: 'k.......k.......', s: '....s.......s...', h: 'h.h.h.h.h.h.h.h.'},
   drive: {k: 'k...k...k...k...', s: '....s.......s...', h: 'hhhhhhohhhhhhhho'},
   fill:  {k: 'k...k...k...k...', s: '....s.......s.ss', h: 'hhhhhhhhhhhhhhhh'},
+  build: {k: 'k...k...k...k.k.', s: '....s...s.s.ssss', h: 'h.h.h.h.hhhhhhhh'},          // tension before a portal
+  drop:  {k: 'k...k...k...k...', s: '....s.......s...', h: 'ohohohohohohohoh', c: 'c...............'},   // the zone opens: crash, full drums
 };
 // Melodies: [step, MIDI note, length in steps], A minor pentatonic.
 const MELODY = {
@@ -31,14 +33,15 @@ const MELODY = {
 // lead sound and transposition (semitones). Each zone of the journey has its own colour of sound.
 const SONGS = {
   // « Premier envol » (level 1): moderate tempo (owner's wish, 16/12/2026), from the Moon to the Sun.
-  envol: {bpm: 110, laps: [
-    ['calm', 'Am', 'F', 0, 0], ['calm', 'C', 'G', 1, 0], ['beat', 'Am', 'F', 1, 'm1'], ['beat', 'C', 'G', 1, 'm2'], ['fill', 'Am', 'F', 1, 'm1'],   // the Moon: soft
-    ['drive', 'Am', 'F', 1, 'm3', 'triangle'], ['drive', 'C', 'G', 1, 'm4', 'triangle'], ['drive', 'Am', 'F', 1, 'm3', 'triangle'],             // asteroid belt: drums
-    ['drive', 'C', 'G', 1, 'm4', 'triangle'], ['fill', 'Am', 'F', 1, 'm2', 'triangle'],
-    ['beat', 'F', 'G', 1, 'm1', 'square', 3], ['drive', 'Am', 'G', 1, 'm2', 'square', 3], ['drive', 'F', 'G', 1, 'm3', 'square', 3],           // nebula: higher, stranger
-    ['drive', 'Am', 'G', 1, 'm4', 'square', 3], ['fill', 'F', 'G', 1, 'm2', 'square', 3],
-    ['drive', 'Am', 'F', 1, 'm3', 'sawtooth', 5], ['drive', 'C', 'G', 1, 'm4', 'sawtooth', 5], ['drive', 'Am', 'F', 1, 'm3', 'sawtooth', 5],   // toward the Sun: brighter, faster drums
-    ['fill', 'C', 'G', 1, 'm4', 'sawtooth', 5], ['calm', 'Am', 'Am', 1, 'end', 'sawtooth', 5],
+  envol: {bpm: 120, laps: [   // 24 measures; the tempo comes from the level (120 → 132 → 145 → 160 BPM)
+    ['calm', 'Am', 'F', 0, 0], ['beat', 'C', 'G', 1, 0], ['beat', 'Am', 'F', 1, 'm1'], ['drive', 'C', 'G', 1, 'm2'],   // the Moon
+    ['drive', 'Am', 'F', 1, 'm1'], ['build', 'C', 'G', 1, 0],
+    ['drop', 'Am', 'F', 1, 'm3', 'triangle'], ['drive', 'C', 'G', 1, 'm4', 'triangle'], ['drive', 'Am', 'F', 1, 'm3', 'triangle'],   // asteroid belt
+    ['drive', 'C', 'G', 1, 'm4', 'triangle'], ['fill', 'Am', 'F', 1, 'm2', 'triangle'], ['build', 'C', 'G', 1, 0, 'triangle'],
+    ['drop', 'F', 'G', 1, 'm1', 'square', 3], ['drive', 'Am', 'G', 1, 'm2', 'square', 3], ['drive', 'F', 'G', 1, 'm3', 'square', 3],   // nebula
+    ['drive', 'Am', 'G', 1, 'm4', 'square', 3], ['fill', 'F', 'G', 1, 'm2', 'square', 3], ['build', 'Am', 'G', 1, 0, 'square', 3],
+    ['drop', 'Am', 'F', 1, 'm3', 'sawtooth', 5], ['drive', 'C', 'G', 1, 'm4', 'sawtooth', 5], ['drive', 'Am', 'F', 1, 'm3', 'sawtooth', 5],   // the Sun
+    ['drive', 'C', 'G', 1, 'm4', 'sawtooth', 5], ['fill', 'Am', 'F', 1, 'm1', 'sawtooth', 5], ['calm', 'Am', 'Am', 1, 'end', 'sawtooth', 5],
   ]},
 };
 const LEAD_VOL = {sine: .07, triangle: .075, square: .028, sawtooth: .026};
@@ -72,13 +75,15 @@ const VOICE = {
   s(a, t){ musHit(a, t, .16, .2, 'bandpass', 1900); musOsc(a, 'triangle', 190, t, .08, .08, .002); },
   h(a, t){ musHit(a, t, .035, .05, 'highpass', 7500); },
   o(a, t){ musHit(a, t, .18, .045, 'highpass', 7000); },
+  c(a, t){ musHit(a, t, 1.2, .09, 'highpass', 4500); musOsc(a, 'sine', 55, t, .6, .35, .005); },   // crash + sub boom (drops)
 };
 function musStep(i, t){                          // everything that starts on step i, at audio time t
-  const a = mus.a, song = mus.song, step = 30/song.bpm, lap = song.laps[Math.floor(i/16)], s = i % 16;
+  const a = mus.a, song = mus.song, step = mus.T && mus.T[i + 1] ? mus.T[i + 1] - mus.T[i] : 30/song.bpm, lap = song.laps[Math.floor(i/16)], s = i % 16;
   if (!lap) return;
   const [dr, c1, c2, bass, mel] = lap, tr = lap[6] || 0, chord = s < 8 ? c1 : c2, d = DRUMS[dr];
   for (const v of ['k', 's']) if (d[v][s] !== '.') VOICE[v](a, t);
   if (d.h[s] !== '.') VOICE[d.h[s]](a, t);
+  if (d.c && d.c[s] !== '.') VOICE.c(a, t);
   if (s === 0 || s === 8){                       // soft chord, held for half a lap
     for (const n of CHORDS[chord]) musOsc(a, 'triangle', midi(n + tr), t, step*8, .028, .25);
   }
@@ -94,21 +99,36 @@ function musStep(i, t){                          // everything that starts on st
 }
 function musTick(){
   if (!mus || !mus.bus) return;
-  const step = 30/mus.song.bpm, end = mus.song.laps.length*16;
-  while (mus.next < end && mus.t0 + mus.next*step < mus.a.currentTime + MUSIC_AHEAD){
-    const t = mus.t0 + mus.next*step;
+  const end = mus.song.laps.length*16, at = k => mus.T ? mus.T[Math.min(k, mus.T.length - 1)] : k*30/mus.song.bpm;
+  while (mus.next < end && mus.t0 + at(mus.next) < mus.a.currentTime + MUSIC_AHEAD){
+    const t = mus.t0 + at(mus.next);
     if (t >= mus.a.currentTime - .01) musStep(mus.next, t);   // a step already gone (late timer) is skipped, never played late
     mus.next++;
   }
 }
 // Start the song at `from` seconds (0, or a checkpoint). `t0` = audio time of the song's step 0.
-function musStart(name, t0, from){
+// `T` (optional): time of each step, when the tempo changes during the song (the level's step clock).
+function musStart(name, t0, from, T){
   musStop();
   const a = audio(); if (!a || !settings.music) return;
   const song = SONGS[name], step = 30/song.bpm;
   const bus = a.createGain(); bus.gain.value = .8; bus.connect(a.destination);
-  mus = {song, a, bus, t0, next: Math.max(0, Math.ceil(from/step - 1e-6))};
+  let next = Math.max(0, Math.ceil(from/step - 1e-6));
+  if (T){ next = 0; while (next < T.length - 1 && T[next] < from - 1e-6) next++; }
+  mus = {song, a, bus, t0, T, next};
   musTick(); mus.timer = setInterval(musTick, 25);
+}
+// In a level, a hop plays a note of the current chord, higher on the outer orbit: when the player gets it right, they play along.
+function musHop(up){
+  if (!mus || !mus.T || !settings.music) return false;            // part of the music: follows « Musique », not « Son »
+  const a = mus.a, now = a.currentTime, k = Math.floor(stepAt(mus.T, now - mus.t0)), lap = mus.song.laps[Math.floor(k/16)];
+  if (!lap) return false;
+  const tr = lap[6] || 0, chord = CHORDS[k % 16 < 8 ? lap[1] : lap[2]], lead = lap[5] || 'sine';
+  mus.hopN = (mus.hopN || 0) + 1;
+  const n = chord[mus.hopN % 3] + tr + (up ? 24 : 12);
+  musOsc(a, lead, midi(n), now, .22, LEAD_VOL[lead]*1.4, .005);
+  musOsc(a, 'triangle', midi(n + 12), now, .12, .02, .005);
+  return true;
 }
 function musStop(){
   if (!mus) return;

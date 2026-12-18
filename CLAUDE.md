@@ -332,7 +332,7 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   écart minimal entre orbites (`LVL_DIFF.gap`), rien près d'une inversion ou d'un portail z/p, 3 comètes, un portail z par zone.
 - **Obstacles « folie »** (demande du propriétaire, 18/12/2026) : `h` **poursuivant** (orange, arrive par derrière sur l'orbite de la
   sonde, la suit jusqu'à 1 s avant son pas puis **verrouille** cette orbite — anneau plein —, il faut alors changer d'orbite ; après son
-  pas il file devant ; `CHASE_LOCK`, `CHASE_FROM`, `CHASE_K` ; la grille interdit tout obstacle 4 pas avant et `gap` pas après) ·
+  pas il file devant ; `CHASE_LOCK`, `CHASE_FROM`, `chaseGap` : approche lente puis rapide la dernière seconde, pour une fenêtre de choc courte ; la grille interdit tout obstacle pendant la seconde avant et `gap` pas après) ·
   `m`/`M` **météore** qui s'écrase sur l'orbite intérieure/extérieure (cible orange 1,1 s avant, traînée de feu, impact ; touche seulement
   à son pas) · `f` **jet de feu** du Soleil (un trou s'ouvre dans l'orbite intérieure, rayon pointillé 1,3 s avant, puis le jet : être
   dehors) · **double inversion** (deux `<` rapprochés, autorisés l'un près de l'autre ; titre « Double inversion ») · **apesanteur** dans une
@@ -340,8 +340,16 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   sauter plus tôt) ; titre « Apesanteur ». Météores et jets vivent dans `v.fx`. Le niveau 1 passe en difficulté **Moyen**.
 - **Propulsion** (proposée le 17/12/2026, choix soumis au propriétaire) : maintenir = orbite extérieure, relâcher = intérieure
   (`levelHold`, appelé par `hop()` et au relâchement du doigt ou d'Espace) ; étincelles roses derrière la sonde.
-- **Niveau 1 « Premier envol »** : Moyen, 110 BPM, 20 mesures = 87 s : Départ de la Lune (apesanteur, météore) → Ceinture d'astéroïdes (×1,25, rapides,
-  sauteurs, 2 poursuivants) → Nébuleuse (Propulsion, météores) → Cap sur le Soleil (×1,56, jets de feu, double inversion). Le Soleil explose à 100 %. Musique `envol` : une couleur de
+- **« Orbite joue la musique »** (proposition du 18/12/2026, le propriétaire trouvait le niveau trop facile : fini en 2 essais) :
+  **tempo qui monte** (`L.tempo` = {ligne: BPM}, horloge des pas `stepClock` / `stepAt`, partagée par la musique `musStart(…, T)`) ;
+  la vitesse suit le tempo (`L.tour` = tours par mesure, 1,4) ; **drops** (`L.drops`, lignes qui ouvrent une zone : section `drop` de la
+  musique avec cymbale, flash, zoom de la caméra, étoiles en traits) et sections `build` avant chaque portail ; **tout l'écran bat la
+  mesure** (voile de la couleur de la zone, plus fort après un drop) ; **chaque saut joue une note** de l'accord en cours (`musHop`, plus
+  aigu sur l'orbite extérieure ; suit le réglage Musique) ; obstacles serrés (écart `gap` 2 pas en Moyen : zigzags, rafales, tunnels).
+  **Joueur simulé** (`levelHuman` dans `tests/run.js` : erreur de timing, réaction, inattentions) : ancien niveau fini en 2 à 4 essais ;
+  nouveau : joueur attentif (50 ms) 3 à 25 essais, débutant (90 ms) pas fini en 8 ; test « rythme … joueur simulé ».
+- **Niveau 1 « Premier envol »** : Moyen, 24 mesures ≈ 83 s, 120 → 132 → 145 → 160 BPM : Départ de la Lune (apesanteur, météore) → Ceinture d'astéroïdes (zigzags, rapides,
+  sauteurs, 2 poursuivants) → Nébuleuse (Propulsion, tunnels, météores) → Cap sur le Soleil (jets de feu, double inversion, zigzags). Le Soleil explose à 100 %. Musique `envol` (24 sections) : une couleur de
   son par zone (timbre de la mélodie, transposition). Barre de % avec un repère coloré par zone. Niveaux 2 et 3 : « Bientôt ».
 - **Horloge** : celle de l'audio quand elle tourne (musique et astéroïdes ensemble même si l'image saccade), sinon les images ;
   petits pas de 0,02 s pour ne jamais traverser un astéroïde. Pause / arrière-plan : musique coupée, reprise au même instant (`levelWatch`).

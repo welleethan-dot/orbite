@@ -175,6 +175,42 @@ async function levelPilot(page, opts = {}){
       zones: [...zones], speeds: [...speeds], kinds: [...kinds]};
   }, opts);
 }
+// Mode Multivers : joueur simulé. Comme le pilote, mais avec les erreurs d'un humain : il saute à un moment choisi dans la fenêtre
+// libre, avec une erreur de timing (écart type `sigma` s), un temps de réaction (`react` s, avant de connaître un obstacle jamais vu)
+// et de rares inattentions (`lapse`, probabilité par changement d'orbite). Rejoue jusqu'à `tries` essais ; renvoie les % atteints.
+async function levelHuman(page, o = {}){
+  return page.evaluate(o => {
+    const v = S.lvl; v.frameClock = true; settings.music = false;
+    let seed = ((o.seed || 7)*7919 + 104729) % 2147483647; const rnd = () => { seed = (seed*16807) % 2147483647; return seed/2147483647; };
+    for (let i = 0; i < 5; i++) rnd();                                                  // the first values of a small seed are tiny
+    const gauss = () => Math.sqrt(-2*Math.log(rnd() + 1e-9))*Math.cos(TAU*rnd());
+    const fixed = v.tl.items.filter(it => !it.chase).map(it => ({t: it.t, lane: it.comet ? it.lane : 1 - it.lane, comet: it.comet}))
+      .filter(n => !n.comet || o.comets);
+    const seen = new Set(), pcts = []; let plan = null, wasDead = false, done = false;
+    for (let i = 0; i < 60*60*(o.minutes || 20) && pcts.length < (o.tries || 30); i++){
+      if (mode === 'lvlwin'){ pcts.push(100); done = true; break; }
+      if (mode === 'play' && !(v.wait > 0) && !(v.dead > 0)){
+        const t = v.t, ch = S.rocks.filter(r => r.chase && r.locked && !r.passed).map(r => ({t: r.lt, lane: 1 - r.lane}));
+        const need = ch.length ? [...fixed, ...ch].sort((a, b) => a.t - b.t) : fixed;
+        const next = need.find(n => n.t > t - .03), prev = [...need].reverse().find(n => n.t <= t - .03);
+        if (next && S.lane !== next.lane){
+          if (!plan || plan.next !== next.t){
+            const start = Math.max(t, prev && prev.lane !== next.lane ? prev.t + .2 : t), end = next.t - .08;
+            const known = o.memory !== false && seen.has(next.t.toFixed(3));            // already met in an earlier attempt
+            const earliest = known ? start : Math.max(start, next.t - Math.max(.6, (o.see || 1.2)) + (o.react || .3));
+            plan = {next: next.t, at: rnd() < (o.lapse || 0) ? 1e9 : Math.min(end + .2, Math.max(start, earliest + (end - earliest)*.35) + gauss()*(o.sigma || .06))};
+          }
+          if (t >= plan.at){ if (v.prop) levelHold(next.lane === 1); else hop(); plan = null; }
+        } else plan = null;
+        for (const n of need) if (n.t < t) seen.add(n.t.toFixed(3));
+      }
+      update(1/60);
+      if (v.dead > 0 && !wasDead){ pcts.push(Math.floor(v.t/v.tl.dur*100)); plan = null; }
+      wasDead = v.dead > 0;
+    }
+    return {pcts, done, tries: pcts.length};
+  }, o);
+}
 async function openLevel(t, train = false){
   await t.page.tap('#pgNext'); await wait(200);
   await t.page.tap(train ? '[data-train=m1n1]' : '[data-go=m1n1]'); await wait(200);
@@ -972,13 +1008,13 @@ const TESTS = {
     check((await t.page.textContent('#mvLevels')).includes('réussi'), 'niveau non marqué « réussi »');
     check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
-  async 'multivers : voyage (4 zones, portails de vitesse, Propulsion, astéroïdes rapides et sauteurs)'(){
+  async 'multivers : voyage (4 zones, tempo qui monte, Propulsion, astéroïdes rapides et sauteurs)'(){
     const t = await open('app');
     await openLevel(t);
     const r = await levelPilot(t.page, {secs: 47.5, until: 46.5});
     check(r.crashes.length === 0, 'choc du pilote à ' + r.crashes);
     check(r.zones.join() === 'lune,ceinture,nebuleuse', 'zones traversées : ' + r.zones);
-    check(r.speeds.length === 2, 'portail de vitesse sans effet : ' + r.speeds);
+    check(r.speeds.length === 3 && r.speeds.map(Number).every((x, i, l) => !i || x > l[i - 1]), 'le tempo ne fait pas monter la vitesse : ' + r.speeds);
     check(['rapide', 'sauteur', 'propulsion'].every(k => r.kinds.includes(k)), 'nouveautés absentes : ' + r.kinds);
     const body = await t.page.evaluate(() => ZONES[S.lvl.zone].body);
     check(body === 'pulsar', 'astre de la nébuleuse : ' + body);
@@ -1084,6 +1120,10 @@ const TESTS = {
     const t3 = await t.page.evaluate(() => S.lvl.t);
     check(t3 > t2 && t3 - t2 < .9, `reprise décalée : ${t2} → ${t3} s`);
     if (r.ac === 'running') check(await t.page.evaluate(() => !!mus && Math.abs((ac.currentTime - mus.t0) - S.lvl.t) < .2), 'musique et niveau décalés après la reprise');
+    if (r.ac === 'running'){                                                   // the music follows the level's step clock; a hop plays a note of it
+      const h = await t.page.evaluate(() => { let fx = 0; const old = sfx.hop; sfx.hop = () => { fx++; }; const T = mus.T === S.lvl.tl.T; hop(); sfx.hop = old; return {T, fx}; });
+      check(h.T && h.fx === 0, 'tempo de la musique ou note du saut : ' + JSON.stringify(h));
+    }
     await t.page.evaluate(() => { document.getElementById('pauseBtn').click(); document.getElementById('homeFromPause').click(); });
     await t.page.tap('#setBtn'); await t.page.tap('#swMusic');                // Musique coupée : plus de musique, le son reste
     check(await t.page.evaluate(() => !settings.music && JSON.parse(localStorage.getItem('orbite.settings')).music === false), 'réglage Musique non mémorisé');
@@ -1106,7 +1146,7 @@ const TESTS = {
     await openLevel(t);
     const tl = await t.page.evaluate(() => { const tl = S.lvl.tl; return {h: tl.items.filter(i => i.chase).map(i => i.t), m: tl.items.filter(i => i.fx === 'meteor').map(i => [i.t, i.lane]),
       f: tl.items.filter(i => i.fx === 'flare').map(i => i.t), flips: tl.flips}; });
-    check(tl.h.length === 2 && tl.m.length === 4 && tl.f.length === 3 && tl.flips.length === 2 && tl.flips[1] - tl.flips[0] < 1, 'grille : ' + JSON.stringify(tl));
+    check(tl.h.length === 2 && tl.m.length === 6 && tl.f.length === 5 && tl.flips.length === 2 && tl.flips[1] - tl.flips[0] < 1, 'grille : ' + JSON.stringify(tl));
     // a broken grid is refused: something right next to a chaser
     const bad = await t.page.evaluate(() => levelProblems({...LEVELS[0], grille: LEVELS[0].grille.map((l, i) => i === 6 ? '....y......eh...' : l)}));
     check(bad.some(x => x.includes('poursuivant')), 'grille fautive acceptée : ' + bad);
@@ -1118,15 +1158,16 @@ const TESTS = {
     check(fl.float && fl.secs > .15 && fl.secs < .5 && fl.over > 0, 'apesanteur : ' + JSON.stringify(fl));
     // chaser: follows the probe's orbit until it locks, then keeps it; staying on it is a crash, leaving it is safe
     const ch = await t.page.evaluate(h => { const v = S.lvl; levelSeek(h - 2.6); v.wait = 0; S.lane = 1; S.r = lanes[1];
-      let seen = null; while (v.t < h - 1.6){ update(1/60); seen = S.rocks.find(r => r.chase) || seen; }
-      const before = seen && seen.lane; hop(); update(1/60); update(1/60); const follow = seen && seen.lane;   // it follows
-      while (v.t < h - .9) update(1/60); const locked = seen.locked, lane = seen.lane;
-      hop(); while (v.t < h - .5) update(1/60); const kept = seen.lane;                                      // it keeps its orbit
+      const step = () => { S.rocks = S.rocks.filter(r => r.chase); v.fx = []; update(1/60); };              // only the chaser
+      let seen = null; while (v.t < h - 1.6){ step(); seen = S.rocks.find(r => r.chase) || seen; }
+      const before = seen && seen.lane; hop(); step(); step(); const follow = seen && seen.lane;   // it follows
+      while (v.t < h - .9) step(); const locked = seen.locked, lane = seen.lane;
+      hop(); while (v.t < h - .5) step(); const kept = seen.lane;                                      // it keeps its orbit
       return {before, follow, locked, lane, kept, probe: S.lane}; }, tl.h[0]);
     check(ch.before === 1 && ch.follow === 0 && ch.locked && ch.kept === ch.lane && ch.probe !== ch.lane, 'poursuivant : ' + JSON.stringify(ch));
     const hit = await t.page.evaluate(h => { const v = S.lvl; levelSeek(h - 2.6); v.wait = 0;
-      while (!(v.dead > 0) && v.t < h + .5) update(1/60); return {dead: v.dead > 0, t: v.t}; }, tl.h[0]);
-    check(hit.dead && Math.abs(hit.t - tl.h[0]) < .35, 'poursuivant sans esquive : ' + JSON.stringify(hit));
+      while (!(v.dead > 0) && v.t < h + .5){ S.rocks = S.rocks.filter(r => r.chase); v.fx = []; update(1/60); } return {dead: v.dead > 0, t: v.t}; }, tl.h[0]);
+    check(hit.dead && Math.abs(hit.t - tl.h[0]) < .15, 'poursuivant sans esquive : ' + JSON.stringify(hit));
     // meteor and flare: a crash on their orbit at their step, nothing on the other one
     for (const [k, lane, ok] of [['m', tl.m[0][1], 1 - tl.m[0][1]], ['f', 0, 1]]){
       const at = k === 'm' ? tl.m[0][0] : tl.f[0];
@@ -1137,6 +1178,30 @@ const TESTS = {
       }
     }
     check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
+  },
+  async 'multivers : rythme (tempo qui monte, drops) et difficulté mesurée par un joueur simulé'(){
+    const t = await open('app');
+    await openLevel(t);
+    const r = await t.page.evaluate(() => { const tl = S.lvl.tl, L = S.lvl.L, step = li => tl.T[li*16 + 1] - tl.T[li*16];
+      return {steps: [0, 6, 12, 18].map(step), drops: tl.drops.length, dur: tl.dur, gap: LVL_DIFF[L.diff].gap}; });
+    check(r.steps.every((x, i, l) => !i || x < l[i - 1]) && Math.abs(r.steps[3] - 30/160) < 1e-9, 'le tempo ne monte pas : ' + r.steps);
+    check(r.drops === 3 && r.dur > 70 && r.dur < 100 && r.gap === 2, 'niveau : ' + JSON.stringify(r));
+    const d = await t.page.evaluate(() => { const v = S.lvl; v.frameClock = true; levelSeek(v.tl.drops[0] - .5); v.wait = 0; S.rocks = [];
+      while (v.t < v.tl.drops[0] + .05){ update(1/60); S.rocks = []; } return {drop: v.drop, zone: v.zone}; });
+    check(d.drop > .9 && d.zone === 'ceinture', 'drop : ' + JSON.stringify(d));
+    await t.close();
+    // Simulated players (results vary from one run to the next, so several of them): a careful one (timing error 50 ms) finishes
+    // within 25 attempts and goes far; nobody finishes at the first attempt; a beginner (90 ms) does not finish in 8.
+    const runs = [];
+    for (const [sigma, lapse, seed, tries] of [[.05, .01, 1, 25], [.05, .01, 2, 25], [.05, .01, 3, 25], [.09, .02, 5, 8], [.09, .02, 6, 8]]){
+      const u = await open('app'); await openLevel(u);
+      const h = await levelHuman(u.page, {sigma, lapse, seed, tries, minutes: 40});
+      runs.push({sigma, done: h.done, tries: h.tries, best: Math.max(...h.pcts), first: h.pcts[0]});
+      check(u.errors.length === 0, `erreurs : ${u.errors}`); await u.close();
+    }
+    const good = runs.filter(r => r.sigma === .05), weak = runs.filter(r => r.sigma === .09), txt = JSON.stringify(runs);
+    check(good.some(r => r.done) && good.every(r => r.best >= 80), 'joueur attentif : ' + txt);
+    check(runs.every(r => r.first < 100) && weak.every(r => !r.done), 'trop facile : ' + txt);
   },
   async 'multivers : caméra (le système tourne et avance vers la droite, pareil à chaque essai)'(){
     const t = await open('app', {device: 'iPhone SE'});
@@ -1233,7 +1298,7 @@ const TESTS = {
   // Tests run 3 at a time (WORKERS=1 for one by one). Those that measure real time (pilot, frame rate) run alone, at the end.
   const SOLO = ['équité', 'dessin allégé', 'images effacées'], isSolo = ([name]) => SOLO.some(k => name.includes(k));
   const workers = Math.max(1, +process.env.WORKERS || 3), group = chosen.filter(t => !isSolo(t)), alone = chosen.filter(isSolo);
-  const LONG = ['missions', 'didacticiel', 'série de jours', 'défi entre amis', 'grades', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
+  const LONG = ['joueur simulé', 'missions', 'didacticiel', 'série de jours', 'défi entre amis', 'grades', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
   group.sort((a, b) => rank(a) - rank(b));                     // the longest ones start first
   let failed = 0; const t0 = Date.now();
   const runOne = async ([name, fn]) => {

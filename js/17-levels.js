@@ -16,9 +16,9 @@
 // Nothing here touches the record, the leaderboard, missions, the streak, grades or crystals (no crystal in levels).
 
 const LVL_DIFF = {                                 // the missions' colours, already known by the players
-  facile: {name: 'Facile', col: '#5BE38A', gap: 4}, moyen: {name: 'Moyen', col: '#5AA8FF', gap: 4},
-  difficile: {name: 'Difficile', col: '#FFB13B', gap: 3}, tres: {name: 'Très difficile', col: '#FF4D6D', gap: 3},
-  legendaire: {name: 'Légendaire', col: '#E07BFF', gap: 3},
+  facile: {name: 'Facile', col: '#5BE38A', gap: 3}, moyen: {name: 'Moyen', col: '#5AA8FF', gap: 2},
+  difficile: {name: 'Difficile', col: '#FFB13B', gap: 2}, tres: {name: 'Très difficile', col: '#FF4D6D', gap: 2},
+  legendaire: {name: 'Légendaire', col: '#E07BFF', gap: 2},
 };
 // Zones of the journey: background, accent colour, rocks' colour (always readable on the background), central body, scenery.
 const ZONES = {
@@ -28,27 +28,34 @@ const ZONES = {
   soleil:    {nom: 'Cap sur le Soleil',      bg: ['#45160A', '#120402'], acc: '#FFD66B', rock: '#7FE8FF', body: 'sun',    drift: 'embers'},
 };
 const LEVELS = [
-  {id: 'm1n1', nom: 'Premier envol', monde: 1, diff: 'moyen', bpm: 110, pas: 16, musique: 'envol', zones: ['lune', 'ceinture', 'nebuleuse', 'soleil'], grille: [
+  // « Orbite joue la musique » (owner, 18/12/2026): the hops fall on the music, the tempo rises zone after zone (120 → 160 BPM),
+  // each zone opens on a drop. Patterns: zigzags every 2 steps, rafales, tunnels in « Propulsion ».
+  {id: 'm1n1', nom: 'Premier envol', monde: 1, diff: 'moyen', bpm: 120, tempo: {6: 132, 12: 145, 18: 160}, drops: [6, 12, 18], tour: 1.4, pas: 16,
+   musique: 'envol', zones: ['lune', 'ceinture', 'nebuleuse', 'soleil'], grille: [
     '................',   // 1  the Moon, no gravity: the probe drifts from one orbit to the other, hop early
-    '........e.......',   // 2
-    '|...i.......e...',   // 3
-    '....i...M.....i.',   // 4  first meteor
-    '..E.....i...z...',   // 5  first fast rock, then the portal to the asteroid belt
-    '|.+.....e...E...',   // 6  belt: a little faster
-    '....y.......h...',   // 7  jumping rock, then a chaser
-    '....x...i...y...',   // 8
-    '..C.e...I...x...',   // 9  comet 1: grab it, leave 2 steps later
-    '....h.......z...',   // 10 another chaser, then the portal to the nebula
-    '|.p.....i.......',   // 11 nebula: « Propulsion » (hold = outer orbit)
-    'e...i...m...M...',   // 12 meteors
-    'ee......ii......',   // 13
-    '..i...c.M...i...',   // 14 comet 2: let go between two holds
-    '....e...p.......',   // 15 back to « Saut »
-    'z.|.....f...i...',   // 16 toward the Sun: its fire bursts through the inner orbit
-    '..+.E...<..<....',   // 17 faster again, then a double flip
-    '....f...e...I...',   // 18
-    '....f...x...e.C.',   // 19 comet 3: hop out right behind a rock
-    '....i...........',   // 20 the Sun explodes at 100 %
+    '....e.......i...',   // 2
+    '|...e...i...e...',   // 3
+    '..i...e...i...e.',   // 4
+    '..M.....i...e...',   // 5  a meteor
+    '|.......E...z...',   // 6  build-up… portal to the asteroid belt
+    '..e.i.e.i...y...',   // 7  DROP · 132 BPM: zigzag
+    '|.x.........h...',   // 8  a chaser
+    '....E.I.E...e.i.',   // 9  fast rocks
+    '..C.i.e.i.e.....',   // 10 comet 1
+    '|...h.......y.x.',   // 11 a chaser, then jumping rocks
+    '..e.e...i.i.z...',   // 12 build-up… portal to the nebula
+    '|.p.............',   // 13 DROP · 145 BPM: « Propulsion » (hold = outer orbit)
+    'e.e.i.i.e.e.i.i.',   // 14 tunnels
+    'm...M...ee..ii..',   // 15 meteors
+    '..c.e.i.e.i.M...',   // 16 comet 2
+    'i.i.e...m.m.e.e.',   // 17
+    '|...p.......z...',   // 18 back to « Saut », build-up… portal to the Sun
+    '|...f...e.i.f...',   // 19 DROP · 160 BPM: the Sun's fire
+    'E.I.E...<.<.....',   // 20 a double flip
+    '..i.e.i.e.f...C.',   // 21 comet 3
+    'e.i.e.i.x.y.x.y.',   // 22 zigzag and jumping rocks
+    'f...e.i.f...I.E.',   // 23
+    'i...............',   // 24 the Sun explodes at 100 %
   ]},
   {id: 'm1n2', monde: 1, diff: 'moyen', soon: true},
   {id: 'm1n3', monde: 1, diff: 'difficile', soon: true},
@@ -107,7 +114,9 @@ function driftSprite(o){
 
 // ---------- checks (at load and in the tests): a broken level is never offered ----------
 const ROCK_CH = {e: 1, E: 1, x: 1, i: 0, I: 0, y: 0, m: 0, M: 1, f: 0};   // the orbit each obstacle blocks at its step
-const CHASE_LOCK = 1, CHASE_FROM = 2.4, CHASE_K = .55;           // s before its step it locks / appears; how fast it gains (rad/s)
+const CHASE_LOCK = 1, CHASE_FROM = 2.4;                          // s before its step it locks / appears
+// how far behind the probe a chaser is, τ s before its step: slowly closing in, then fast over the last second (a short, fair hit window)
+const chaseGap = tau => tau <= 1 ? 2.2*tau : 2.2 + .4*(tau - 1);
 function levelProblems(L){
   const out = [], gap = LVL_DIFF[L.diff].gap, items = [];
   L.grille.forEach((line, li) => {
@@ -118,7 +127,7 @@ function levelProblems(L){
   for (const a of rocks) for (const b of rocks) if (ROCK_CH[a.ch] !== ROCK_CH[b.ch] && b.k > a.k && b.k - a.k < gap) out.push(`orbites bloquées entre les pas ${a.k} et ${b.k}`);
   for (const f of calm) for (const x of items) if (x !== f && x.ch !== '|' && !'+-'.includes(x.ch) && !(f.ch === '<' && x.ch === '<') && Math.abs(x.k - f.k) < gap) out.push(`obstacle trop près du pas ${f.k} (pas ${x.k})`);
   // a chaser: nothing on either orbit from 4 steps before it (time to change orbit once it has locked) to `gap` steps after
-  const lock = Math.ceil(CHASE_LOCK/(30/L.bpm));
+  const lock = Math.ceil(CHASE_LOCK/(30/Math.max(L.bpm, ...Object.values(L.tempo || {}))));
   for (const h of items.filter(x => x.ch === 'h')) for (const x of items) if (x !== h && !'|+-'.includes(x.ch) && x.k >= h.k - lock && x.k < h.k + gap) out.push(`poursuivant du pas ${h.k} : rien autour (pas ${x.k})`);
   if (items.filter(x => x.ch === 'c' || x.ch === 'C').length !== 3) out.push('il faut exactement 3 comètes');
   if (items.filter(x => x.ch === 'z').length !== L.zones.length - 1) out.push('nombre de portails de zone ≠ nombre de zones - 1');
@@ -132,13 +141,34 @@ let lvlSave = store.get('v2.levels', {});
 const lvlRec = id => lvlSave[id] || (lvlSave[id] = {t: 0, b: 0, d: false, f: 0, c: [0, 0, 0], p: 0});
 const lvlStore = () => store.set('v2.levels', lvlSave);
 
+// ---------- step clock: the tempo can change at the start of a line (L.tempo = {line index: BPM}) ----------
+// T[k] = time of step k (k = line*16 + step); the music and the probe follow the same clock.
+function stepClock(L){
+  const n = L.grille.length*L.pas, T = new Float64Array(n + 1), bpm = [];
+  let b = L.bpm;
+  for (let li = 0; li < L.grille.length; li++){
+    if (L.tempo && L.tempo[li]) b = L.tempo[li];
+    bpm.push(b);
+    for (let s = 0; s < L.pas; s++){ const k = li*L.pas + s; T[k + 1] = T[k] + 30/b; }
+  }
+  return {T, bpm};
+}
+function stepAt(T, t){                             // fractional step at time t
+  if (t <= 0) return t/(T[1] || 1);
+  let lo = 0, hi = T.length - 1; if (t >= T[hi]) return hi + (t - T[hi])/(T[hi] - T[hi - 1]);
+  while (hi - lo > 1){ const m = (lo + hi) >> 1; if (T[m] <= t) lo = m; else hi = m; }
+  return lo + (t - T[lo])/(T[lo + 1] - T[lo]);
+}
+
 // ---------- timeline of a level ----------
 // segs: from each flip or speed portal on, the probe turns at `omega` in direction `dir`, starting from angle `a`.
 function levelTimeline(L){
-  const step = 30/L.bpm, base = TAU/(L.pas*step), items = [], portals = [], cps = [], marks = [];
+  // the probe makes L.tour laps per measure (faster when the tempo rises)
+  const {T, bpm} = stepClock(L), lapOf = b => TAU/(L.pas*30/b)*(L.tour || 1), base = lapOf(L.bpm), items = [], portals = [], cps = [], marks = [];
   let comet = 0;
+  bpm.forEach((b, li) => { if (li && b !== bpm[li - 1]) marks.push({t: T[li*L.pas], ch: 'T', b, seed: -li}); });
   L.grille.forEach((line, li) => [...line].forEach((ch, s) => {
-    const t = (li*L.pas + s)*step, seed = li*L.pas + s + 1;
+    const t = T[li*L.pas + s], seed = li*L.pas + s + 1;
     if (ch === '|') cps.push(t);
     else if ('<zp+-'.includes(ch)) marks.push({t, ch, seed});
     else if (ch === 'c' || ch === 'C') items.push({t, lane: ch === 'C' ? 1 : 0, comet: true, n: comet++, seed});
@@ -146,13 +176,17 @@ function levelTimeline(L){
     else if ('mMf'.includes(ch)) items.push({t, lane: ROCK_CH[ch], fx: ch === 'f' ? 'flare' : 'meteor', seed});
     else if (ch in ROCK_CH) items.push({t, lane: ROCK_CH[ch], fast: ch === 'E' || ch === 'I', jump: ch === 'x' || ch === 'y', seed});
   }));
-  const segs = [{t: 0, a: -Math.PI/2, omega: base, dir: 1}];
+  marks.sort((a, b) => a.t - b.t);
+  const segs = [{t: 0, a: -Math.PI/2, omega: base, dir: 1}]; let cur = L.bpm;
   for (const m of marks){
-    if (m.ch !== '<' && m.ch !== '+' && m.ch !== '-') continue;
+    if (!'<+-T'.includes(m.ch)) continue;
     const p = segs[segs.length - 1], a = p.a + p.dir*p.omega*(m.t - p.t);
-    segs.push({t: m.t, a, omega: m.ch === '+' ? p.omega*1.25 : m.ch === '-' ? base : p.omega, dir: m.ch === '<' ? -p.dir : p.dir});
+    const omega = m.ch === '+' ? p.omega*1.25 : m.ch === '-' ? lapOf(cur) : m.ch === 'T' ? p.omega*m.b/cur : p.omega;
+    if (m.ch === 'T') cur = m.b;
+    segs.push({t: m.t, a, omega, dir: m.ch === '<' ? -p.dir : p.dir});
   }
-  const tl = {step, base, segs, items, cps, dur: L.grille.length*L.pas*step,
+  for (let i = marks.length - 1; i >= 0; i--) if (marks[i].ch === 'T') marks.splice(i, 1);   // tempo changes are not portals
+  const tl = {T, base, segs, items, cps, dur: T[T.length - 1], drops: (L.drops || []).map(li => T[li*L.pas]),
     flips: marks.filter(m => m.ch === '<').map(m => m.t), zoneT: marks.filter(m => m.ch === 'z').map(m => m.t), propT: marks.filter(m => m.ch === 'p').map(m => m.t)};
   const lastFlip = t => Math.max(-1, ...tl.flips.filter(f => f <= t));   // nothing appears before the last flip
 
@@ -218,7 +252,7 @@ function levelRetry(from = 0, wait = .35){
   const mine = v.cps.find(c => c.t === from);
   v.t = from; v.wait = wait; v.dead = 0; v.boom = 0; v.base = null; v.got = []; v.cm = []; v.flipShown = -1; v.zoneK = 9; v.swap = null;
   v.done = new Set([...tl.items, ...tl.portals].filter(it => it.t < from).map(it => it.seed));
-  v.zone = zoneAt(v, from); v.prop = propAt(v, from); v.gates = []; v.fx = []; v.floatShown = false; S.vr = 0;
+  v.zone = zoneAt(v, from); v.prop = propAt(v, from); v.gates = []; v.fx = []; v.drop = 0; v.floatShown = false; S.vr = 0;
   S.rocks = []; S.gems = []; S.dead = false; S.trail = []; S.t = from;
   const next = tl.items.find(it => !it.comet && it.t >= from);
   S.lane = v.prop ? (v.held ? 1 : 0) : mine ? mine.lane : from > 0 && next ? 1 - next.lane : 1; S.r = lanes[S.lane];
@@ -242,7 +276,7 @@ function levelHold(on){
   v.held = on;
   if (!v.prop || mode !== 'play' || v.dead > 0) return;
   const lane = on ? 1 : 0; if (S.lane === lane) return;
-  S.lane = lane; S.r += (lanes[lane] - S.r)*.4; sfx.hop(lane === 1); buzz(6);
+  S.lane = lane; S.r += (lanes[lane] - S.r)*.4; if (!musHop(lane === 1)) sfx.hop(lane === 1); buzz(6);
 }
 cv.addEventListener('pointerdown', () => { if (S.lvl) S.lvl.held = true; });
 for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { if (S.lvl) levelHold(false); });
@@ -254,13 +288,14 @@ function levelWatch(dt){
   if (!running){ if (mus && mode !== 'lvlwin') musStop(); v.base = null; }   // after a win the last notes ring out
   else {
     const a = ac && ac.state === 'running' ? ac : null;
-    if (a && v.base === null){ v.base = a.currentTime + .05 - v.t; if (settings.music) musStart(v.L.musique, v.base, v.t); }
+    if (a && v.base === null){ v.base = a.currentTime + .05 - v.t; if (settings.music) musStart(v.L.musique, v.base, v.t, v.tl.T); }
     if (!a) v.base = null;
     if (mus && !settings.music) musStop();
   }
   // beat: 1 on each beat (2 steps), fading quickly; it makes the body, the orbits and the scenery pulse
-  const bt = (S.t/(v.tl.step*2)) % 1; v.beat = mode === 'play' && !(v.wait > 0) ? Math.exp(-bt*5) : v.beat*.9;
+  const bt = (stepAt(v.tl.T, S.t)/2) % 1; v.beat = mode === 'play' && !(v.wait > 0) ? Math.exp(-bt*5) : v.beat*.9;
   if (mode !== 'paused') levelDriftUpdate(dt);
+  v.drop = Math.max(0, (v.drop || 0) - dt/1.6);
   if (v.swap) v.swap.k += dt;
   if (mode === 'lvlwin'){
     const w = angleAt(v.tl, v.tl.dur);
@@ -307,6 +342,9 @@ function levelTick(t, dt){
   const pr = propAt(v, t);
   if (pr !== v.prop){ v.prop = pr; banner(pr ? 'Propulsion · maintenez' : 'Saut · touchez', pr ? '#FF5BD8' : '#19E6D2', 2, 1.4); tone(pr ? 330 : 660, pr ? 660 : 330, .3, 'triangle', .08);
     if (pr) levelHold(v.held); }
+  // a drop: the music bursts, the camera zooms in, a flash (none with « Réduire les effets lumineux »)
+  const dr = tl.drops.find(d => d <= t && d > t - dt - 1e-9);
+  if (dr !== undefined){ v.drop = 1; v.warp = Math.max(v.warp || 0, 1); buzz([30, 20, 50]); }
   v.float = !!ZONES[v.zone].float && !v.prop;
   if (v.float){                                                     // no gravity: a soft spring, it drifts and overshoots a little
     if (!v.floatShown){ v.floatShown = true; banner('Apesanteur', '#7FA8FF', 1, 1.4); }
@@ -323,7 +361,7 @@ function levelTick(t, dt){
     }
     if (it.chase){                                                   // chaser: behind the probe, on its orbit
       const rnd = seeded(it.seed), k = 8;
-      S.rocks.push({chase: true, lane: S.lane, to: S.lane, rr: S.r, a: S.a - S.dir*CHASE_K*(it.t - t), lt: it.t, rot: 0, vr: 2.5, born: t, passed: false, locked: false,
+      S.rocks.push({chase: true, lane: S.lane, to: S.lane, rr: S.r, a: S.a - S.dir*chaseGap(it.t - t), lt: it.t, rot: 0, vr: 2.5, born: t, passed: false, locked: false,
         prev: 0, col: '#FF8A3D', shape: Array.from({length: k}, (_, j) => ({a: j/k*TAU, r: .8 + rnd()*.25})), size: 15*unit});
       continue;
     }
@@ -338,7 +376,7 @@ function levelTick(t, dt){
     o.rot += o.vr*dt;
     if (o.w) o.a = o.A + o.d*o.w*(o.lt - t);                          // fast rock: comes toward the probe, meets it at its step
     if (o.chase){                                                    // chaser: gains on the probe, meets it at its step
-      o.a = S.a - S.dir*(t < o.lt ? CHASE_K*(o.lt - t) : 3*(o.lt - t));   // after its step it shoots ahead: the orbit is free again quickly
+      o.a = S.a - S.dir*(t < o.lt ? chaseGap(o.lt - t) : 3*(o.lt - t));   // after its step it shoots ahead: the orbit is free again quickly
       if (!o.locked && t < o.lt - CHASE_LOCK) o.lane = o.to = S.lane;  // follows the probe's orbit…
       else if (!o.locked){ o.locked = true; tone(880, 440, .25, 'square', .05); buzz(15); }   // …then locks it
       o.rr += (lanes[o.lane] - o.rr)*Math.min(1, dt*8);
@@ -448,8 +486,12 @@ function levelDrawBack(now){
   }
   ctx.globalAlpha = 1;
   // camera: everything drawn from here on (body, orbits, rocks, probe, particles) turns and travels; draw() restores it
-  const cam = camAt(v, S.t), calmK = calm ? .25 : 1; v.cam = cam;
-  ctx.translate(cx + cam.x*camRoom()*(calm ? .5 : 1), cy); ctx.rotate(cam.rot*calmK); ctx.translate(-cx, -cy);
+  // the whole screen beats with the music, harder just after a drop
+  const inDrop = v.drop > 0, pulse0 = v.beat*(calm ? .02 : inDrop ? .05 + .1*v.drop : .035);
+  if (pulse0 > .002){ ctx.globalAlpha = pulse0; ctx.fillStyle = Z.acc; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  if (!calm && v.drop > .8){ ctx.globalAlpha = (v.drop - .8)/.2*.45; ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  const cam = camAt(v, S.t), calmK = calm ? .25 : 1, zoom = 1 + (calm ? .03 : .1)*v.drop*v.drop + (calm ? 0 : .012*v.beat); v.cam = cam;
+  ctx.translate(cx + cam.x*camRoom()*(calm ? .5 : 1), cy); ctx.rotate(cam.rot*calmK); ctx.scale(zoom, zoom); ctx.translate(-cx, -cy);
   // the central body: it pulses with the beat; at a zone portal the old one shrinks away and the new one grows in
   if (v.boom > .35) return;
   const pulse = 1 + (calm ? .01 : .045)*v.beat;
@@ -599,7 +641,7 @@ function levelQuit(){
 const LVL_SCRUB = true;
 function levelSeek(t){
   const v = S.lvl; if (!LVL_SCRUB || !v || mode !== 'play') return;
-  t = Math.max(0, Math.min(v.tl.dur - 1, Math.round(t/v.tl.step)*v.tl.step));     // on a step of the grid
+  t = v.tl.T[Math.max(0, Math.min(v.tl.T.length - 8, Math.round(stepAt(v.tl.T, t))))];     // on a step of the grid
   if (t === v.scrub && v.wait > 0) return;
   v.scrub = t; musStop(); levelRetry(t, .6);
 }

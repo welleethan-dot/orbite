@@ -167,7 +167,8 @@ function hop(){
   if (S.tuto) tutoHop();
   if (S.lvl && S.lvl.float) S.vr = (S.vr || 0) + (lanes[S.lane] - S.r)*1.5;   // Multivers, no gravity: a push, then it drifts (4.0)
   else S.r += (lanes[S.lane] - S.r) * 0.4; // first part of the jump happens on the tap itself, not on the next frame
-  sfx.hop(S.lane === 1); buzz(8);
+  if (!(S.lvl && musHop(S.lane === 1))) sfx.hop(S.lane === 1);   // in a Multivers level, a hop plays a note of the music (4.0)
+  buzz(8);
   const p = pos(); burst(p.x, p.y, COL.ion, 6, 60);
 }
 
