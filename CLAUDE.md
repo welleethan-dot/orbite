@@ -347,7 +347,7 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   bords du tunnel sont tracés d'un trou à l'autre en suivant la courbe. Grille : murs seulement entre deux `o`, rien d'autre dedans, le
   trou bouge d'1 niveau par pas au plus (`levelProblems`). Niveau 1 : fin de la Nébuleuse, **raccourci et élargi** après l'essai du propriétaire
   (18/12/2026 : bloqué à 68-69 %) : 8 murs, un toutes les 2 croches, trou de 0,6 écart d'orbites (`ONDE_HALF` 0,3).
-- **Propulsion** (proposée le 17/12/2026, choix soumis au propriétaire) : maintenir = orbite extérieure, relâcher = intérieure
+- **Propulsion** (proposée le 17/12/2026 ; gardée : le propriétaire l'a demandée dans le Soleil le 18/12/2026) : maintenir = orbite extérieure, relâcher = intérieure
   (`levelHold`, appelé par `hop()` et au relâchement du doigt ou d'Espace) ; étincelles roses derrière la sonde.
 - **« Orbite joue la musique »** (proposition du 18/12/2026, le propriétaire trouvait le niveau trop facile : fini en 2 essais) :
   **tempo qui monte** (`L.tempo` = {ligne: BPM}, horloge des pas `stepClock` / `stepAt`, partagée par la musique `musStart(…, T)`) ;
@@ -358,7 +358,7 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   **Joueur simulé** (`levelHuman` dans `tests/run.js` : erreur de timing, réaction, inattentions) : ancien niveau fini en 2 à 4 essais ;
   nouveau : joueur attentif (50 ms) 3 à 25 essais, débutant (90 ms) pas fini en 8 ; test « rythme … joueur simulé ».
 - **Niveau 1 « Premier envol »** : Moyen, 24 mesures ≈ 83 s, 120 → 132 → 145 → 160 BPM : Départ de la Lune (apesanteur, météore) → Ceinture d'astéroïdes (zigzags, rapides,
-  sauteurs, 2 poursuivants) → Nébuleuse (Propulsion, météores, puis tunnel en Onde) → Cap sur le Soleil (jets de feu, double inversion, zigzags). Le Soleil explose à 100 %. Musique `envol` (24 sections) : une couleur de
+  sauteurs, 2 poursuivants) → Nébuleuse (Propulsion, météores, puis tunnel en Onde) → Cap sur le Soleil (jets de feu, double inversion, puis **Propulsion jusqu'à la fin** : maintenir / relâcher en rythme entre jets de feu et rapides, ajoutée le 18/12/2026, le propriétaire trouvant le Soleil trop simple). Le Soleil explose à 100 %. Musique `envol` (24 sections) : une couleur de
   son par zone (timbre de la mélodie, transposition). Barre de % avec un repère coloré par zone. Niveaux 2 et 3 : « Bientôt ».
 - **Horloge** : celle de l'audio quand elle tourne (musique et astéroïdes ensemble même si l'image saccade), sinon les images ;
   petits pas de 0,02 s pour ne jamais traverser un astéroïde. Pause / arrière-plan : musique coupée, reprise au même instant (`levelWatch`).

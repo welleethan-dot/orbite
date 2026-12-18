@@ -55,10 +55,10 @@ const LEVELS = [
     '1.1...o...e...z.',   // 18 back to « Saut », build-up… portal to the Sun
     '|...f...e.i.f...',   // 19 DROP · 160 BPM: the Sun's fire
     'E.I.E...<.<.....',   // 20 a double flip
-    '..i.e.i.e.f...C.',   // 21 comet 3
-    'e.i.e.i.x.y.x.y.',   // 22 zigzag and jumping rocks
-    'f...e.i.f...I.E.',   // 23
-    'i...............',   // 24 the Sun explodes at 100 %
+    '.p..f.e.i.e.f.C.',   // 21 « Propulsion » in the Sun (owner, 18/12/2026: the Sun was too easy) · comet 3
+    'e.i.ee.f.i.e.f.e',   // 22 hold and let go to the beat, fire jets on the inner orbit
+    '.i.e.f.E.I.f.e.i',   // 23 fast rocks
+    '..e...i.........',   // 24 the Sun explodes at 100 %
   ]},
   {id: 'm1n2', monde: 1, diff: 'moyen', soon: true},
   {id: 'm1n3', monde: 1, diff: 'difficile', soon: true},

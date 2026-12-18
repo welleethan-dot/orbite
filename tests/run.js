@@ -1038,7 +1038,7 @@ const TESTS = {
     const end = await levelPilot(t.page);
     check(end.end && end.crashes.length === 0 && end.zones.includes('soleil'), 'fin du voyage ' + JSON.stringify({end: end.end, c: end.crashes, z: end.zones}));
     check(['apesanteur', 'poursuivant', 'météore'].every(k => r.kinds.includes(k)) && ['onde', 'jet', 'double inversion'].every(k => end.kinds.includes(k)), 'obstacles absents : ' + r.kinds + ' / ' + end.kinds);
-    check(await t.page.evaluate(() => S.lvl.zone === 'soleil' && !S.lvl.prop), 'arrivée : pas au Soleil, ou encore en Propulsion');
+    check(await t.page.evaluate(() => S.lvl.zone === 'soleil' && S.lvl.prop), 'arrivée : pas au Soleil, ou plus en Propulsion (le Soleil finit en Propulsion depuis le 18/12/2026)');
     check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
   async 'multivers : essais identiques, relance rapide, essais comptés'(){
@@ -1162,7 +1162,7 @@ const TESTS = {
     await openLevel(t);
     const tl = await t.page.evaluate(() => { const tl = S.lvl.tl; return {h: tl.items.filter(i => i.chase).map(i => i.t), m: tl.items.filter(i => i.fx === 'meteor').map(i => [i.t, i.lane]),
       f: tl.items.filter(i => i.fx === 'flare').map(i => i.t), flips: tl.flips}; });
-    check(tl.h.length === 2 && tl.m.length === 2 && tl.f.length === 5 && tl.flips.length === 2 && tl.flips[1] - tl.flips[0] < 1, 'grille : ' + JSON.stringify(tl));
+    check(tl.h.length === 2 && tl.m.length === 2 && tl.f.length === 8 && tl.flips.length === 2 && tl.flips[1] - tl.flips[0] < 1, 'grille : ' + JSON.stringify(tl));
     // a broken grid is refused: something right next to a chaser
     const bad = await t.page.evaluate(() => levelProblems({...LEVELS[0], grille: LEVELS[0].grille.map((l, i) => i === 6 ? '....y......eh...' : l)}));
     check(bad.some(x => x.includes('poursuivant')), 'grille fautive acceptée : ' + bad);
