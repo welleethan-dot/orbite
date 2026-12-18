@@ -21,7 +21,7 @@ function resize(){
     const o2 = Math.min(outer, (bottom - top)/2 - 22);
     if (o2 > 60){ outer = o2; cyv = (top + bottom)/2; }
   }
-  if (st && st.lvl) outer = Math.min(outer, W*.33);   // Multivers (4.0): room for the system to travel left and right
+  if (st && st.lvl){ outer = Math.min(outer, W*.33); cyv = H*.45; }   // Multivers (4.0): room to travel left and right; a little higher, away from the thumb
   unit = outer/154 * boost; cx = W/2; cy = cyv;
   R0 = outer*0.31; lanes = [outer/1.55, outer];   // probe ~55 % faster on the outer orbit
 }

@@ -327,22 +327,24 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
 - **Grille** (`LEVELS`) : une ligne par mesure (16 pas = croches) : `.` rien, `e`/`i` astéroïde extérieur/intérieur, `E`/`I` **rapide**
   (fonce vers la sonde, la croise à son pas), `x`/`y` **sauteur** (finit sur l'orbite extérieure/intérieure, saute depuis l'autre 0,75 s
   avant ; cercle pointillé là où il va atterrir), `C`/`c` comète, `<` inversion, `|` point de reprise, `z` portail de zone,
-  `p` portail **Saut ↔ Propulsion**, `+` portail de vitesse ×1,25, `-` vitesse normale, `h` poursuivant, `m`/`M` météore, `f` jet de feu, `o` portail **Saut ↔ Onde**, `0`…`4` mur de l'Onde (trou au niveau 0 = orbite intérieure … 4 = extérieure). Vitesse fixe tirée du tempo et des portails
+  `p` portail **Saut ↔ Propulsion**, `+` portail de vitesse ×1,25, `-` vitesse normale, `h` poursuivant, `m` météore visant la sonde, `f` jet de feu, `o` portail **Saut ↔ Onde**, `0`…`4` mur de l'Onde (trou au niveau 0 = orbite intérieure … 4 = extérieure). Vitesse fixe tirée du tempo et des portails
   (`levelTimeline` : `segs`, `angleAt`) : chaque essai est identique. Contrôles (`levelProblems`) : longueur des lignes, caractères,
   écart minimal entre orbites (`LVL_DIFF.gap`), rien près d'une inversion ou d'un portail z/p, 3 comètes, un portail z par zone.
 - **Obstacles « folie »** (demande du propriétaire, 18/12/2026) : `h` **poursuivant** (orange, arrive par derrière sur l'orbite de la
   sonde, la suit jusqu'à 1 s avant son pas puis **verrouille** cette orbite — anneau plein —, il faut alors changer d'orbite ; après son
   pas il file devant ; `CHASE_LOCK`, `CHASE_FROM`, `chaseGap` : approche lente puis rapide la dernière seconde, pour une fenêtre de choc courte ; la grille interdit tout obstacle pendant la seconde avant et `gap` pas après) ·
-  `m`/`M` **météore** qui s'écrase sur l'orbite intérieure/extérieure (cible orange 1,1 s avant, traînée de feu, impact ; touche seulement
-  à son pas) · `f` **jet de feu** du Soleil (un trou s'ouvre dans l'orbite intérieure, rayon pointillé 1,3 s avant, puis le jet : être
+  `m` **météore** qui **vise la sonde** (demande du propriétaire, 18/12/2026) : sa cible orange apparaît 1,1 s avant, en pointillés elle
+  suit l'orbite de la sonde, puis se fixe 0,7 s avant (`METEOR_LOCK`, cible pleine, son) : il faut alors changer d'orbite ; traînée de feu,
+  impact, touche seulement à son pas ; même règle de grille que le poursuivant · `f` **jet de feu** du Soleil (un trou s'ouvre dans l'orbite intérieure, rayon pointillé 1,3 s avant, puis le jet : être
   dehors) · **double inversion** (deux `<` rapprochés, autorisés l'un près de l'autre ; titre « Double inversion ») · **apesanteur** dans une
   zone `float` (la Lune) : le saut devient une poussée, la sonde flotte vers l'autre orbite (ressort, ≈ 0,3 s, léger dépassement : il faut
-  sauter plus tôt) ; titre « Apesanteur ». Météores et jets vivent dans `v.fx`. Le niveau 1 passe en difficulté **Moyen**.
+  sauter plus tôt) ; titre « Apesanteur ». Météores et jets vivent dans `v.fx`. Le niveau 1 passe en difficulté **Moyen**. Essai du propriétaire après la refonte : « beaucoup plus compliqué, plus dynamique, c'est ça que je voulais ».
 - **Mode Onde** (proposé le 18/12/2026, option recommandée de la carte « refonte ») : maintenir = la sonde **monte** à vitesse constante
   (`ONDE_SPEED` = 2,5 écarts d'orbites / s), relâcher = elle descend, entre un peu sous l'orbite intérieure et un peu au-dessus de
   l'extérieure ; traînée plus longue qui montre le zigzag. Les **murs** de petits astéroïdes (`v.walls`) ont un trou (`ONDE_HALF`) ; les
   bords du tunnel sont tracés d'un trou à l'autre en suivant la courbe. Grille : murs seulement entre deux `o`, rien d'autre dedans, le
-  trou bouge d'1 niveau par pas au plus (`levelProblems`). Niveau 1 : fin de la Nébuleuse (2 mesures, un mur par pas).
+  trou bouge d'1 niveau par pas au plus (`levelProblems`). Niveau 1 : fin de la Nébuleuse, **raccourci et élargi** après l'essai du propriétaire
+  (18/12/2026 : bloqué à 68-69 %) : 8 murs, un toutes les 2 croches, trou de 0,6 écart d'orbites (`ONDE_HALF` 0,3).
 - **Propulsion** (proposée le 17/12/2026, choix soumis au propriétaire) : maintenir = orbite extérieure, relâcher = intérieure
   (`levelHold`, appelé par `hop()` et au relâchement du doigt ou d'Espace) ; étincelles roses derrière la sonde.
 - **« Orbite joue la musique »** (proposition du 18/12/2026, le propriétaire trouvait le niveau trop facile : fini en 2 essais) :
@@ -363,6 +365,11 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   chaque zone, puis revient à gauche en 1,2 s après un portail (`camAt`, `CAM_BACK`, fonction du seul temps du niveau : essais identiques). Le
   décor défile donc vers la gauche. Les collisions ne dépendent pas de la caméra (simple transformation du dessin). En niveau, l'orbite
   extérieure est un peu plus petite (≤ 33 % de la largeur, `resize`) pour laisser la place d'avancer. Atténuée avec « Réduire les effets lumineux ».
+- **Jeu remonté** (demande du propriétaire, 18/12/2026, le pouce cachait des astéroïdes) : en niveau, le centre du système est à 45 % de la
+  hauteur (53 % en mode infini).
+- **Vitesse de l'entraînement** (demande du propriétaire, 18/12/2026) : bouton « ×1 » à côté des drapeaux, ou touche V : ×0,5 · ×0,75 · ×1 ·
+  ×1,25 · ×1,5 · ×2 (`LVL_RATES`, `lvlRate` mémorisé, non scellé). Le niveau et la musique (mêmes notes, tempo changé) suivent ; une vraie
+  partie est toujours à ×1.
 - **Barre de progression déplaçable (PROTOTYPE seulement, `LVL_SCRUB`)** : toucher ou glisser la barre, ou ← / → (5 %), saute à n'importe
   quel moment du niveau (`levelSeek`, calé sur un pas de la grille). Ensuite rien n'est compté (ni essai, ni meilleur %, ni comètes, ni
   statistique), un choc ramène à ce moment, la fin affiche « Aperçu terminé ». À retirer (ou garder pour /beta/) dans la vraie version.
@@ -380,7 +387,7 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
 - **Musique** (`SONGS`, `DRUMS`, `MELODY`) : séquenceur Web Audio, notes programmées 0,15 s à l'avance sur un bus coupé à l'arrêt.
   Réglage **Musique** séparé du **Son** (chacun ne coupe que sa partie, le bouton haut-parleur du jeu = Son).
 - Tests : pilote automatique (`levelPilot` dans `tests/run.js`, horloge des images, sans attendre) qui termine le niveau 1 avec les 3
-  comètes ; mode Onde (monter / descendre, trous des murs, grilles fautives) ; nouveaux obstacles (poursuivant qui suit puis verrouille, météore et jet sur la bonne orbite seulement, apesanteur, grille fautive refusée) ; caméra (rotation, avancée, place à l'écran) ; barre de progression (toucher, glisser, flèches, rien compté) ; voyage (4 zones, vitesse, Propulsion au doigt et à Espace, rapides, sauteurs) ; essais identiques ; entraînement et points C/X ; accueil ;
+  comètes ; vitesse de l'entraînement et jeu remonté ; mode Onde (monter / descendre, trous des murs, grilles fautives) ; nouveaux obstacles (poursuivant qui suit puis verrouille, météore et jet sur la bonne orbite seulement, apesanteur, grille fautive refusée) ; caméra (rotation, avancée, place à l'écran) ; barre de progression (toucher, glisser, flèches, rien compté) ; voyage (4 zones, vitesse, Propulsion au doigt et à Espace, rapides, sauteurs) ; essais identiques ; entraînement et points C/X ; accueil ;
   musique/pause ; sceau 6 ; dessin allégé (explosion comprise).
 - **Poids** : ≈ + 55 Ko non compressés (≈ + 18 Ko compressés) pour le lien Claude depuis le voyage (17/12/2026), au-dessus du budget estimé de 25 Ko (commentaires compris).
 - **Reste à faire (étape 3)** : mondes et grades, niveaux 2-3 (Mars, tempête solaire), skins de monde dans la boutique, éditeur sur

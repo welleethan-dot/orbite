@@ -10,7 +10,7 @@
 //   z  portal to the next zone        p  portal: switch « Saut » / « Propulsion » (hold = outer orbit)
 //   +  portal: speed x1.25            -  portal: back to normal speed
 //   h  chaser: comes from behind on the probe's orbit, follows it until 1 s before, then locks its orbit: change orbit to dodge it
-//   m / M  meteor crashing on the inner / outer orbit (a target shows where)        f  flare: the Sun's fire bursts through the inner orbit
+//   m  meteor aimed at the probe: its target follows the probe's orbit, locks 0.7 s before the crash: change orbit        f  flare: the Sun's fire bursts through the inner orbit
 //   o  portal: switch « Saut » / « Onde » (hold = the probe climbs steadily, let go = it comes down: a zigzag through tunnels)
 //   0 … 4  (in « Onde » only) a wall of rocks across the orbits with a gap: 0 at the inner orbit … 4 at the outer one
 //   Two « < » close together make a double flip. A zone can have no gravity (« float »: the probe drifts slowly from one orbit to the other).
@@ -38,7 +38,7 @@ const LEVELS = [
     '....e.......i...',   // 2
     '|...e...i...e...',   // 3
     '..i...e...i...e.',   // 4
-    '..M.....i...e...',   // 5  a meteor
+    '....m...i...e...',   // 5  a meteor aimed at the probe
     '|.......E...z...',   // 6  build-up… portal to the asteroid belt
     '..e.i.e.i...y...',   // 7  DROP · 132 BPM: zigzag
     '|.x.........h...',   // 8  a chaser
@@ -48,10 +48,10 @@ const LEVELS = [
     '..e.e...i.i.z...',   // 12 build-up… portal to the nebula
     '|.p.............',   // 13 DROP · 145 BPM: « Propulsion » (hold = outer orbit)
     'e.e.i.i.e.e.i.i.',   // 14 tunnels
-    'm...M...ee..ii..',   // 15 meteors
+    '....m...ee..ii..',   // 15 a meteor
     '..c.e.i.e.i.p...',   // 16 comet 2, back to « Saut »
-    '|o..223344332211',   // 17 « Onde »: hold to climb, zigzag through the tunnel
-    '001122344..o..z.',   // 18 back to « Saut », build-up… portal to the Sun
+    '|o..2.2.3.3.2.2.',   // 17 « Onde »: hold to climb, zigzag through a short tunnel
+    '1.1...o...e...z.',   // 18 back to « Saut », build-up… portal to the Sun
     '|...f...e.i.f...',   // 19 DROP · 160 BPM: the Sun's fire
     'E.I.E...<.<.....',   // 20 a double flip
     '..i.e.i.e.f...C.',   // 21 comet 3
@@ -115,18 +115,18 @@ function driftSprite(o){
 }
 
 // ---------- checks (at load and in the tests): a broken level is never offered ----------
-const ROCK_CH = {e: 1, E: 1, x: 1, i: 0, I: 0, y: 0, m: 0, M: 1, f: 0};   // the orbit each obstacle blocks at its step
-const ONDE_SPEED = 2.5, ONDE_HALF = .22;                          // « Onde »: climbing speed (spans/s), half of a gap (span)
+const ROCK_CH = {e: 1, E: 1, x: 1, i: 0, I: 0, y: 0, f: 0};   // the orbit each obstacle blocks at its step
+const ONDE_SPEED = 2.5, ONDE_HALF = .3;                           // « Onde »: climbing speed (spans/s), half of a gap (span)
 const ondeSpan = () => lanes[1] - lanes[0];
 const wallR = n => lanes[0] + n/4*ondeSpan();                     // centre of the gap of a wall
-const CHASE_LOCK = 1, CHASE_FROM = 2.4;                          // s before its step it locks / appears
+const CHASE_LOCK = 1, CHASE_FROM = 2.4, METEOR_LOCK = .7;                          // s before its step it locks / appears
 // how far behind the probe a chaser is, τ s before its step: slowly closing in, then fast over the last second (a short, fair hit window)
 const chaseGap = tau => tau <= 1 ? 2.2*tau : 2.2 + .4*(tau - 1);
 function levelProblems(L){
   const out = [], gap = LVL_DIFF[L.diff].gap, items = [];
   L.grille.forEach((line, li) => {
     if (line.length !== L.pas) out.push(`ligne ${li + 1} : ${line.length} caractères au lieu de ${L.pas}`);
-    [...line].forEach((ch, s) => { if (!'.eEiIxycC<|zp+-hmMfo01234'.includes(ch)) out.push(`ligne ${li + 1} : caractère inconnu « ${ch} »`); else if (ch !== '.') items.push({k: li*L.pas + s, ch}); });
+    [...line].forEach((ch, s) => { if (!'.eEiIxycC<|zp+-hmfo01234'.includes(ch)) out.push(`ligne ${li + 1} : caractère inconnu « ${ch} »`); else if (ch !== '.') items.push({k: li*L.pas + s, ch}); });
   });
   const rocks = items.filter(x => x.ch in ROCK_CH), calm = items.filter(x => '<zpo'.includes(x.ch));
   // « Onde »: walls only inside an Onde section, nothing else there; from one wall to the next the gap moves 1 level per step at most
@@ -141,8 +141,12 @@ function levelProblems(L){
   for (const a of rocks) for (const b of rocks) if (ROCK_CH[a.ch] !== ROCK_CH[b.ch] && b.k > a.k && b.k - a.k < gap) out.push(`orbites bloquées entre les pas ${a.k} et ${b.k}`);
   for (const f of calm) for (const x of items) if (x !== f && x.ch !== '|' && !'+-'.includes(x.ch) && !(f.ch === '<' && x.ch === '<') && Math.abs(x.k - f.k) < gap) out.push(`obstacle trop près du pas ${f.k} (pas ${x.k})`);
   // a chaser: nothing on either orbit from 4 steps before it (time to change orbit once it has locked) to `gap` steps after
-  const lock = Math.ceil(CHASE_LOCK/(30/Math.max(L.bpm, ...Object.values(L.tempo || {}))));
-  for (const h of items.filter(x => x.ch === 'h')) for (const x of items) if (x !== h && !'|+-'.includes(x.ch) && x.k >= h.k - lock && x.k < h.k + gap) out.push(`poursuivant du pas ${h.k} : rien autour (pas ${x.k})`);
+  // chasers and meteors aim at the probe: nothing on either orbit from their lock to `gap` steps after (time to change orbit)
+  const fast = 30/Math.max(L.bpm, ...Object.values(L.tempo || {}));
+  for (const h of items.filter(x => x.ch === 'h' || x.ch === 'm')){
+    const lock = Math.ceil((h.ch === 'h' ? CHASE_LOCK : METEOR_LOCK)/fast);
+    for (const x of items) if (x !== h && !'|+-'.includes(x.ch) && x.k >= h.k - lock && x.k < h.k + gap) out.push(`${h.ch === 'h' ? 'poursuivant' : 'météore'} du pas ${h.k} : rien autour (pas ${x.k})`);
+  }
   if (items.filter(x => x.ch === 'c' || x.ch === 'C').length !== 3) out.push('il faut exactement 3 comètes');
   if (items.filter(x => x.ch === 'z').length !== L.zones.length - 1) out.push('nombre de portails de zone ≠ nombre de zones - 1');
   return out;
@@ -188,7 +192,8 @@ function levelTimeline(L){
     else if (ch === 'c' || ch === 'C') items.push({t, lane: ch === 'C' ? 1 : 0, comet: true, n: comet++, seed});
     else if (ch === 'h') items.push({t, chase: true, seed});
     else if ('01234'.includes(ch)) items.push({t, wall: +ch, seed});
-    else if ('mMf'.includes(ch)) items.push({t, lane: ROCK_CH[ch], fx: ch === 'f' ? 'flare' : 'meteor', seed});
+    else if (ch === 'm') items.push({t, fx: 'meteor', aim: true, seed});
+    else if (ch === 'f') items.push({t, lane: 0, fx: 'flare', seed});
     else if (ch in ROCK_CH) items.push({t, lane: ROCK_CH[ch], fast: ch === 'E' || ch === 'I', jump: ch === 'x' || ch === 'y', seed});
   }));
   marks.sort((a, b) => a.t - b.t);
@@ -253,7 +258,7 @@ function levelStart(id, train = false){
   resize();                                                                   // after S.lvl: the orbits leave room to travel
   ui.show(null); ui.hud(true); document.body.classList.add('inlvl');
   $('hint').hidden = true; $('testTag').hidden = true; $('mHud').hidden = true;
-  $('lvlBar').hidden = false; $('lvlFlags').hidden = !train;
+  $('lvlBar').hidden = false; $('lvlFlags').hidden = !train; rateSet(lvlRate);
   $('lvlFill').style.background = train ? '#5BE38A' : LVL_DIFF[L.diff].col;
   const best = train ? lvlRec(id).p : lvlRec(id).b;
   $('lvlBest').style.left = best + '%'; $('lvlBest').hidden = !best;
@@ -300,13 +305,22 @@ cv.addEventListener('pointerdown', () => { if (S.lvl) S.lvl.held = true; });
 for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { if (S.lvl) levelHold(false); });
 addEventListener('keyup', e => { if (S.lvl && (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'ArrowDown')) levelHold(false); });
 // Called every frame whatever the mode: keeps the music in step with the level (pause, background, settings).
+// Training speed (owner, 18/12/2026): the level runs at `rate` × real time; the music follows (same notes, slower or faster).
+const LVL_RATES = [.5, .75, 1, 1.25, 1.5, 2];
+let lvlRate = store.get('lvlRate', 1);
+const levelRate = () => S.lvl && S.lvl.train ? lvlRate : 1;
+function rateSet(r){
+  lvlRate = r; store.set('lvlRate', r); $('lvlRate').textContent = '×' + String(r).replace('.', ',');
+  if (S.lvl){ S.lvl.base = null; musStop(); }                       // the music starts again at the new speed
+}
 function levelWatch(dt){
   const v = S.lvl; if (!v) return;
   const running = mode === 'play' && !(v.wait > 0) && !(v.dead > 0);
   if (!running){ if (mus && mode !== 'lvlwin') musStop(); v.base = null; }   // after a win the last notes ring out
   else {
     const a = ac && ac.state === 'running' ? ac : null;
-    if (a && v.base === null){ v.base = a.currentTime + .05 - v.t; if (settings.music) musStart(v.L.musique, v.base, v.t, v.tl.T); }
+    const r = levelRate();
+    if (a && v.base === null){ v.base = a.currentTime + .05 - v.t/r; if (settings.music) musStart(v.L.musique, v.base, v.t/r, r === 1 ? v.tl.T : v.tl.T.map(x => x/r)); }
     if (!a) v.base = null;
     if (mus && !settings.music) musStop();
   }
@@ -328,8 +342,9 @@ function levelUpdate(dt){
   if (v.dead > 0){ v.dead -= dt; if (v.dead <= 0) levelRetry(v.scrub !== null ? v.scrub : v.train ? null : 0); return; }
   if (v.wait > 0){ v.wait -= dt; if (!v.onde) S.r += (lanes[S.lane] - S.r)*Math.min(1, dt*40); if (v.wait <= 0 && v.prop) levelHold(v.held); return; }
   // Level clock: the audio clock when it runs (music and rocks stay together even if the display stutters), else the frames.
-  let t = v.t + dt;
-  if (v.base !== null && !v.frameClock){ const at = ac.currentTime - v.base; if (Math.abs(at - t) < .25) t = Math.max(v.t, at); else v.base = ac.currentTime - t; }
+  const rate = levelRate();
+  let t = v.t + dt*rate;
+  if (v.base !== null && !v.frameClock){ const at = (ac.currentTime - v.base)*rate; if (Math.abs(at - t) < .25) t = Math.max(v.t, at); else v.base = ac.currentTime - t/rate; }
   // small sub-steps: a slow frame can never jump over a rock
   const n = Math.max(1, Math.ceil((t - v.t)/.02)), from = v.t;
   for (let i = 1; i <= n; i++){
@@ -381,7 +396,7 @@ function levelTick(t, dt){
     if (it.comet){ v.cm.push({...it, born: t, got: false}); continue; }
     if (it.fx){                                                      // meteor or flare: lives in v.fx, hits only at its step
       const rnd = seeded(it.seed), out = it.a + (rnd() - .5)*2.1;      // a meteor comes from outside, up to 60° off the radius
-      v.fx.push({...it, born: t, ux: Math.cos(out), uy: Math.sin(out), hit: false}); continue;
+      v.fx.push({...it, lane: it.aim ? S.lane : it.lane, locked: !it.aim, born: t, ux: Math.cos(out), uy: Math.sin(out), hit: false}); continue;
     }
     if (it.wall !== undefined){ v.walls.push({...it, born: t}); continue; }
     if (it.chase){                                                   // chaser: behind the probe, on its orbit
@@ -425,6 +440,7 @@ function levelTick(t, dt){
   v.cm = v.cm.filter(c => !c.got && t < c.t + .3);
   for (const f of v.fx){
     if (f.fx === 'meteor'){
+      if (!f.locked){ if (t < f.t - METEOR_LOCK) f.lane = S.lane; else { f.locked = true; tone(990, 520, .2, 'square', .045); buzz(10); } }   // aims at the probe, then locks
       const q = pos(f.a, lanes[f.lane]);
       if (!f.hit && t >= f.t){ f.hit = true; burst(q.x, q.y, '#FFB13B', 24, 220); burst(q.x, q.y, '#FFFFFF', 8, 120); noise(.35, .12); S.shake = calmFx() ? 0 : Math.max(S.shake, .25); }
       if (t > f.t - .05 && t < f.t + .1 && hypot(q.x - p.x, q.y - p.y) < 18*unit){ levelCrash(); return false; }
@@ -587,7 +603,8 @@ function levelDraw(now){
       if (k < .3){                                                   // the target where it will crash
         ctx.strokeStyle = '#FFB13B'; ctx.lineWidth = 2.2*unit; ctx.globalAlpha = Math.min(1, (S.t - f.born)/.3)*(.6 + .4*Math.sin(now/70))*(k > 0 ? 1 - k/.3 : 1);
         const r = 16*unit*(1 + Math.max(0, -k)*.6);
-        ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, TAU); ctx.stroke();
+        if (!f.locked) ctx.setLineDash([4*unit, 4*unit]);                  // dashed while it still follows the probe, solid once locked
+        ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
         for (let j = 0; j < 4; j++){ const a = j*Math.PI/2; ctx.beginPath(); ctx.moveTo(q.x + Math.cos(a)*r*.6, q.y + Math.sin(a)*r*.6); ctx.lineTo(q.x + Math.cos(a)*r*1.3, q.y + Math.sin(a)*r*1.3); ctx.stroke(); }
         ctx.globalAlpha = 1;
       }
@@ -709,7 +726,8 @@ function flagDrop(){
   const v = S.lvl; if (!v || !v.train || !v.cps.length) return;
   v.cps.pop(); sfx.ui(); levelMsg('Point retiré', .7);
 }
-for (const [id, fn] of [['flagPut', flagPut], ['flagDrop', flagDrop]]){
+function rateNext(){ if (!S.lvl || !S.lvl.train) return; rateSet(LVL_RATES[(LVL_RATES.indexOf(lvlRate) + 1) % LVL_RATES.length] || 1); sfx.ui(); levelMsg('Vitesse ' + $('lvlRate').textContent, .7); }
+for (const [id, fn] of [['flagPut', flagPut], ['flagDrop', flagDrop], ['lvlRate', rateNext]]){
   $(id).addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); fn(); });   // never a hop
   $(id).addEventListener('click', e => { if (e.detail === 0) fn(); });                              // keyboard
 }
@@ -771,6 +789,7 @@ $('homeFromPause').addEventListener('click', e => { if (S.lvl){ e.stopImmediateP
 addEventListener('keydown', e => {
   if (S.lvl && mode === 'play' && e.code === 'KeyC'){ flagPut(); return; }
   if (S.lvl && mode === 'play' && e.code === 'KeyX'){ flagDrop(); return; }
+  if (S.lvl && mode === 'play' && e.code === 'KeyV'){ rateNext(); return; }
   if (S.lvl && mode === 'play' && LVL_SCRUB && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')){   // prototype: 5 % back or forward
     e.preventDefault(); levelSeek((S.lvl.scrub !== null && S.lvl.wait > 0 ? S.lvl.scrub : S.t) + (e.code === 'ArrowRight' ? 1 : -1)*S.lvl.tl.dur*.05); return; }
   if (mode === 'lvlwin' && !$('lvlEnd').hidden && (e.code === 'Space' || e.code === 'Escape')){ e.preventDefault(); (e.code === 'Space' ? $('leAgain') : $('leBack')).click(); return; }
