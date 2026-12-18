@@ -4,6 +4,10 @@
 // ---------- versions & news ----------
 // Newest first. Texts are written for players (no tech talk) and are proofread before each release.
 const CHANGELOG = [
+  {v:'3.2', date:'18/12/2026', notes:[
+    "Nouveaux Cadets de l'espace : 28 jours de missions d'accueil pour bien démarrer, avant de rejoindre les missions de tout le monde.",
+    "La zone de jeu est un peu plus haute sur l'écran : votre pouce gêne moins.",
+  ]},
   {v:'3.1', date:'13/12/2026', notes:[
     "Les missions s'ouvrent désormais au grade Cadet de l'espace : réussissez les objectifs de votre Profil pour les débloquer.",
   ]},

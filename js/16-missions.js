@@ -109,7 +109,7 @@ const WELCOME_WEEKS = [
     [M_('F', 'Atteindre 15 tours sans aucun frôlement', bestOf(r => r.nn, 15)), M_('M', '30 frôlements dans la journée', sumOf(r => r.n, 30))],
     [M_('M', 'Série de frôlements x10', bestOf(r => r.c, 10)), M_('M', 'Frôler un astéroïde rapide', sumOf(r => r.fn, 1), 'Les astéroïdes rapides arrivent au tour 40 : on les reconnaît à leur traînée.')],
     [M_('F', '2 séries d’au moins x3 dans la même partie', bestOf(r => r.c3, 2)), M_('M', '20 frôlements en une partie', bestOf(r => r.n, 20))],
-    [M_('M', 'Série de frôlements x15', bestOf(r => r.c, 15)), M_('D', 'Série x20 avant le tour 20', bestOf(r => r.b20, 20), 'La série doit atteindre x20 avant que vous ayez fait 20 tours.')],
+    [M_('M', 'Série de frôlements x15', bestOf(r => r.c, 15)), M_('D', 'Série x20 avant le tour 30', bestOf(r => r.b30, 20), 'La série doit atteindre x20 avant que vous ayez fait 30 tours.')],
   ]},
   {theme: 'Éclats', week: M_('M', '100 éclats dans la semaine', (runs, w) => [w.s, 100], 'Tous les éclats de la semaine s’additionnent. Un éclat rare compte pour 3.'),
    days: [
@@ -178,7 +178,7 @@ const weekStreak = () => missions.wlast && dayNum(weekStart()) - dayNum(missions
 
 // ---------- the run being played ----------
 // S.m: what the missions need to know about this run, kept up to date during it.
-function mRun(){ return S.m || (S.m = {r: 0, g: 0, no: 0, ro: 0, sl: 0, c3: 0, c5: 0, c15: 0, fn: 0, nn: 0, l5: 0, l0: 0, h90: 0, n5: 0, r15: 0, b20: 0, x15: false, cs: false, lap: 0, tick: 0}); }
+function mRun(){ return S.m || (S.m = {r: 0, g: 0, no: 0, ro: 0, sl: 0, c3: 0, c5: 0, c15: 0, fn: 0, nn: 0, l5: 0, l0: 0, h90: 0, n5: 0, r15: 0, b30: 0, x15: false, cs: false, lap: 0, tick: 0}); }
 const mActive = () => missionsOn() && !testRun && !S.tuto && mode === 'play';
 function missionGem(hard){                        // a crystal picked up
   if (!mActive()) return; const m = mRun();
@@ -190,7 +190,7 @@ function missionNear(o){                          // a near miss (after the chai
   if (S.nearChain === 3) m.c3++;
   if (S.nearChain === 5) m.c5++;
   if (S.laps < 5) m.n5++;                       // before lap 5 (3.2)
-  if (S.laps < 20) m.b20 = Math.max(m.b20, S.nearChain);   // chain reached before lap 20 (3.2)
+  if (S.laps < 30) m.b30 = Math.max(m.b30, S.nearChain);   // chain reached before lap 30 (3.2)
   if (S.nearChain === 15) m.c15++;
   if (o && o.w) m.fn++;
   if ((S.bestChain || 0) < 2) m.sl = S.near;
@@ -213,7 +213,7 @@ function missionTick(dt){                         // every frame of a real run
 function runSummary(live){
   const m = mRun();
   return {l: S.laps, t: Math.round(S.t*10)/10, n: S.near || 0, c: S.bestChain || 0, s: S.shards, r: m.r, g: m.g, f: S.flips || 0,
-    h: S.hops || 0, no: m.no, ro: m.ro, sl: m.sl, c3: m.c3, c5: m.c5, c15: m.c15, fn: m.fn, nn: m.nn, l5: m.l5, l0: m.l0, h90: m.h90, n5: m.n5, r15: m.r15, b20: m.b20,
+    h: S.hops || 0, no: m.no, ro: m.ro, sl: m.sl, c3: m.c3, c5: m.c5, c15: m.c15, fn: m.fn, nn: m.nn, l5: m.l5, l0: m.l0, h90: m.h90, n5: m.n5, r15: m.r15, b30: m.b30,
     x15: m.x15 || (!live && S.nearChain === 15), cs: m.cs, prev: missions.lastLaps ?? 0, live: !!live};
 }
 const weekTotals = (live) => ({l: missions.w.l + (live ? live.l : 0), n: missions.w.n + (live ? live.n : 0), s: missions.w.s + (live ? live.s : 0), full: missions.w.full,

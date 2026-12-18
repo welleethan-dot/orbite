@@ -29,7 +29,7 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 - La **clé secrète / service_role** et le **mot de passe de la base** ne doivent **jamais** être demandés,
   écrits dans le code ou collés dans une conversation.
 - Les changements de base se font en donnant un script SQL au propriétaire, qui le colle dans une **nouvelle feuille**
-  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026, 2.9 (grades, `weekly_wins`, skins Régulus et Supernova) le 04/12/2026, 2.9.1 (grade public, `set_grade`) le 04/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor). 2.9.6 (pseudo : 1 changement gratuit puis pubs, `set_pseudo` à 3 paramètres, `player_info` avec `free`/`ad_ok`) le 06/12/2026. 3.1 (chiffres des missions : `stats.missions` + lignes « Missions » du tableau) le 13/12/2026 (confirmé par le propriétaire ; non vérifiable depuis le jeu, le schéma `stats` étant fermé).
+  de l'éditeur SQL (New query) puis Run. Scripts appliqués : 2.3 (profil public) le 27/11/2026, 2.6 (statistiques anonymes) et tableau de bord `stats.tableau` le 30/11/2026, 2.8 (défis + `stats.defis`) le 01/12/2026, 2.9 (grades, `weekly_wins`, skins Régulus et Supernova) le 04/12/2026, 2.9.1 (grade public, `set_grade`) le 04/12/2026 (requête enregistrée « Tableau de bord » dans le SQL Editor). 2.9.6 (pseudo : 1 changement gratuit puis pubs, `set_pseudo` à 3 paramètres, `player_info` avec `free`/`ad_ok`) le 06/12/2026. 3.1 (chiffres des missions : `stats.missions` + lignes « Missions » du tableau) le 13/12/2026 (confirmé par le propriétaire ; non vérifiable depuis le jeu, le schéma `stats` étant fermé). **3.2 (missions d'accueil à part dans `stats.missions`) : donné au propriétaire le 18/12/2026, à appliquer.**
 
 ## 3. Architecture technique
 
@@ -161,6 +161,10 @@ modifié, décision prise, idée notée, version publiée), dans le même commit
 tour pour **100 éclats** du porte-monnaie (`REVIVE_COST`), **une fois par partie**, proposée seulement si le joueur a les
 100 éclats. À la reprise : ciel vidé d'astéroïdes, sonde qui clignote et ne peut pas être touchée pendant 2 s (`REVIVE_SHIELD`).
 La partie n'est comptée (stats, classement) qu'après le refus ou la fin du temps. Le score repris compte normalement au classement.
+
+**Zone de jeu plus haute (3.2, demande du propriétaire)** : le centre des orbites remonte de 7 % de la hauteur au plus
+(`resize()` dans `js/03-world.js`), seulement s'il reste au moins 120 px entre le haut de l'écran et l'orbite extérieure ;
+le pouce gêne moins en bas. iPhone 13 : −47 px ; iPhone SE : −40 px ; grands écrans en paysage : inchangé.
 
 **Titre doré (3.0)** : le titre ORBITE de l'accueil en dégradé doré avec un reflet qui passe toutes les 6 s (`#title`, `titleSheen`,
 arrêté si l'appareil demande moins d'animations). Fait d'abord dans le lien Claude, adopté par le propriétaire le 11/12/2026.
@@ -315,11 +319,12 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   **un jour du parcours par jour du calendrier** (joué ou non, choix du propriétaire), puis le **calendrier commun** (`MISSION_WEEKS`,
   les mêmes missions le même jour pour tout le monde). `missions.start` : `'wait'` (pas encore Cadet), date de départ, ou `'skip'`
   (joueurs déjà Cadets à l'arrivée de la 3.2 : directement le calendrier commun). Semaines du parcours : 7 jours à partir du départ
-  (`weekStart`). Nouvelles mesures : `n5` (frôlement avant le tour 5), `r15` (éclat rare avant le tour 15), `b20` (meilleure série
-  avant le tour 20), `c3` (séries ≥ x3), `l0` (tours sans éclat), `w.days` (jours joués dans la semaine).
-  « Série x20 avant le tour 20 » (jour 14) : un pilote parfait n'y arrive que 9 fois sur 20 (médiane x18) — signalé au propriétaire.
-  Outil de test /beta/ : chips « Accueil 1-4 ». Événement `mission` : `acc: true` pour une mission du parcours (le % de `stats.missions`
-  ne le distingue pas encore : à corriger dans le prochain script SQL).
+  (`weekStart`). Nouvelles mesures : `n5` (frôlement avant le tour 5), `r15` (éclat rare avant le tour 15), `b30` (meilleure série
+  avant le tour 30), `c3` (séries ≥ x3), `l0` (tours sans éclat), `w.days` (jours joués dans la semaine).
+  Jour 14 : « Série x20 avant le tour 30 » (d'abord « avant le tour 20 » : un pilote parfait n'y arrivait que 9 fois sur 20, médiane x18 ;
+  adouci par le propriétaire le 18/12/2026).
+  Outil de test /beta/ : chips « Accueil 1-4 ». Événement `mission` : `acc: true` pour une mission du parcours ; dans `stats.missions`
+  (script 3.2), types « Accueil » / « Accueil (semaine) », sans % (missions différentes pour chaque joueur).
 - **Au lancement public** : tout repart de zéro (calendrier commun à la date du lancement).
 - **Ensuite** : calendrier commun d'un an (janvier proposé le 13/12/2026, voir `docs/missions.md`).
 
@@ -402,6 +407,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 2.9.6 | 06/12/2026 | Série de frôlements en pause pendant les événements, tri de la boutique, série perdue (soleil qui s'éteint, rattrapage par 2 pubs ou éclats, 7 jours entre deux), pseudo (1 changement gratuit puis 3 pubs par mois), pubs simulées, objectifs Pilote x25 et 30 éclats (publiée en 2.9.6 au lieu de 3.0, choix du propriétaire) |
 | 3.0 | 11/12/2026 | Missions du jour et de la semaine (calendrier de 4 semaines, niveaux colorés, notification et son, indicateur en jeu désactivable, écran après la partie), objectifs Légende des missions ouverts, titre doré, outil de test du jour des missions sur /beta/ |
 | 3.1 | 13/12/2026 | Missions verrouillées jusqu'au grade Cadet de l'espace ; chiffres des missions pour le propriétaire (`stats.missions`, grade et journées complètes envoyés) |
+| 3.2 | 18/12/2026 | Parcours d'accueil de 28 jours après le grade Cadet puis calendrier commun, zone de jeu plus haute |
 
 ## 8. Décisions prises (et pourquoi)
 

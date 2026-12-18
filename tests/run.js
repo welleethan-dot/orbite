@@ -637,11 +637,11 @@ const TESTS = {
     // day 10: a near miss before lap 5
     await run(9, () => { S.laps = 2; nearMiss({a: 0, lane: 0}); });
     s = await st(); check(s.done.includes('a'), 'frôlement avant le tour 5 non compté ' + JSON.stringify(s));
-    // day 14: a x20 chain before lap 20 (not after)
-    await run(13, () => { S.laps = 25; for (let i = 0; i < 20; i++){ S.ct += 1; nearMiss({a: 0, lane: 0}); } });
-    s = await st(); check(!s.done.includes('b'), 'série x20 après le tour 20 comptée');
+    // day 14: a x20 chain before lap 30 (not after)
+    await run(13, () => { S.laps = 35; for (let i = 0; i < 20; i++){ S.ct += 1; nearMiss({a: 0, lane: 0}); } });
+    s = await st(); check(!s.done.includes('b'), 'série x20 après le tour 30 comptée');
     await run(13, () => { S.laps = 10; for (let i = 0; i < 20; i++){ S.ct += 1; nearMiss({a: 0, lane: 0}); } });
-    s = await st(); check(s.done.includes('b'), 'série x20 avant le tour 20 non comptée ' + JSON.stringify(s));
+    s = await st(); check(s.done.includes('b'), 'série x20 avant le tour 30 non comptée ' + JSON.stringify(s));
     // day 29: the common calendar
     await P.evaluate(() => { dayShift = 28; ui.show('menu'); }); await P.tap('#homeFromOver').catch(() => {}); await P.tap('#missBtn'); await wait(150);
     check((await P.textContent('#msWeekNum')).startsWith('Missions · semaine'), 'pas de calendrier commun après 28 jours : ' + await P.textContent('#msWeekNum'));

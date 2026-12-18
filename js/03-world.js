@@ -13,6 +13,9 @@ function resize(){
   const small = W < 700;                       // phones and small tablets
   const boost = small ? 1.35 : 1;              // objects drawn bigger on phones
   let outer = Math.max(80, Math.min(W/2 - 30*boost, H*0.38)), cyv = H*0.53;
+  // 3.2 (owner's request): the play area a little higher, away from the thumb, when the screen leaves room above it
+  // (at most 7 % of the height, and always clear of the HUD at the top).
+  cyv -= Math.max(0, Math.min(H*0.07, cyv - outer - 120));
   // Tutorial: fit the orbits whole between the event title (top) and the tutorial card (bottom).
   let st = null; try { st = S; } catch(e){}      // resize() also runs before the game state exists
   const card = document.getElementById('tuto');
