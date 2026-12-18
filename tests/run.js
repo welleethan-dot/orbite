@@ -1017,6 +1017,26 @@ const TESTS = {
     check((await t.page.textContent('#mvLevels')).includes('réussi'), 'niveau non marqué « réussi »');
     check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
+  async 'multivers : niveaux 2 et 3 (personnalité, musique, terminés par le pilote)'(){
+    const t = await open('app');
+    // each level: a valid grid, its own zones, bodies and song, one section of music per measure, a rising tempo, harder than the last
+    const info = await t.page.evaluate(() => LEVELS.map(L => ({id: L.id, ok: !levelProblems(L).length, zones: L.zones, bodies: L.zones.map(z => ZONES[z].body), song: L.musique,
+      laps: SONGS[L.musique].laps.length, lines: L.grille.length, bpm: [L.bpm, ...Object.values(L.tempo)], diff: Object.keys(LVL_DIFF).indexOf(L.diff), dur: levelTimeline(L).dur,
+      chords: SONGS[L.musique].laps.every(l => CHORDS[l[1]] && CHORDS[l[2]] && DRUMS[l[0]] && (!l[4] || MELODY[l[4]]))})));
+    check(info.length === 3 && info.every(x => x.ok && x.laps === x.lines && x.chords && x.dur >= 60 && x.dur <= 90), 'niveaux : ' + JSON.stringify(info));
+    check(new Set(info.flatMap(x => x.zones)).size === 10 && new Set(info.flatMap(x => x.bodies)).size === 10 && new Set(info.map(x => x.song)).size === 3, 'zones, astres ou musiques partagés');
+    check(info[1].diff > info[0].diff && info[2].diff > info[1].diff && info.every(x => x.bpm.every((b, i) => !i || b > x.bpm[i - 1])), 'difficulté ou tempo qui ne montent pas');
+    check(info[1].bpm[0] > info[0].bpm[0] && info[2].bpm[0] > info[1].bpm[0], 'tempo de départ des niveaux 2 et 3');
+    for (const [id, sig] of [['m1n2', ['onde', 'météore', 'poursuivant']], ['m1n3', ['propulsion', 'jet', 'double inversion']]]){
+      await t.page.evaluate(id => { levelQuit(); levelStart(id); }, id); await wait(100);
+      const r = await levelPilot(t.page);
+      check(r.end && r.crashes.length === 0 && r.got.length === 3, `${id} : pilote ${JSON.stringify({end: r.end, c: r.crashes, got: r.got})}`);
+      check(sig.every(k => r.kinds.includes(k)), `${id} : mécaniques phares absentes (${r.kinds})`);
+      check(r.zones.length === 3, `${id} : zones traversées ${r.zones}`);
+      check((await ls(t.page, t.pre, 'v2.levels'))[id].d, `${id} : pas validé`);
+    }
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
+  },
   async 'multivers : voyage (4 zones, tempo qui monte, Propulsion, astéroïdes rapides et sauteurs)'(){
     const t = await open('app');
     await openLevel(t);
@@ -1109,7 +1129,8 @@ const TESTS = {
       window.dispatchEvent(new PointerEvent('pointerup', {clientX: x + dx, clientY: y, bubbles: true})); }, dx);
     await swipe(120); await wait(100);
     check(await t.page.isVisible('#home2'), 'glisser de gauche à droite ne montre pas le Multivers');
-    check((await t.page.textContent('#mvLevels')).includes('Premier envol') && (await t.page.textContent('#mvLevels')).includes('Bientôt'), 'liste des niveaux');
+    { const txt = await t.page.textContent('#mvLevels');
+      check(['Premier envol', 'Tempête rouge', 'Couronne solaire'].every(n => txt.includes(n)) && (await t.page.$$('#mvLevels [data-go]')).length === 3, 'liste des niveaux : ' + txt); }
     await swipe(-120); await wait(100);
     check(await t.page.isVisible('#home1'), 'glisser à nouveau ne revient pas au mode infini');
     await t.page.tap('#pgNext'); await wait(100);

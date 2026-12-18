@@ -359,7 +359,21 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   nouveau : joueur attentif (50 ms) 3 à 25 essais, débutant (90 ms) pas fini en 8 ; test « rythme … joueur simulé ».
 - **Niveau 1 « Premier envol »** : Moyen, 24 mesures ≈ 83 s, 120 → 132 → 145 → 160 BPM : Départ de la Lune (apesanteur, météore) → Ceinture d'astéroïdes (zigzags, rapides,
   sauteurs, 2 poursuivants) → Nébuleuse (Propulsion, météores, puis tunnel en Onde) → Cap sur le Soleil (jets de feu, double inversion, puis **Propulsion jusqu'à la fin** : maintenir / relâcher en rythme entre jets de feu et rapides, ajoutée le 18/12/2026, le propriétaire trouvant le Soleil trop simple). Le Soleil explose à 100 %. Musique `envol` (24 sections) : une couleur de
-  son par zone (timbre de la mélodie, transposition). Barre de % avec un repère coloré par zone. Niveaux 2 et 3 : « Bientôt ».
+  son par zone (timbre de la mélodie, transposition). Barre de % avec un repère coloré par zone.
+- **Niveaux 2 et 3** (demande du propriétaire, 18/12/2026 : « chaque niveau sa personnalité, sa musique attachante, une musique originale », niveau 1
+  gardé tel quel, aucune nouvelle mécanique pour l'instant). Leçons du niveau 1 appliquées : une **mécanique phare** par niveau, chaque nouveauté
+  d'abord rencontrée seule dans un passage facile, puis serrée ; tempo de départ et difficulté plus hauts à chaque niveau ; Onde plus longue au niveau 2.
+  - **Niveau 2 « Tempête rouge »** (Difficile, 24 mesures ≈ 84 s, 128 → 138 → 148 BPM) : Orbite de Mars → Phobos → Tempête de poussière. Phare : **Onde**
+    (tôt, large et lente sur Mars ; puis un long tunnel dans la tempête, un mur par croche au milieu) ; Phobos : météores, poursuivants, sauteurs,
+    rapides. Musique `tempete` : funk en ré mineur, basse syncopée, mélodie en carré sur Phobos, montée d'un ton et arpège dans la tempête.
+  - **Niveau 3 « Couronne solaire »** (Très difficile, 24 mesures ≈ 71 s, 150 → 162 → 175 BPM) : Couronne solaire → Éruption → Vent solaire. Phare :
+    **Propulsion** (d'abord lente, puis tunnels, jets de feu et **double inversion en maintenant**), portails de vitesse ; le cœur bleu de l'étoile
+    explose à la fin. Musique `couronne` : galop épique en mi mineur, thème qui monte de zone en zone, arpèges dès l'Éruption.
+  - Nouveaux astres (`mars`, `phobos`, `dusty`, `corona`, `flare`, `core`), décors (`dust`, `redrocks`, `storm`, `sparks`, `wind`), rotation de caméra par zone.
+  - **Joueur simulé** (30 essais, 3 graines ; 18/12/2026) : attentif (50 ms) niveau 1 fini en 3-6 essais, niveau 2 en 1-2, niveau 3 en 3 et 23 (1 pas fini) ;
+    moyen (70 ms) niveau 1 : 2 / 3 finis (7, 12), niveau 2 : 1 / 3 (22), niveau 3 : 0 / 3 (max 72-81 %). L'Onde est sans doute plus dure pour un humain
+    que pour le joueur simulé. Le départ du niveau 3 a été adouci (jet seul, Propulsion lente) : les premiers essais y mouraient presque tous.
+  - Prototype : les 3 niveaux sont ouverts d'emblée (la conception prévoit de les ouvrir un par un : à faire avec les mondes).
 - **Horloge** : celle de l'audio quand elle tourne (musique et astéroïdes ensemble même si l'image saccade), sinon les images ;
   petits pas de 0,02 s pour ne jamais traverser un astéroïde. Pause / arrière-plan : musique coupée, reprise au même instant (`levelWatch`).
 - **Caméra** (demande du propriétaire, 17/12/2026 : plus de mouvement et de désorientation) : tout le système (astre, orbites, astéroïdes,
@@ -389,13 +403,13 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   `SKINS` ni la boutique : impossible à gagner tant que le monde 1 n'a qu'un niveau jouable).
 - **Aucun lien** avec record, parties, éclats, classement, missions (`mActive` exclut `S.lvl`), série, grades, `recordRun` (`goHome` exclut
   `S.lvl`). Statistique : `view {s: 'niveau', id, pct, essais, fini}` en quittant ou en réussissant (hors entraînement).
-- **Musique** (`SONGS`, `DRUMS`, `MELODY`) : séquenceur Web Audio, notes programmées 0,15 s à l'avance sur un bus coupé à l'arrêt.
+- **Musique** (`SONGS`, `DRUMS`, `MELODY`, `CHORDS`) : par chanson, ligne de basse optionnelle (`bass` : r fondamentale, o octave, f quinte) ; 8ᵉ champ d'une mesure = arpège. Séquenceur Web Audio, notes programmées 0,15 s à l'avance sur un bus coupé à l'arrêt.
   Réglage **Musique** séparé du **Son** (chacun ne coupe que sa partie, le bouton haut-parleur du jeu = Son).
 - Tests : pilote automatique (`levelPilot` dans `tests/run.js`, horloge des images, sans attendre) qui termine le niveau 1 avec les 3
-  comètes ; vitesse de l'entraînement et jeu remonté ; mode Onde (monter / descendre, trous des murs, grilles fautives) ; nouveaux obstacles (poursuivant qui reste sur son orbite, suit la sonde pendant son boost puis verrouille, météore et jet sur la bonne orbite seulement, apesanteur, grille fautive refusée) ; caméra (rotation, avancée, place à l'écran) ; barre de progression (inactive dans un vrai essai ; en entraînement toucher, glisser, flèches, reprise au moment choisi, drapeau posé après qui l'emporte) ; voyage (4 zones, vitesse, Propulsion au doigt et à Espace, rapides, sauteurs) ; essais identiques ; entraînement et points C/X (le drapeau l'emporte sur un point prévu passé ensuite) ; accueil ;
+  comètes ; niveaux 2 et 3 (grilles, zones / astres / musiques propres, difficulté et tempo qui montent, pilote qui les termine avec leurs mécaniques phares) ; vitesse de l'entraînement et jeu remonté ; mode Onde (monter / descendre, trous des murs, grilles fautives) ; nouveaux obstacles (poursuivant qui reste sur son orbite, suit la sonde pendant son boost puis verrouille, météore et jet sur la bonne orbite seulement, apesanteur, grille fautive refusée) ; caméra (rotation, avancée, place à l'écran) ; barre de progression (inactive dans un vrai essai ; en entraînement toucher, glisser, flèches, reprise au moment choisi, drapeau posé après qui l'emporte) ; voyage (4 zones, vitesse, Propulsion au doigt et à Espace, rapides, sauteurs) ; essais identiques ; entraînement et points C/X (le drapeau l'emporte sur un point prévu passé ensuite) ; accueil ;
   musique/pause ; sceau 6 ; dessin allégé (explosion comprise).
 - **Poids** : ≈ + 55 Ko non compressés (≈ + 18 Ko compressés) pour le lien Claude depuis le voyage (17/12/2026), au-dessus du budget estimé de 25 Ko (commentaires compris).
-- **Reste à faire (étape 3)** : mondes et grades, niveaux 2-3 (Mars, tempête solaire), skins de monde dans la boutique, éditeur sur
+- **Reste à faire (étape 3)** : mondes et grades (ouverture des niveaux un par un), skins de monde dans la boutique, éditeur sur
   /beta/, section « Niveaux » du mode de test, réglage de décalage audio si besoin, vérification sur vrai téléphone (son iPhone, Bluetooth).
 
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).

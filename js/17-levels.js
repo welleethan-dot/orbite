@@ -29,6 +29,14 @@ const ZONES = {
   ceinture:  {nom: 'Ceinture d’astéroïdes',  bg: ['#3A2618', '#0D0705'], acc: '#FFB86B', rock: '#FF4D6D', body: 'giant',  drift: 'debris'},
   nebuleuse: {nom: 'Nébuleuse',              bg: ['#2C1352', '#090318'], acc: '#E07BFF', rock: '#FF6B8E', body: 'pulsar', drift: 'clouds'},
   soleil:    {nom: 'Cap sur le Soleil',      bg: ['#45160A', '#120402'], acc: '#FFD66B', rock: '#7FE8FF', body: 'sun',    drift: 'embers'},
+  // level 2 « Tempête rouge »: Mars, its moon Phobos, then a dust storm
+  mars:      {nom: 'Orbite de Mars',         bg: ['#4A1A12', '#120504'], acc: '#FF8A5A', rock: '#7FE8FF', body: 'mars',   drift: 'dust'},
+  phobos:    {nom: 'Phobos',                 bg: ['#2C2428', '#08060A'], acc: '#D8C2B0', rock: '#FF5BD8', body: 'phobos', drift: 'redrocks'},
+  tempete:   {nom: 'Tempête de poussière',   bg: ['#5A2A12', '#150804'], acc: '#FFB86B', rock: '#7FE8FF', body: 'dusty',  drift: 'storm'},
+  // level 3 « Couronne solaire »: inside the Sun's atmosphere, its eruptions, then the solar wind
+  couronne:  {nom: 'Couronne solaire',       bg: ['#5A2A08', '#160802'], acc: '#FFD66B', rock: '#7FE8FF', body: 'corona', drift: 'embers'},
+  eruption:  {nom: 'Éruption',               bg: ['#5A0E0A', '#180302'], acc: '#FF6B3D', rock: '#5BFFE0', body: 'flare',  drift: 'sparks'},
+  vent:      {nom: 'Vent solaire',           bg: ['#0E2A5A', '#020818'], acc: '#8FD8FF', rock: '#FFD66B', body: 'core',   drift: 'wind'},
 };
 const LEVELS = [
   // « Orbite joue la musique » (owner, 18/12/2026): the hops fall on the music, the tempo rises zone after zone (120 → 160 BPM),
@@ -60,8 +68,65 @@ const LEVELS = [
     '.i.e.f.E.I.f.e.i',   // 23 fast rocks
     '..e...i.........',   // 24 the Sun explodes at 100 %
   ]},
-  {id: 'm1n2', monde: 1, diff: 'moyen', soon: true},
-  {id: 'm1n3', monde: 1, diff: 'difficile', soon: true},
+  // Level 2 (owner, 18/12/2026: « chaque niveau sa personnalité, sa musique ») · Mars, a funk groove in D minor (128 → 148 BPM).
+  // Its signature: « Onde », met early and wide, then a long storm tunnel (the owner wanted longer tunnels after level 1);
+  // Phobos throws its meteors, chasers and jumping rocks. New things come one at a time, each first met in an easy spot.
+  {id: 'm1n2', nom: 'Tempête rouge', monde: 1, diff: 'difficile', bpm: 128, tempo: {8: 138, 16: 148}, drops: [8, 16], tour: 1.4, pas: 16,
+   musique: 'tempete', zones: ['mars', 'phobos', 'tempete'], grille: [
+    '................',   // 1  Mars: the groove starts
+    '..e...i...e...i.',   // 2
+    '|...e.i...e.i...',   // 3
+    '..o...2...2...2.',   // 4  « Onde » right away, wide and slow: hold to climb
+    '..2...3...3...2.',   // 5
+    '..1...1...2...3.',   // 6
+    '..3.2.1.2.3.2.o.',   // 7  a little faster, back to « Saut »
+    '|.e...i.....z...',   // 8  portal to Phobos
+    '|.e.i.e.i...E.I.',   // 9  DROP · 138 BPM
+    '..x..y....m.....',   // 10 jumping rocks, Phobos' first meteor
+    '|.C.e.i.e.i.....',   // 11 comet 1
+    'h.......I.E.I...',   // 12 a chaser: change orbit at the very last moment
+    '|.e.i.e.e.i.i.e.',   // 13
+    '..y.x.y.x.E.....',   // 14 jumping rocks, then a fast one
+    'm.......e.i.e...',   // 15
+    '|..h........z...',   // 16 a chaser, portal to the storm
+    '|.e.i.e.i...o...',   // 17 DROP · 148 BPM: into the storm, « Onde »
+    '2.2.3.3.4.4.3.2.',   // 18 the long tunnel
+    '1001234321012343',   // 19 a wall on every step: the storm thickens
+    '|210123432101234',   // 20
+    '4.3.4..o..c.e.i.',   // 21 out of the tunnel · comet 2
+    '|.E.I.E.I.<.....',   // 22 a flip
+    '..e.i.e.i.C.i.e.',   // 23 comet 3
+    'i...............',   // 24 Mars disappears in the storm
+  ]},
+  // Level 3 · inside the Sun's atmosphere, an epic gallop in E minor (150 → 175 BPM). Its signature: « Propulsion » with speed
+  // portals, fire jets and double flips while holding; the solar wind closes it at full speed.
+  {id: 'm1n3', nom: 'Couronne solaire', monde: 1, diff: 'tres', bpm: 150, tempo: {8: 162, 16: 175}, drops: [8, 16], tour: 1.4, pas: 16,
+   musique: 'couronne', zones: ['couronne', 'eruption', 'vent'], grille: [
+    '................',   // 1  the corona
+    '....e.......i...',   // 2
+    '|.......f.......',   // 3  a fire jet alone: be outside
+    '..e.i...p.......',   // 4  « Propulsion »: hold = outer orbit
+    'e...i...e...i...',   // 5  slow first
+    'e.e.i.i.f...e.e.',   // 6  then tunnels and a jet while holding
+    '|.C.i.e.i.e.p...',   // 7  comet 1, back to « Saut »
+    '..e...i.+...z...',   // 8  speed portal, portal to the eruption
+    '|...f...e.i.f...',   // 9  DROP · 162 BPM
+    'E.I.E...<.......',   // 10 a flip
+    '..i.e.i.e.f...c.',   // 11 comet 2
+    '-...m.....e.i...',   // 12 back to normal speed, a meteor
+    '|.p.............',   // 13 « Propulsion »
+    'e.i.e.i.f.f.e.e.',   // 14
+    'i.e.e.i.<.<.i.e.',   // 15 a double flip while holding
+    '|.e.i.p.....z...',   // 16 back to « Saut », portal to the solar wind
+    '|...e...i...E.I.',   // 17 DROP · 175 BPM
+    '..x.y.x.y.......',   // 18
+    '.....h..........',   // 19 a chaser
+    '|.e.i.e.i...+...',   // 20 speed portal
+    '..p.....C.......',   // 21 « Propulsion » at full speed · comet 3
+    'e.i.e.f.e.i.f.e.',   // 22
+    'i.e.i.e.<.<.e.i.',   // 23 double flip
+    '..e...i.........',   // 24 the star's heart explodes
+  ]},
 ];
 // Worlds: one exclusive skin per finished world, and its golden variant with every comet of the world (owner, 16/12/2026).
 const WORLDS = [{n: 1, nom: 'Lune', skin: {name: 'Sélène', core: '#FFFFFF', glow: '#C9D3FF', trail: [201, 211, 255], width: 6, ring: true},
@@ -94,6 +159,45 @@ const BODIES = {
     haloPaint(g, r, '255,190,90', .45, 2.2); sphere(g, r, '#FFFBE0', '#FFC23B', '#E85A1A');
     for (const [x, y, s] of [[-.3, .2, .12], [.35, -.3, .09], [.1, .45, .07]]){ g.fillStyle = 'rgba(200,70,20,.35)'; g.beginPath(); g.arc(x*r, y*r, s*r, 0, TAU); g.fill(); }
   },
+  mars(g, r){                                      // the red planet, its white polar cap and dark plains
+    haloPaint(g, r, '255,120,80', .22); sphere(g, r, '#FFC2A0', '#D2552E', '#4A140A');
+    g.save(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip();
+    for (const [x, y, w, h] of [[-.25, .1, .45, .18], [.3, .35, .35, .12], [.1, -.2, .3, .1]]){ g.fillStyle = 'rgba(90,25,12,.4)'; g.beginPath(); g.ellipse(x*r, y*r, w*r, h*r, .3, 0, TAU); g.fill(); }
+    g.fillStyle = 'rgba(255,245,240,.85)'; g.beginPath(); g.ellipse(-.1*r, -.92*r, .38*r, .16*r, 0, 0, TAU); g.fill();
+    g.restore();
+  },
+  phobos(g, r){                                    // a small lumpy moon, full of craters
+    haloPaint(g, r*.8, '216,194,176', .18, 2);
+    const rnd = seeded(77), n = 14; g.beginPath();
+    for (let j = 0; j < n; j++){ const a = j/n*TAU, rr = r*(.62 + rnd()*.14)*(1 + .25*Math.cos(a)*Math.cos(a)); j ? g.lineTo(Math.cos(a)*rr, Math.sin(a)*rr) : g.moveTo(Math.cos(a)*rr, Math.sin(a)*rr); }
+    g.closePath(); const pg = g.createRadialGradient(-r*.25, -r*.3, r*.05, 0, 0, r); pg.addColorStop(0, '#E8D8CC'); pg.addColorStop(.6, '#8A7466'); pg.addColorStop(1, '#3A2C26'); g.fillStyle = pg; g.fill();
+    for (const [x, y, s] of [[-.3, -.05, .16], [.25, .15, .12], [.05, -.3, .08], [.45, -.1, .07], [-.05, .3, .09]]){ g.fillStyle = 'rgba(40,28,22,.45)'; g.beginPath(); g.arc(x*r, y*r, s*r, 0, TAU); g.fill(); }
+  },
+  dusty(g, r){                                     // Mars inside its storm: veiled, bands of dust
+    haloPaint(g, r, '255,150,80', .4, 2.3); sphere(g, r, '#FFD2A8', '#C8642E', '#3A1408');
+    g.save(); g.beginPath(); g.arc(0, 0, r, 0, TAU); g.clip(); g.rotate(.25);
+    for (const [y, w] of [[-.55, .16], [-.15, .2], [.3, .14], [.65, .12]]){ g.fillStyle = 'rgba(255,200,140,.35)'; g.fillRect(-r*1.2, y*r, r*2.4, w*r); }
+    g.restore();
+  },
+  corona(g, r){                                    // the Sun seen from inside its corona: long soft rays all around
+    haloPaint(g, r, '255,200,90', .5, 2.2);
+    const rnd = seeded(31); g.fillStyle = 'rgba(255,214,120,.28)';
+    for (let j = 0; j < 18; j++){ const a = j/18*TAU + rnd()*.2, l = r*(1.35 + rnd()*.6), w = .07 + rnd()*.05;
+      g.beginPath(); g.moveTo(Math.cos(a - w)*r*.9, Math.sin(a - w)*r*.9); g.lineTo(Math.cos(a)*l, Math.sin(a)*l); g.lineTo(Math.cos(a + w)*r*.9, Math.sin(a + w)*r*.9); g.fill(); }
+    sphere(g, r*.9, '#FFFFFF', '#FFE07A', '#FF8A1A');
+  },
+  flare(g, r){                                     // an angry red star throwing loops of fire
+    haloPaint(g, r, '255,110,60', .45, 2.2);
+    g.lineCap = 'round';
+    for (const [a, s] of [[-.6, .5], [1.9, .38], [3.6, .45]]){ g.strokeStyle = 'rgba(255,120,60,.75)'; g.lineWidth = r*.1;
+      g.beginPath(); g.arc(Math.cos(a)*r*(1 + s*.4), Math.sin(a)*r*(1 + s*.4), r*s, a + Math.PI*.75, a - Math.PI*.75 + TAU); g.stroke(); }
+    sphere(g, r, '#FFF0C0', '#FF7A2A', '#9A1A08');
+  },
+  core(g, r){                                      // the star's blue-white heart, with a cross of light
+    haloPaint(g, r, '127,200,255', .5, 2.2); g.fillStyle = 'rgba(200,235,255,.35)';
+    for (const a of [0, Math.PI/2]){ g.save(); g.rotate(a + .4); g.beginPath(); g.ellipse(0, 0, r*2, r*.07, 0, 0, TAU); g.fill(); g.restore(); }
+    sphere(g, r*.85, '#FFFFFF', '#CDEBFF', '#3A7BFF');
+  },
 };
 const bodySprite = name => glowSprite(`body|${name}|${R0.toFixed(2)}`, R0*2.2, g => BODIES[name](g, R0));
 // Scenery that scrolls down the screen (the probe's system travels up through space), at a speed that follows the probe's.
@@ -102,17 +206,23 @@ const DRIFT = {
   debris: {rate: 2.5, make: () => ({k: 'rock', c: Math.random()*3 | 0, s: 3 + Math.random()*11, d: .5 + Math.random()*1.1, rot: Math.random()*TAU, vr: (Math.random() - .5)*1.5})},
   clouds: {rate: 1.1, make: () => ({k: 'cloud', c: Math.random()*3 | 0, s: 60 + Math.random()*90, d: .3 + Math.random()*.35})},
   embers: {rate: 7, make: () => ({k: 'ember', c: 0, s: 1.5 + Math.random()*3, d: .8 + Math.random()*1.4})},
+  dust: {rate: 6, make: () => ({k: 'ember', c: 1, s: 1.2 + Math.random()*2.2, d: .9 + Math.random()*1.3})},
+  redrocks: {rate: 2.5, make: () => ({k: 'rock', c: 3 + (Math.random()*3 | 0), s: 3 + Math.random()*11, d: .5 + Math.random()*1.1, rot: Math.random()*TAU, vr: (Math.random() - .5)*1.5})},
+  storm: {rate: 2.2, make: () => ({k: 'cloud', c: 3 + (Math.random()*3 | 0), s: 70 + Math.random()*100, d: .9 + Math.random()*.8})},
+  sparks: {rate: 11, make: () => ({k: 'ember', c: 0, s: 1.2 + Math.random()*2.5, d: 1.2 + Math.random()*1.8})},
+  wind: {rate: 9, make: () => ({k: 'ember', c: 2, s: 1 + Math.random()*2, d: 2 + Math.random()*2.5})},
 };
 function driftSprite(o){
   if (o.k === 'planet') return glowSprite(`dp|${o.c}`, 34, g => { haloPaint(g, 22, '191,243,255', .12, 1.5); sphere(g, 22, '#FFFFFF', o.c, '#0A0C22'); });
   if (o.k === 'rock') return glowSprite(`dr|${o.c}`, 22, g => {
-    const n = 7 + o.c, rnd = seeded(o.c + 9); g.fillStyle = ['#4A3626', '#5C4430', '#3B2A1E'][o.c]; g.strokeStyle = 'rgba(255,200,150,.25)'; g.lineWidth = 1.5; g.beginPath();
+    const n = 7 + o.c % 3, rnd = seeded(o.c + 9); g.fillStyle = ['#4A3626', '#5C4430', '#3B2A1E', '#6A2A1A', '#7A3420', '#55201A'][o.c]; g.strokeStyle = 'rgba(255,200,150,.25)'; g.lineWidth = 1.5; g.beginPath();
     for (let j = 0; j < n; j++){ const a = j/n*TAU, rr = 20*(.7 + rnd()*.3); j ? g.lineTo(Math.cos(a)*rr, Math.sin(a)*rr) : g.moveTo(Math.cos(a)*rr, Math.sin(a)*rr); }
     g.closePath(); g.fill(); g.stroke(); });
   if (o.k === 'cloud') return glowSprite(`dc|${o.c}`, 64, g => {
-    const rgb = ['224,123,255', '25,230,210', '255,91,216'][o.c];
+    const rgb = ['224,123,255', '25,230,210', '255,91,216', '255,140,80', '200,90,50', '255,190,120'][o.c];
     for (const [x, y, s] of [[0, 0, 40], [-22, 10, 28], [24, -8, 30], [6, 18, 24]]){ const h = g.createRadialGradient(x, y, 0, x, y, s); h.addColorStop(0, `rgba(${rgb},.32)`); h.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = h; g.beginPath(); g.arc(x, y, s, 0, TAU); g.fill(); } });
-  return glowSprite('de', 10, g => { haloPaint(g, 3, '255,180,80', .7, 3); g.fillStyle = '#FFE2A0'; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill(); });
+  const [rgb, core] = [['255,180,80', '#FFE2A0'], ['216,138,90', '#F2B48A'], ['143,216,255', '#E6F6FF']][o.c];   // embers, Martian dust, solar wind
+  return glowSprite('de' + o.c, 10, g => { haloPaint(g, 3, rgb, .7, 3); g.fillStyle = core; g.beginPath(); g.arc(0, 0, 3, 0, TAU); g.fill(); });
 }
 
 // ---------- checks (at load and in the tests): a broken level is never offered ----------
@@ -234,7 +344,7 @@ function seeded(n){ return () => { n = (n + 0x6D2B79F5) | 0; let x = Math.imul(n
 // ---------- camera (owner's wish, 17/12/2026: more motion, a little disorientation) ----------
 // The whole system (body, orbits, rocks, probe) turns, at a speed of its own in each zone, and travels from left to right across
 // each zone; after a zone portal it glides back to the left. A function of the level time only: every attempt is the same.
-const CAM_SPIN = {lune: .06, ceinture: .16, nebuleuse: -.28, soleil: .4};   // rad/s, sign = direction
+const CAM_SPIN = {lune: .06, ceinture: .16, nebuleuse: -.28, soleil: .4, mars: .1, phobos: -.22, tempete: .32, couronne: .3, eruption: -.42, vent: .55};   // rad/s, sign = direction
 const CAM_BACK = 1.2;                                                         // s to glide back after a zone portal
 function camAt(v, t){
   const zt = [0, ...v.tl.zoneT, v.tl.dur], zs = v.L.zones; let rot = 0, i = 0;
