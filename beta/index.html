@@ -805,7 +805,7 @@ h2{font-family:var(--display);font-weight:800;font-size:2.2rem;margin:0;text-wra
     </div>
     <div class="chips"><button class="chip" id="addGems">+1 000 ◆</button><button class="chip" id="unlockMezen">Débloquer Mezen</button><button class="chip" id="allSkins">Tous les skins</button><button class="chip" id="resetSkins">Remettre la boutique à zéro</button></div>
     <h3 class="mshead">Missions du jour</h3>
-    <div class="chips" id="mtWeek" role="group" aria-label="Semaine du calendrier"><button class="chip" data-w="auto">Calendrier normal</button><button class="chip" data-w="0">Sem. 1</button><button class="chip" data-w="1">Sem. 2</button><button class="chip" data-w="2">Sem. 3</button><button class="chip" data-w="3">Sem. 4</button><button class="chip" data-w="a0">Accueil 1</button><button class="chip" data-w="a1">Accueil 2</button><button class="chip" data-w="a2">Accueil 3</button><button class="chip" data-w="a3">Accueil 4</button></div>
+    <div class="chips" id="mtWeek" role="group" aria-label="Semaine du calendrier"><button class="chip" data-w="auto">Calendrier normal</button><button class="chip" data-w="0">Sem. 1</button><button class="chip" data-w="1">Sem. 2</button><button class="chip" data-w="2">Sem. 3</button><button class="chip" data-w="3">Sem. 4</button><button class="chip" data-w="4">Sem. 5</button><button class="chip" data-w="5">Sem. 6</button><button class="chip" data-w="6">Sem. 7</button><button class="chip" data-w="7">Sem. 8</button><button class="chip" data-w="a0">Accueil 1</button><button class="chip" data-w="a1">Accueil 2</button><button class="chip" data-w="a2">Accueil 3</button><button class="chip" data-w="a3">Accueil 4</button></div>
     <div class="chips" id="mtDay" role="group" aria-label="Jour"><button class="chip" data-d="0">L</button><button class="chip" data-d="1">M</button><button class="chip" data-d="2">M</button><button class="chip" data-d="3">J</button><button class="chip" data-d="4">V</button><button class="chip" data-d="5">S</button><button class="chip" data-d="6">D</button></div>
     <div class="chips"><button class="chip" id="mtReset">Missions du jour à zéro</button></div>
     <p class="note" id="mtNow"></p>
@@ -1297,6 +1297,7 @@ function fxLevel(){                              // 0..1, current brightness of 
 const fmtTime = t => { const m = Math.floor(t/60), s = t - m*60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function reverse(){
   S.flips = (S.flips || 0) + 1;                      // inversions passed in this run (missions, 3.0)
+  S.flipT = S.t;                                     // when it happened (missions, 3.3)
   if (S.laps > CHAOS_LAP) S.chaosFlips = (S.chaosFlips || 0) + 1;   // survived a crazy reversal (2.9)
   for (const o of S.rocks){ const p = pos(o.a, lanes[o.lane]); burst(p.x, p.y, COL.rock, 6, 90); }
   S.rocks = [];
@@ -3691,6 +3692,15 @@ function growing(n, step, min){                   // n runs in a row, each one `
 const clock = s => Math.floor(s/60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const timeOf = n => runs => { const v = Math.max(0, ...runs.map(r => r.t)); return [v, n, `${clock(Math.min(v, n))} / ${clock(n)}`]; };
 const T_ = 'Seules les vraies parties comptent : ni l’entraînement, ni le didacticiel.';
+const pile = (f, n) => runs => [runs.some(r => done_(r) && f(r) === n) ? 1 : 0, 1];            // a run that ends exactly at n (3.3)
+const window_ = (a, b) => runs => [runs.some(r => done_(r) && r.t >= a && r.t <= b) ? 1 : 0, 1];
+function sameScore(n, min, row){                  // n runs with the same score (row: in a row)
+  return runs => { const d = runs.filter(done_); let m = d.length ? 1 : 0;
+    if (row){ let k = 0; d.forEach((r, i) => { k = r.l >= min && i && r.l === d[i - 1].l ? k + 1 : (r.l >= min ? 1 : 0); m = Math.max(m, k); }); }
+    else { const c = {}; for (const r of d) if (r.l >= min){ c[r.l] = (c[r.l] || 0) + 1; m = Math.max(m, c[r.l]); } }
+    return [Math.min(m, n), n]; };
+}
+const endsAt = (n) => r => (r.ends && r.ends[n]) || 0;  // chains that stopped exactly at xn
 
 // ---------- the calendar ----------
 const M_ = (lvl, text, p, info, fin) => ({lvl, text, p, info, fin});
@@ -3734,6 +3744,47 @@ const MISSION_WEEKS = [
     [M_('M', 'Frôler un astéroïde rapide', sumOf(r => r.fn, 1), 'Les astéroïdes rapides arrivent au tour 40 : on les reconnaît à leur traînée.'), M_('D', '10 frôlements dans une partie, sans aucune série', bestOf(r => r.sl, 10), 'Jamais deux frôlements à moins de 2,5 secondes d’écart : le multiplicateur x2 ne doit jamais apparaître.')],
     [M_('M', 'Atteindre 40 tours 3 parties d’affilée', rowOf(r => r.l >= 40, 3)), M_('T', 'Atteindre 100 tours dans 2 parties', countOf(r => r.l >= 100, 2))],
     [M_('D', 'Série x20 avec au moins 13 éclats, dans la même partie', bestOf(r => r.cs ? 1 : 0, 1), 'Dans une même partie : une série de frôlements d’au moins x20, et au moins 13 éclats. Un éclat rare compte pour 3.'), M_('D', 'Atteindre 60 tours en 90 sauts au plus', bestOf(r => r.h90, 60), 'Au tour 60, vous ne devez pas avoir changé d’orbite plus de 90 fois.')],
+  ]},
+  // ---- January (weeks 5 to 8), proposed on 13/12/2026 and accepted as is by the owner (19/12/2026) ----
+  {theme: 'Précision', week: M_('D', 'Atteindre 100 tours 3 fois dans la semaine', (runs, w) => [w.c100, 3], 'Trois parties de 100 tours ou plus, n’importe quel jour de la semaine.'),
+   days: [
+    [M_('F', 'Finir une partie à 25 tours pile', pile(r => r.l, 25), 'La partie doit s’arrêter exactement au tour 25.', true), M_('M', 'Ramasser exactement 7 éclats dans une partie', pile(r => r.s, 7), 'Ni 6, ni 8 : exactement 7 en fin de partie. Un éclat rare compte pour 3.', true)],
+    [M_('F', 'Un frôlement avant le tour 5', bestOf(r => r.n5, 1)), M_('M', 'Atteindre 60 tours en 110 sauts au plus', bestOf(r => r.h60 !== null && r.h60 <= 110 ? 1 : 0, 1), 'Au tour 60, vous ne devez pas avoir changé d’orbite plus de 110 fois.')],
+    [M_('F', 'Tenir 1 minute en une partie', timeOf(60)), M_('D', 'Finir une partie entre 3 min et 3 min 30', window_(180, 210), 'Le temps de la partie, affiché en fin de partie, doit être entre 3:00 et 3:30.', true)],
+    [M_('M', '3 parties d’affilée, chacune d’au moins 5 tours de plus que la précédente', growing(3, 5, 10), 'La première partie doit faire au moins 10 tours ; une partie trop courte fait repartir à zéro.'), M_('D', 'Finir une partie à 77 tours pile', pile(r => r.l, 77), 'La partie doit s’arrêter exactement au tour 77.', true)],
+    [M_('F', 'Un éclat rare avant le tour 15', bestOf(r => r.r15, 1), 'Les éclats rares sont collés à un astéroïde.'), M_('D', '15 frôlements dans une partie, sans aucune série', bestOf(r => r.sl, 15), 'Jamais deux frôlements à moins de 2,5 secondes d’écart : le multiplicateur x2 ne doit jamais apparaître.')],
+    [M_('M', '2 parties au même score, 30 tours ou plus', sameScore(2, 30), 'Deux parties terminées au même nombre de tours, 30 tours ou plus.', true), M_('T', 'Atteindre 60 tours en 75 sauts au plus', bestOf(r => r.h60 !== null && r.h60 <= 75 ? 1 : 0, 1), 'Au tour 60, vous ne devez pas avoir changé d’orbite plus de 75 fois.')],
+    [M_('D', 'Finir une série de frôlements pile à x20', bestOf(endsAt(20), 1), 'La série doit s’arrêter exactement à x20 : ni x19, ni x21.'), M_('T', '3 parties d’affilée au même score (10 tours ou plus)', sameScore(3, 10, true), 'Trois parties de suite terminées au même nombre de tours.', true)],
+  ]},
+  {theme: 'Paliers', week: M_('M', 'Jouer 5 jours sur 7', (runs, w) => [w.days, 5], 'Un jour compte dès qu’une partie y est jouée.'),
+   days: [
+    [M_('F', 'Passer la pluie d’astéroïdes (tour 30)', bestOf(r => r.l, 30)), M_('M', 'Atteindre les astéroïdes rapides (tour 40) dans 3 parties', countOf(r => r.l >= 40, 3))],
+    [M_('F', 'Atteindre 40 tours', bestOf(r => r.l, 40)), M_('D', '3 inversions dans la même partie', bestOf(r => r.f, 3), 'Les inversions arrivent au tour 50, puis tous les 8 tours.')],
+    [M_('M', 'Un frôlement pendant la pluie d’astéroïdes', bestOf(r => r.nr, 1), 'La pluie d’astéroïdes dure du tour 30 au tour 60.'), M_('D', 'Frôler 3 astéroïdes rapides dans la même partie', bestOf(r => r.fn, 3), 'Les astéroïdes rapides arrivent au tour 40 : on les reconnaît à leur traînée.')],
+    [M_('M', 'Passer une inversion 2 parties d’affilée', rowOf(r => r.f >= 1, 2)), M_('D', 'Un frôlement dans les 3 secondes après une inversion', bestOf(r => r.nf, 1), 'Juste après le changement de sens, frôlez un astéroïde en moins de 3 secondes.')],
+    [M_('F', '150 tours dans la journée', sumOf(r => r.l, 150)), M_('D', 'Garder sa série de frôlements pendant l’annonce d’un palier', bestOf(r => r.kp, 1), 'Ayez une série d’au moins x2 quand un palier ou une inversion est annoncé, puis continuez-la juste après.')],
+    [M_('M', 'Frôler un astéroïde rapide dans 3 parties', countOf(r => r.fn >= 1, 3)), M_('T', '10 inversions dans la même partie', bestOf(r => r.f, 10), 'La 10e inversion arrive vers le tour 122.')],
+    [M_('T', 'Série x25 pendant la pluie d’astéroïdes', bestOf(r => r.br, 25), 'Seuls les frôlements faits pendant la pluie (tours 30 à 60) comptent dans cette série.'), M_('L', 'Atteindre les inversions folles (200 tours)', bestOf(r => r.l, 200))],
+  ]},
+  {theme: 'Collection', week: M_('D', '250 éclats dans la semaine', (runs, w) => [w.s, 250], 'Tous les éclats de la semaine s’additionnent. Un éclat rare compte pour 3.'),
+   days: [
+    [M_('F', '10 éclats en une partie', bestOf(r => r.s, 10), 'Un éclat rare compte pour 3.'), M_('M', '40 éclats dans la journée', sumOf(r => r.s, 40))],
+    [M_('F', 'Atteindre 20 tours sans aucun éclat', bestOf(r => r.l0, 20)), M_('M', '4 éclats rares en une partie', bestOf(r => r.r, 4))],
+    [M_('M', '5 éclats normaux sans aucun éclat rare', bestOf(r => r.no, 5), 'Ramassez 5 éclats normaux sans toucher un seul éclat rare.'), M_('D', '6 éclats rares en une partie', bestOf(r => r.r, 6))],
+    [M_('F', '15 éclats dans la journée', sumOf(r => r.s, 15)), M_('D', '60 éclats dans la journée', sumOf(r => r.s, 60))],
+    [M_('M', 'Atteindre 50 tours avec moins de 5 éclats', bestOf(r => r.l5, 50), 'Au tour 50, vous devez avoir 4 éclats au plus. Un éclat rare compte pour 3.'), M_('D', '20 éclats rares dans la journée', sumOf(r => r.r, 20))],
+    [M_('M', '2 parties d’affilée avec au moins 15 éclats', rowOf(r => r.s >= 15, 2)), M_('T', '45 éclats en une partie', bestOf(r => r.s, 45))],
+    [M_('T', 'Atteindre 80 tours sans aucun éclat', bestOf(r => r.l0, 80)), M_('L', '10 éclats rares sans aucun éclat normal, dans la même partie', bestOf(r => r.ro, 10), 'Ramassez 10 éclats rares sans toucher un seul éclat normal.')],
+  ]},
+  {theme: 'Maîtrise', week: M_('T', '600 frôlements dans la semaine', (runs, w) => [w.n, 600], 'Tous les frôlements de la semaine s’additionnent.'),
+   days: [
+    [M_('F', '5 frôlements en une partie', bestOf(r => r.n, 5)), M_('M', 'Série de frôlements x20', bestOf(r => r.c, 20))],
+    [M_('F', '15 frôlements dans la journée', sumOf(r => r.n, 15)), M_('M', '2 séries d’au moins x10 dans la même partie', bestOf(r => r.c10, 2))],
+    [M_('F', 'Série de frôlements x10', bestOf(r => r.c, 10)), M_('D', '100 frôlements dans la journée', sumOf(r => r.n, 100))],
+    [M_('M', 'Finir une série de frôlements pile à x10', bestOf(endsAt(10), 1), 'La série doit s’arrêter exactement à x10 : ni x9, ni x11.'), M_('D', 'Série de frôlements x35', bestOf(r => r.c, 35))],
+    [M_('M', 'Atteindre 30 tours sans aucun frôlement', bestOf(r => r.nn, 30)), M_('D', '40 frôlements en une partie', bestOf(r => r.n, 40))],
+    [M_('M', 'Série x15 dans 2 parties', countOf(r => r.c >= 15, 2)), M_('T', '200 frôlements dans la journée', sumOf(r => r.n, 200))],
+    [M_('T', 'Série de frôlements x60', bestOf(r => r.c, 60)), M_('T', 'Atteindre 100 tours sans aucun frôlement', bestOf(r => r.nn, 100))],
   ]},
 ];
 
@@ -3787,7 +3838,7 @@ const WELCOME_WEEKS = [
 // ---------- the save ----------
 // day: runs of the day, missions done ('a', 'b', 'bonus'); week (Monday): totals, weekly mission done, full days;
 // full / fullN: last full day and full days in a row; wlast / weekN: same for weekly missions (grade Légende).
-const freshMissions = () => ({day: null, runs: [], done: [], wk: null, w: {l: 0, n: 0, s: 0, full: 0, days: 0}, wdone: false,
+const freshMissions = () => ({day: null, runs: [], done: [], wk: null, w: {l: 0, n: 0, s: 0, full: 0, days: 0, c100: 0}, wdone: false,
   full: null, fullN: 0, wlast: null, weekN: 0, lastLaps: null, top3: null});
 let missions = Object.assign(freshMissions(), store.get('v2.missions', {}));
 // start: the day the welcome route began; 'wait' while not a Cadet yet; 'skip' for players who were already Cadets (3.2).
@@ -3818,7 +3869,7 @@ function weekStart(){
 function missionsRoll(){                          // a new day (and maybe a new week)
   if (missions.start === 'wait' && missionsOpen()) missions.start = dayKey();   // just became a Cadet: the welcome route begins
   const today = dayKey(), mon = weekStart();
-  if (missions.wk !== mon){ missions.wk = mon; missions.w = {l: 0, n: 0, s: 0, full: 0, days: 0}; missions.wdone = false; }
+  if (missions.wk !== mon){ missions.wk = mon; missions.w = {l: 0, n: 0, s: 0, full: 0, days: 0, c100: 0}; missions.wdone = false; }
   if (missions.day !== today){ missions.day = today; missions.runs = []; missions.done = []; }
 }
 const missionsShown = () => !window.__noMissions;
@@ -3829,7 +3880,7 @@ const weekStreak = () => missions.wlast && dayNum(weekStart()) - dayNum(missions
 
 // ---------- the run being played ----------
 // S.m: what the missions need to know about this run, kept up to date during it.
-function mRun(){ return S.m || (S.m = {r: 0, g: 0, no: 0, ro: 0, sl: 0, c3: 0, c5: 0, c15: 0, fn: 0, nn: 0, l5: 0, l0: 0, h90: 0, n5: 0, r15: 0, b30: 0, x15: false, cs: false, lap: 0, tick: 0}); }
+function mRun(){ return S.m || (S.m = {r: 0, g: 0, no: 0, ro: 0, sl: 0, c3: 0, c5: 0, c15: 0, fn: 0, nn: 0, l5: 0, l0: 0, h90: 0, n5: 0, r15: 0, b30: 0, c10: 0, nr: 0, cr: 0, br: 0, nf: 0, kp: 0, h60: null, ends: {}, endKey: null, inEv: false, evChain: 0, watch: 0, x15: false, cs: false, lap: 0, tick: 0}); }
 const mActive = () => missionsOn() && !testRun && !S.tuto && mode === 'play';
 function missionGem(hard){                        // a crystal picked up
   if (!mActive()) return; const m = mRun();
@@ -3839,6 +3890,11 @@ function missionGem(hard){                        // a crystal picked up
 function missionNear(o){                          // a near miss (after the chain was updated)
   if (!mActive()) return; const m = mRun();
   if (S.nearChain === 3) m.c3++;
+  if (S.nearChain === 10) m.c10++;
+  const rain = S.laps >= 30 && S.laps < 60;           // the rain of asteroids (3.3)
+  if (rain){ m.nr++; m.cr = S.nearChain === 1 ? 1 : m.cr + 1; m.br = Math.max(m.br, m.cr); } else m.cr = 0;
+  if (S.flipT !== undefined && S.t - S.flipT <= 3) m.nf++;   // just after an inversion
+  if (m.watch){ if (S.nearChain === m.watch + 1) m.kp++; m.watch = 0; }   // the chain went on after an announcement
   if (S.nearChain === 5) m.c5++;
   if (S.laps < 5) m.n5++;                       // before lap 5 (3.2)
   if (S.laps < 30) m.b30 = Math.max(m.b30, S.nearChain);   // chain reached before lap 30 (3.2)
@@ -3856,19 +3912,29 @@ function missionTick(dt){                         // every frame of a real run
     if (S.shards < 5) m.l5 = S.laps;
     if (S.shards === 0) m.l0 = S.laps;
     if ((S.hops || 0) <= 90) m.h90 = S.laps;
+    if (S.laps === 60 && m.h60 === null) m.h60 = S.hops || 0;   // jumps needed to reach lap 60
   }
   if (!m.x15 && S.nearChain === 15 && S.ct - S.lastNear >= 2.5){ m.x15 = true; m.tick = 1; }   // the chain stopped right at x15
+  if (S.nearChain >= 5 && S.ct - S.lastNear >= 2.5 && m.endKey !== S.lastNear){ m.endKey = S.lastNear; m.ends[S.nearChain] = (m.ends[S.nearChain] || 0) + 1; m.tick = 1; }
+  const ev = S.calm > 0 || S.revWarn > 0;          // an announcement: does the chain survive it? (3.3)
+  if (ev && !m.inEv){ m.inEv = true; m.evChain = S.nearChain >= 2 && S.ct - S.lastNear < 2.5 ? S.nearChain : 0; }
+  if (!ev && m.inEv){ m.inEv = false; m.watch = m.evChain; }
   if (!m.cs && (S.bestChain || 0) >= 20 && S.shards >= 13){ m.cs = true; m.tick = 1; }
   m.tick += dt; if (m.tick >= .3){ m.tick = 0; missionsLive(); }
+}
+function endsOf(m, live){                         // chains that stopped exactly at a length (the last one ends with the run)
+  const e = Object.assign({}, m.ends);
+  if (!live && S.nearChain >= 5 && m.endKey !== S.lastNear) e[S.nearChain] = (e[S.nearChain] || 0) + 1;
+  return e;
 }
 function runSummary(live){
   const m = mRun();
   return {l: S.laps, t: Math.round(S.t*10)/10, n: S.near || 0, c: S.bestChain || 0, s: S.shards, r: m.r, g: m.g, f: S.flips || 0,
-    h: S.hops || 0, no: m.no, ro: m.ro, sl: m.sl, c3: m.c3, c5: m.c5, c15: m.c15, fn: m.fn, nn: m.nn, l5: m.l5, l0: m.l0, h90: m.h90, n5: m.n5, r15: m.r15, b30: m.b30,
+    h: S.hops || 0, no: m.no, ro: m.ro, sl: m.sl, c3: m.c3, c5: m.c5, c15: m.c15, fn: m.fn, nn: m.nn, l5: m.l5, l0: m.l0, h90: m.h90, n5: m.n5, r15: m.r15, b30: m.b30, c10: m.c10, nr: m.nr, br: m.br, nf: m.nf, kp: m.kp, h60: m.h60, ends: endsOf(m, live),
     x15: m.x15 || (!live && S.nearChain === 15), cs: m.cs, prev: missions.lastLaps ?? 0, live: !!live};
 }
 const weekTotals = (live) => ({l: missions.w.l + (live ? live.l : 0), n: missions.w.n + (live ? live.n : 0), s: missions.w.s + (live ? live.s : 0), full: missions.w.full,
-  days: (missions.w.days || 0) + (live && !missions.runs.length ? 1 : 0)});
+  days: (missions.w.days || 0) + (live && !missions.runs.length ? 1 : 0), c100: (missions.w.c100 || 0) + (live && live.l >= 100 ? 1 : 0)});
 
 // ---------- checking ----------
 let mJustDone = [];                               // completed during this run: shown after it
@@ -3932,7 +3998,7 @@ function missionsRunEnd(){
   const r = runSummary(false); r.live = false;
   if (!missions.runs.length) missions.w.days = (missions.w.days || 0) + 1;   // a day played this week
   missions.runs.push(r); missions.lastLaps = S.laps;
-  missions.w.l += r.l; missions.w.n += r.n; missions.w.s += r.s;
+  missions.w.l += r.l; missions.w.n += r.n; missions.w.s += r.s; if (r.l >= 100) missions.w.c100 = (missions.w.c100 || 0) + 1;
   missionsCheck(null, true);
   setTimeout(checkTop3, 2500);
   const items = mJustDone.splice(0);

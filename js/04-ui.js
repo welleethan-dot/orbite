@@ -63,6 +63,7 @@ function fxLevel(){                              // 0..1, current brightness of 
 const fmtTime = t => { const m = Math.floor(t/60), s = t - m*60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 function reverse(){
   S.flips = (S.flips || 0) + 1;                      // inversions passed in this run (missions, 3.0)
+  S.flipT = S.t;                                     // when it happened (missions, 3.3)
   if (S.laps > CHAOS_LAP) S.chaosFlips = (S.chaosFlips || 0) + 1;   // survived a crazy reversal (2.9)
   for (const o of S.rocks){ const p = pos(o.a, lanes[o.lane]); burst(p.x, p.y, COL.rock, 6, 90); }
   S.rocks = [];
