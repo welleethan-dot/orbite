@@ -415,6 +415,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 3.0 | 11/12/2026 | Missions du jour et de la semaine (calendrier de 4 semaines, niveaux colorés, notification et son, indicateur en jeu désactivable, écran après la partie), objectifs Légende des missions ouverts, titre doré, outil de test du jour des missions sur /beta/ |
 | 3.1 | 13/12/2026 | Missions verrouillées jusqu'au grade Cadet de l'espace ; chiffres des missions pour le propriétaire (`stats.missions`, grade et journées complètes envoyés) |
 | 3.2 | 18/12/2026 | Parcours d'accueil de 28 jours après le grade Cadet puis calendrier commun, zone de jeu plus haute |
+| 3.3 | 20/12/2026 | Calendrier commun de janvier (semaines 5 à 8 : Précision, Paliers, Collection, Maîtrise) et nouveaux types de missions (pile, pluie, inversions, annonces, sauts) |
 
 ## 8. Décisions prises (et pourquoi)
 
