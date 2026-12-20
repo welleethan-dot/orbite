@@ -326,7 +326,14 @@ Bonus ; Nouveaux : version d'ajout (`SKIN_ADDED`, à compléter pour chaque nouv
   Outil de test /beta/ : chips « Accueil 1-4 ». Événement `mission` : `acc: true` pour une mission du parcours ; dans `stats.missions`
   (script 3.2), types « Accueil » / « Accueil (semaine) », sans % (missions différentes pour chaque joueur).
 - **Au lancement public** : tout repart de zéro (calendrier commun à la date du lancement).
-- **Ensuite** : calendrier commun d'un an (janvier proposé le 13/12/2026, voir `docs/missions.md`).
+- **Calendrier commun : 8 semaines depuis la 3.3** (puis en boucle en attendant la suite) : semaines 1-4 (décembre) + **janvier**
+  (semaines 5-8, du 04/01 au 31/01/2027 : Précision · Paliers · Collection · Maîtrise), acceptées telles que proposées par le
+  propriétaire le 19/12/2026. Nouvelles mesures : `h60` (sauts au tour 60), `ends` (séries arrêtées pile à xN, N ≥ 5), `c10`,
+  `nr` / `br` (frôlements et meilleure série pendant la pluie, tours 30-60), `nf` (frôlement dans les 3 s après une inversion,
+  `S.flipT`), `kp` (série d'au moins x2 gardée pendant une annonce de palier ou d'inversion), `w.c100` (parties de 100 tours+
+  dans la semaine). Missions « pile » (score, éclats, temps entre 3:00 et 3:30, même score) vérifiées en fin de partie.
+- **Ensuite** : février et la suite du calendrier commun (8 thèmes : Découverte, Frôlements, Éclats, Endurance, Précision,
+  Paliers, Collection, Maîtrise), mois par mois.
 
 **Frôlement** : esquive à moins de **0,12 s** de l'impact (`NEAR_TIME`) ou passage très serré (`NEAR_GAP`).
 Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frôlements à moins de 2,5 s d'écart.
@@ -408,6 +415,7 @@ Pas de texte en jeu, sauf le multiplicateur à partir de « x2 ». Série = frô
 | 3.0 | 11/12/2026 | Missions du jour et de la semaine (calendrier de 4 semaines, niveaux colorés, notification et son, indicateur en jeu désactivable, écran après la partie), objectifs Légende des missions ouverts, titre doré, outil de test du jour des missions sur /beta/ |
 | 3.1 | 13/12/2026 | Missions verrouillées jusqu'au grade Cadet de l'espace ; chiffres des missions pour le propriétaire (`stats.missions`, grade et journées complètes envoyés) |
 | 3.2 | 18/12/2026 | Parcours d'accueil de 28 jours après le grade Cadet puis calendrier commun, zone de jeu plus haute |
+| 3.3 | 20/12/2026 | Calendrier commun de janvier (semaines 5 à 8 : Précision, Paliers, Collection, Maîtrise) et nouveaux types de missions (pile, pluie, inversions, annonces, sauts) |
 
 ## 8. Décisions prises (et pourquoi)
 

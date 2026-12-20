@@ -190,3 +190,6 @@ Paliers · Collection · Maîtrise. Semaines spéciales possibles : Noël, Nouve
 Corrections du propriétaire : S1 J3 « Série x5 », S2 J9 « Série x13 », S2 J14 « Série x20 avant le tour 20 ».
 Avancée : jour par jour du calendrier. Source de vérité : `WELCOME_WEEKS` dans `js/16-missions.js`.
 Simulation « x20 avant le tour 20 » : 9 / 20 pour un pilote parfait, médiane x18.
+
+### Janvier construit (3.3, 19/12/2026)
+Accepté tel que proposé (« vasy »). Source de vérité : `MISSION_WEEKS` (semaines 5 à 8) dans `js/16-missions.js`.

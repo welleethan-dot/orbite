@@ -651,6 +651,52 @@ const TESTS = {
     check((await u.page.evaluate(() => missions.start)) === 'skip', 'parcours imposé à un joueur déjà Cadet');
     await u.close();
   },
+  async 'missions de janvier : score pile, séries pile, paliers'(){
+    const t = await open('app', {missions: true}), P = t.page;
+    const goDay = (wi, d) => P.evaluate(([wi, d]) => { for (let k = -60; k <= 60; k++){ dayShift = k; const c = calendarDay(); if (c.wi === wi && c.d === d) break; } missionsRoll(); ui.show('menu'); }, [wi, d]);
+    const done = () => P.evaluate(() => [...missions.done]);
+    const run = async setup => {
+      await P.evaluate(() => ui.show('menu')); await P.tap('#play'); await wait(200); await P.evaluate(setup);
+      await P.evaluate(() => { S.rocks = []; gameOver(); });
+      for (let i = 0; i < 40 && !(await P.isVisible('#over')); i++){ await wait(120); for (const b of ['#mwOk', '#swOk', '#rgOk', '#secondNo']) if (await P.isVisible(b)) await P.tap(b); }
+    };
+    await P.evaluate(() => { window.near = n => { for (let i = 0; i < n; i++){ S.ct += 1; nearMiss({a: 0, lane: 0}); } }; });
+    // week 5, Monday: « 25 tours pile » (known at the end only) and « exactement 7 éclats »
+    await goDay(4, 0);
+    await run(() => { S.laps = 26; S.shards = 7; });
+    let d = await done(); check(!d.includes('a') && d.includes('b'), 'score pile / éclats pile faux ' + d);
+    await run(() => { S.laps = 25; });
+    d = await done(); check(d.includes('a'), '25 tours pile non compté ' + d);
+    // week 5, Sunday: a chain that stops right at x20 (not x21)
+    await goDay(4, 6);
+    await run(() => { near(21); S.ct += 3; missionTick(0); });
+    d = await done(); check(!d.includes('a'), 'série arrêtée à x21 comptée comme x20 pile');
+    await run(() => { near(20); S.ct += 3; missionTick(0); });
+    d = await done(); check(d.includes('a'), 'série pile x20 non comptée ' + d);
+    // week 6, Wednesday: a near miss during the rain; Thursday: within 3 s after an inversion
+    await goDay(5, 2);
+    await run(() => { S.laps = 20; near(1); });
+    d = await done(); check(!d.includes('a'), 'frôlement hors de la pluie compté');
+    await run(() => { S.laps = 35; near(1); });
+    d = await done(); check(d.includes('a'), 'frôlement pendant la pluie non compté ' + d);
+    await goDay(5, 3);
+    await run(() => { S.laps = 52; reverse(); S.t += 1; near(1); });
+    d = await done(); check(d.includes('b'), 'frôlement juste après une inversion non compté ' + d);
+    // week 6, Friday: keep a chain through an announcement
+    await goDay(5, 4);
+    await run(() => { near(3); calmSky(2); missionTick(0); S.calm = 0; missionTick(0); near(1); });
+    d = await done(); check(d.includes('b'), 'série gardée pendant une annonce non comptée ' + d);
+    // week 5, Tuesday: 60 laps in 110 jumps at most
+    await goDay(4, 1);
+    await run(() => { S.hops = 120; S.laps = 59; missionTick(0); S.laps = 60; missionTick(0); });
+    d = await done(); check(!d.includes('b'), '60 tours en 120 sauts comptés');
+    await run(() => { S.hops = 100; S.laps = 59; missionTick(0); S.laps = 60; missionTick(0); });
+    d = await done(); check(d.includes('b'), '60 tours en 100 sauts non comptés ' + d);
+    // weekly mission of week 5: 100 laps 3 times
+    for (let i = 0; i < 3; i++) await run(() => { S.laps = 101; S.t = 230; });
+    check(await P.evaluate(() => missions.wdone), '« 100 tours 3 fois dans la semaine » non comptée');
+    check(t.errors.length === 0, `erreurs ${t.errors}`); await t.close();
+  },
   async 'missions : choix du jour sur /beta/'(){
     const t = await open('beta', {missions: true}), P = t.page;
     for (let i = 0; i < 5; i++) await P.tap('#title');
@@ -954,7 +1000,7 @@ const TESTS = {
   // Tests run 3 at a time (WORKERS=1 for one by one). Those that measure real time (pilot, frame rate) run alone, at the end.
   const SOLO = ['équité', 'dessin allégé', 'images effacées'], isSolo = ([name]) => SOLO.some(k => name.includes(k));
   const workers = Math.max(1, +process.env.WORKERS || 3), group = chosen.filter(t => !isSolo(t)), alone = chosen.filter(isSolo);
-  const LONG = ['parcours', 'missions', 'didacticiel', 'série de jours', 'défi entre amis', 'grades', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
+  const LONG = ['parcours', 'janvier', 'missions', 'didacticiel', 'série de jours', 'défi entre amis', 'grades', 'répit', 'classement', 'statistiques', 'seconde chance'], rank = ([n]) => { const i = LONG.findIndex(k => n.includes(k)); return i < 0 ? 99 : i; };
   group.sort((a, b) => rank(a) - rank(b));                     // the longest ones start first
   let failed = 0; const t0 = Date.now();
   const runOne = async ([name, fn]) => {
