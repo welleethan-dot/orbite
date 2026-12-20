@@ -375,7 +375,36 @@ function levelStart(id, train = false){
   $('lvlBest').style.left = best + '%'; $('lvlBest').hidden = !best;
   for (const e of $('lvlBar').querySelectorAll('em')) e.remove();             // a mark for each zone on the bar
   S.lvl.tl.zoneT.forEach((t, i) => { const e = document.createElement('em'); e.style.left = (t/S.lvl.tl.dur*100) + '%'; e.style.background = ZONES[L.zones[i + 1]].acc; $('lvlFill').parentNode.appendChild(e); });
+  S.lvl.autoT = train ? levelAutoBeacons(S.lvl.tl) : [];
   levelRetry(0, 1);
+}
+// Automatic beacons in training (owner, 20/12/2026: « des balises automatiques toutes les 3 s à peu près, pas sur des obstacles »):
+// once 3 s of level time have passed since the last point, a beacon is set on the first step of the grid where the probe can start
+// again without being on an obstacle: on the orbit that stays free the longest, nothing hits it from a little before to 1.2 s after
+// (in a dense passage, after 3.5 s without a beacon: 0.8 s; after 4 s: 0.45 s). Chasers and meteors aim at the probe: nothing during
+// their whole approach. Never in the Onde (walls everywhere), never near a portal or a flip. In Propulsion the probe starts again
+// finger lifted, on the inner orbit.
+const AUTO_BEFORE = .25, AUTO_RULES = [[3, 1.2], [3.5, .8], [4, .45]];      // [s since the last point, free time needed on the orbit]
+function levelAutoBeacons(tl){
+  const marks = [...tl.flips, ...tl.zoneT, ...tl.propT, ...tl.ondeT, ...tl.portals.filter(m => '+-'.includes(m.ch)).map(m => m.t)];
+  const freeFor = (t, lane) => {                                // s before something hits this orbit (0 = something just hit it)
+    let f = 9;
+    for (const it of tl.items){
+      if (it.comet || it.wall !== undefined || it.t <= t - AUTO_BEFORE) continue;
+      if (it.chase || it.aim) f = Math.min(f, Math.max(0, it.t - t - (it.chase ? CHASE_FROM + .3 : 1.4) + 1.2)); // their approach counts
+      else if (it.lane === lane) f = Math.min(f, Math.max(0, it.t - t - (it.fx === 'flare' ? .4 : 0)));
+    }
+    return f;
+  };
+  const out = [];
+  for (let k = 0; k < tl.T.length; k++){
+    const t = tl.T[k];
+    if (t < 1.5 || t > tl.dur - 2 || countUpTo(tl.ondeT, t) % 2 === 1 || marks.some(m => Math.abs(m - t) < .8)) continue;
+    const f = [freeFor(t, 0), countUpTo(tl.propT, t) % 2 === 1 ? 0 : freeFor(t, 1)];
+    const lane = f[1] > f[0] ? 1 : 0;
+    if (f[lane] >= AUTO_RULES[AUTO_RULES.length - 1][1]) out.push({t, lane, free: f[lane]});
+  }
+  return out;
 }
 // Where training starts again after a crash (owner, 18/12/2026: « réapparaître au moment où on le met »): once the player has set
 // a point (a flag, or a moment chosen on the bar), only the player's points count, the latest one; otherwise the grid's checkpoints.
@@ -388,7 +417,7 @@ function levelRetry(from = 0, wait = .35){
   const v = S.lvl, tl = v.tl;
   if (v.train && from === null) from = levelRespawn(v);
   const mine = v.cps.find(c => c.t === from);
-  v.t = from; v.wait = wait; v.dead = 0; v.boom = 0; v.base = null; v.got = []; v.cm = []; v.flipShown = -1; v.zoneK = 9; v.swap = null;
+  v.t = v.from = from; v.wait = wait; v.dead = 0; v.boom = 0; v.base = null; v.got = []; v.cm = []; v.flipShown = -1; v.zoneK = 9; v.swap = null;
   v.done = new Set([...tl.items, ...tl.portals].filter(it => it.t < from).map(it => it.seed));
   v.zone = zoneAt(v, from); v.prop = propAt(v, from); v.onde = ondeAt(v, from); v.walls = []; v.gates = []; v.fx = []; v.drop = 0; v.floatShown = false; S.vr = 0;
   S.rocks = []; S.gems = []; S.dead = false; S.trail = []; S.t = from;
@@ -477,6 +506,11 @@ function levelUpdate(dt){
 // One sub-step at level time t. Returns false when the probe crashed.
 function levelTick(t, dt){
   const v = S.lvl, tl = v.tl;
+  if (v.train && !window.__noAutoCp) for (const a of v.autoT){                    // an automatic beacon, passed alive
+    if (a.t <= v.t || a.t > t) continue;
+    const gap = a.t - Math.max(v.from, ...v.cps.map(c => c.t).filter(c => c <= a.t));
+    if (AUTO_RULES.some(([g, f]) => gap >= g && a.free >= f)) v.cps.push({t: a.t, lane: a.lane, auto: true});
+  }
   v.t = S.t = t;
   const p0 = angleAt(tl, t); S.a = p0.a; S.omega = p0.omega;
   if (p0.dir !== S.dir){ S.dir = p0.dir; S.shake = calmFx() ? 0 : .35; tone(300, 900, .25, 'sine', .1); }
@@ -776,7 +810,7 @@ function levelDraw(now){
       ctx.strokeStyle = col; ctx.lineWidth = 2.5*unit; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a)*r0, cy + Math.sin(a)*r0); ctx.lineTo(cx + Math.cos(a)*r1, cy + Math.sin(a)*r1); ctx.stroke(); };
     const lap = TAU/S.omega;
     for (const t of v.tl.cps) if (Math.abs(t - S.t) < lap*.45) mark(t, 'rgba(191,243,255,.35)');
-    for (const c of v.cps) if (Math.abs(c.t - S.t) < lap*.45) mark(c.t, '#5BE38A', c.lane);
+    for (const c of v.cps) if (Math.abs(c.t - S.t) < lap*.45) mark(c.t, c.auto ? 'rgba(91,227,138,.55)' : '#5BE38A', c.lane);
   }
   if (v.boom > 0){
     const k = v.boom;

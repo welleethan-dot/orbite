@@ -1090,6 +1090,7 @@ const TESTS = {
   async 'multivers : entraînement, points de reprise prévus et posés (C / X)'(){
     const t = await open('app');
     await openLevel(t, true);
+    await t.page.evaluate(() => { window.__noAutoCp = true; });              // automatic beacons: their own test
     check(await t.page.isVisible('#flagPut') && await t.page.isVisible('#flagDrop'), 'boutons de points de reprise absents');
     const cps = await t.page.evaluate(() => S.lvl.tl.cps);
     const a = await levelPilot(t.page, {until: 30, stopAfterCrash: 1});      // plays well until 30 s, then lets go
@@ -1119,6 +1120,54 @@ const TESTS = {
     check(r.end && (await t.page.textContent('#leTitle')) === 'Entraînement terminé', 'fin de l’entraînement');
     const rec = (await ls(t.page, t.pre, 'v2.levels')).m1n1;
     check(!rec.d && rec.t === 0 && rec.p === 100 && rec.c.join() === '0,0,0', 'l’entraînement a validé quelque chose ' + JSON.stringify(rec));
+    check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
+  },
+  async 'multivers : balises automatiques de l’entraînement (≈ 3 s, jamais sur un obstacle)'(){
+    const t = await open('app');
+    await t.page.tap('#pgNext'); await wait(200);
+    for (const id of ['m1n1', 'm1n2', 'm1n3']){
+      await t.page.evaluate(id => levelStart(id, true), id); await wait(100);
+      // the steps where a beacon may go: on its orbit, nothing hits just before nor during its free time; never in the Onde
+      const info = await t.page.evaluate(() => {
+        const v = S.lvl, a = v.autoT;
+        const bad = a.filter(b => ondeAt(v, b.t) || (propAt(v, b.t) && b.lane) || b.free < .45 || v.tl.items.some(it => !it.comet && it.wall === undefined
+          && it.t > b.t - AUTO_BEFORE && it.t < b.t + Math.min(b.free, 1.2) && (it.chase || it.aim || it.lane === b.lane)));
+        return {n: a.length, bad: bad.map(b => b.t), a};
+      });
+      check(info.n > 0 && info.bad.length === 0, id + ' balises mal placées : ' + JSON.stringify(info.bad));
+      // a probe that starts again on any of them, without touching anything, is not hit for a while (≥ 0.35 s)
+      const hit = await t.page.evaluate(a => a.filter(b => {
+        const v = S.lvl; v.frameClock = true; settings.music = false; v.held = false;
+        v.cps = [{t: b.t, lane: b.lane, auto: true}]; levelRetry(null, .01);
+        const n = Math.round(Math.min(b.free, 1.2)*60) - 6;
+        for (let i = 0; i < n && mode === 'play'; i++){ update(1/60); if (v.dead > 0) return true; }
+        return false;
+      }).map(b => b.t), info.a);
+      check(hit.length === 0, id + ' touché juste après une balise : ' + hit);
+      // set while playing: about every 3 s (never less), up to the end (none in the Onde)
+      await t.page.evaluate(() => { const v = S.lvl; v.cps = []; levelRetry(0, .01); }); 
+      const run = await levelPilot(t.page);
+      check(run.end, id + ' pas fini par le pilote');
+      const placed = await t.page.evaluate(() => [S.lvl.from, ...S.lvl.cps.filter(c => c.auto).map(c => c.t)]);
+      const gaps = placed.slice(1).map((x, i) => x - placed[i]), dur = await t.page.evaluate(() => S.lvl.tl.dur);
+      const ondeT = await t.page.evaluate(() => S.lvl.tl.ondeT), inOnde = (a, b) => ondeT.some(o => o > a && o < b);
+      check(Math.min(...gaps) >= 3 - 1e-9 && gaps.every((g, i) => g < 7.5 || inOnde(placed[i], placed[i + 1])) && placed[placed.length - 1] > dur - 8, id + ' balises posées : ' + JSON.stringify({placed, dur}));
+      console.log('      ' + id + ' : ' + (placed.length - 1) + ' balises, écart max ' + Math.max(...gaps).toFixed(1) + ' s');
+      await t.page.evaluate(() => levelQuit()); await wait(150);
+    }
+    // in play: passed alive, a beacon is set; after a crash the probe starts again at the last one
+    await t.page.tap('[data-train=m1n1]'); await wait(200);
+    const r = await levelPilot(t.page, {until: 30, stopAfterCrash: 1});
+    const s = await t.page.evaluate(() => ({t: S.lvl.t, auto: S.lvl.cps.filter(c => c.auto).map(c => c.t)}));
+    const want = Math.max(...s.auto);
+    check(r.crashes.length === 1 && s.auto.length >= 6 && want <= r.crashes[0] && r.crashes[0] - want < 6 && Math.abs(s.t - want) < 1e-6, 'reprise pas à la dernière balise : ' + JSON.stringify({c: r.crashes, ...s, want}));
+    const end = await levelPilot(t.page);
+    check(end.end, 'pas fini depuis une balise');
+    // a real attempt has none
+    await t.page.tap('#leBack').catch(() => {}); await wait(200);
+    await t.page.evaluate(() => levelStart('m1n1', false)); await wait(100);
+    await levelPilot(t.page, {secs: 20});
+    check(await t.page.evaluate(() => S.lvl.autoT.length === 0 && S.lvl.cps.length === 0), 'balises dans un vrai essai');
     check(t.errors.length === 0, `erreurs : ${t.errors}`); await t.close();
   },
   async 'multivers : accueil en deux écrans (glisser sur le titre, flèches, clavier)'(){
@@ -1344,6 +1393,7 @@ const TESTS = {
     await t.page.evaluate(() => levelQuit()); await wait(200);
     // training: touch, ← →, drag
     await t.page.tap('[data-train=m1n1]'); await wait(200);
+    await t.page.evaluate(() => { window.__noAutoCp = true; });              // automatic beacons: their own test
     await levelPilot(t.page, {secs: 8, until: 6});
     await t.page.keyboard.press('KeyC');                                      // a flag at ≈ 6 s, kept (before the moment chosen)
     await levelPilot(t.page, {secs: 1});
